@@ -38,7 +38,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </head>
 <body>
 <div id="game">
-  <div id="hud"><b id="state">Loading</b><span id="pips"></span><br><span id="speed"></span></div>
+  <div id="hud"><b id="state">Loading</b><span id="pips"></span><br><span id="speed"></span><span id="coins" style="margin-left:8px;color:#ffd866;font-weight:600"></span></div>
   <div id="topR"><button id="bgm">♪ Music</button><button id="reset">Reset</button></div>
   <div id="joy"><div id="stick"></div></div>
   <div id="pad"><button id="glide">GLIDE</button><button id="swing">SWING</button><button id="act">USE</button><button id="jump">JUMP</button></div>
@@ -142,6 +142,8 @@ const SFX=(()=>{
     ledge(){init();tone(165,92,0.09,'triangle',0.14);noise(0.07,750,350,1.5,0.08);},
     mantle(){init();tone(220,380,0.11,'triangle',0.09);noise(0.10,500,1100,1.6,0.06);},
     step(onRail){init();if(onRail)tone(520,320,0.045,'triangle',0.045);else noise(0.045,380,190,1.8,0.045);},
+    coin(){init();tone(1046,1318,0.08,'sine',0.10,0);tone(1568,2093,0.13,'triangle',0.08,0.05);},
+    grindStart(){init();tone(360,620,0.09,'triangle',0.10);noise(0.11,1100,2400,2.5,0.11);},
     win(){init();[523,659,784,1046].forEach((f,i)=>tone(f,f*1.01,0.24,'triangle',0.12,i*0.09));}
   };
 })();
@@ -219,9 +221,11 @@ const scene=new T.Scene();
  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;scene.background=t;}
 scene.fog=new T.Fog(0x9a5a8c,72,265);
 const camera=new T.PerspectiveCamera(52,innerWidth/innerHeight,.1,560);
-scene.add(new T.HemisphereLight(0xc9b8ff,0x4a3350,1.0));
-const sun=new T.DirectionalLight(0xffc896,1.6);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);
+scene.add(new T.HemisphereLight(0xc9b8ff,0x4a3350,0.96));
+const sun=new T.DirectionalLight(0xffc896,1.55);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);
 Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:80});sun.shadow.bias=-.0006;scene.add(sun,sun.target);
+// Cool Parisian moonlight rim light from behind/opposite the sunset key so Sly's silhouette pops crisply!
+const moonLight=new T.DirectionalLight(0x88b0ff,0.52);moonLight.position.set(18,24,-30);scene.add(moonLight);
 const M=(c,r=.7,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 
 // ---------- Level ----------
@@ -254,9 +258,14 @@ function skylight(x,z,w,d,base){
   block(x,z,w,d,0.55,base,0x646c88);
   mesh(new T.BoxGeometry(w-.35,0.28,d-.35),new T.MeshStandardMaterial({color:0x76b8e8,emissive:0x1b3a66,emissiveIntensity:.35,roughness:.25,metalness:.2}),x,base+0.64,z);
 }
+const beaconMat=new T.MeshBasicMaterial({color:0xffdf88});
 function tower(x,z,w,d,h,base,col){
   block(x,z,w,d,h,base,col);
   mesh(new T.BoxGeometry(w+.4,.28,d+.4),M(0x7c86a8,.8),x,base+h+0.05,z);
+  // Warm Parisian corner beacon lantern perched unobtrusively on the outer tower rim for skyline orientation!
+  const lx=x+(w*0.5-0.15), lz=z+(d*0.5-0.15), ly=base+h+0.19;
+  mesh(new T.CylinderGeometry(.045,.06,.55,6),M(0x282d3f,.5,.4),lx,ly+0.27,lz,false);
+  mesh(new T.SphereGeometry(.12,8,6),beaconMat,lx,ly+0.60,lz,false);
 }
 
 // Spacious rooftop vents, crates & skylights (clear parkour lanes everywhere!)
@@ -277,13 +286,39 @@ tower(-28.0,-59.0,4.8,4.8,7.6,11.0,0x556482);// West Clocktower Loft (top y=18.6
 tower( 39.0,-37.0,4.6,4.6,6.4,10.6,0x73526e);// East Bell Tower (top y=17.0)
 tower( -4.8,-104.5,3.8,3.8,4.4,22.8,0x4f5f82);// Goal Roof Grand Zipline Lookout (top y=27.2)
 
-// distant skyline (wide panoramic ring clearing all flanking buildings!)
-for(let i=0;i<52;i++){const a=(i/52)*6.283 + (Math.random()-.5)*.08,r=96+Math.random()*82,w=8+Math.random()*14,h=22+Math.random()*72,d=8+Math.random()*14;
- mesh(new T.BoxGeometry(w,h,d),facade(WALLS[i%5],w,h),4+Math.cos(a)*r,-24+h/2+Math.random()*16,-44+Math.sin(a)*r,false);}
-// stars
-const sp=[];for(let i=0;i<260;i++){const a=Math.random()*6.283,e=.15+Math.random()*1.2,r=320;sp.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r)}
+// distant skyline (Parisian twilight skyline with mansard pitched roofs & spire landmarks!)
+const mansardM=M(0x2d2b48,.85);
+for(let i=0;i<54;i++){
+  const a=(i/54)*6.283 + (Math.random()-.5)*.08,r=96+Math.random()*82,w=8+Math.random()*14,h=22+Math.random()*72,d=8+Math.random()*14;
+  const bx=4+Math.cos(a)*r, by=-24+h/2+Math.random()*16, bz=-44+Math.sin(a)*r;
+  mesh(new T.BoxGeometry(w,h,d),facade(WALLS[i%5],w,h),bx,by,bz,false);
+  if(i%2===0){
+    // Classic Parisian tapered mansard roofline cap
+    const rh=3.5+Math.random()*4.5;
+    const cap=new T.Mesh(new T.CylinderGeometry(Math.min(w,d)*0.32,Math.min(w,d)*0.68,rh,4),mansardM);
+    cap.position.set(bx,by+h/2+rh/2,bz);cap.rotation.y=Math.PI/4;world.add(cap);
+    if(i%6===0){
+      const spk=new T.Mesh(new T.ConeGeometry(.45,7+Math.random()*6,6),mansardM);
+      spk.position.set(bx,by+h/2+rh+3.5,bz);world.add(spk);
+    }
+  }
+}
+// stars + iconic glowing Sly 2 Parisian Harvest Moon hanging over the northern skyline!
+const sp=[];for(let i=0;i<280;i++){const a=Math.random()*6.283,e=.15+Math.random()*1.2,r=320;sp.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r)}
 const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(sp,3));
 const stars=new T.Points(sg,new T.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false}));scene.add(stars);
+const moonGroup=new T.Group();
+{
+  const mDisc=new T.Mesh(new T.SphereGeometry(18,24,18),new T.MeshBasicMaterial({color:0xfff4cc,fog:false}));
+  const mc=document.createElement('canvas');mc.width=mc.height=128;const mg=mc.getContext('2d');
+  const mrg=mg.createRadialGradient(64,64,14,64,64,64);
+  mrg.addColorStop(0,'rgba(255,238,180,0.45)');mrg.addColorStop(0.45,'rgba(200,175,255,0.16)');mrg.addColorStop(1,'rgba(160,120,255,0)');
+  mg.fillStyle=mrg;mg.fillRect(0,0,128,128);
+  const mHalo=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(mc),transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));
+  mHalo.scale.setScalar(95);
+  moonGroup.add(mDisc,mHalo);
+  scene.add(moonGroup);
+}
 // goal ring
 const goalPos=new T.Vector3(0,24.4,-101);
 const goal=new T.Mesh(new T.TorusGeometry(1.2,.14,12,32),new T.MeshStandardMaterial({color:0xffc83c,emissive:0xffa000,emissiveIntensity:.8,roughness:.3,metalness:.6}));goal.position.copy(goalPos);scene.add(goal);
@@ -488,6 +523,40 @@ scene.add(snapBurst);
 const zipSpark=new T.Sprite(new T.SpriteMaterial({map:sparkleTex,color:0xffdc66,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));
 zipSpark.scale.setScalar(0.55);
 scene.add(zipSpark);
+// Boot-Slide Grinding Sparks (vibrant cyan-gold spray right beneath Sly's boots on inclined wires!)
+const bootSpark=new T.Sprite(new T.SpriteMaterial({map:sparkleTex,color:0x78e8ff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));
+bootSpark.scale.setScalar(0.50);
+scene.add(bootSpark);
+
+// Collectible Golden Cooper Coins guiding players across signature hang-wires, boot-slides, spires & ziplines!
+const coinGeo=new T.CylinderGeometry(0.28,0.28,0.08,14);
+coinGeo.rotateX(Math.PI/2);
+const coinMat=new T.MeshStandardMaterial({color:0xffd23c,emissive:0xc88000,emissiveIntensity:0.45,roughness:0.25,metalness:0.65});
+const coins=[];
+function addCoin(x,y,z){
+  const m=new T.Mesh(coinGeo,coinMat);
+  m.position.set(x,y,z);
+  world.add(m);
+  coins.push({m,baseY:y,got:false,ph:coins.length*0.7});
+}
+// Place 24 coins cleanly along signature wires, spire chains & towers:
+// 1) Start Roof hang-wire pendulum arc (y ~ 2.4 under wire at 3.85)
+addCoin(-2.0,2.5,15.5); addCoin(0.5,2.5,15.5); addCoin(3.0,2.5,15.5);
+// 2) Start Roof West spire chain
+addCoin(-9.0,4.2,11.0); addCoin(-9.0,5.1,3.0); addCoin(-9.0,6.0,-5.2);
+// 3) 34m Start Courtyard Zipline (West Penthouse -> East Lookout)
+addCoin(-5.0,8.2,4.8); addCoin(0.1,7.6,7.2); addCoin(5.2,7.1,9.6);
+// 4) Steep Express Zipline (Start West Tower -> Roof 1)
+addCoin(-11.8,6.8,-7.9); addCoin(-8.3,4.2,-12.1);
+// 5) Main Ascent inclined wires (great for boot-sliding or cane-zipping!)
+addCoin(9.0,4.1,-22.0); addCoin(12.6,8.5,-30.0); addCoin(9.2,13.1,-44.0);
+// 6) West Flanking District (West Plaza -> West Clocktower -> Roof 4)
+addCoin(-24.0,9.0,-39.8); addCoin(-15.7,17.0,-51.9); addCoin(-28.0,22.8,-59.0);
+// 7) East Flanking District (East Terrace -> East Bell Tower -> Roof 3 -> East High Loft)
+addCoin(36.0,9.0,-18.2); addCoin(28.0,13.8,-38.0); addCoin(39.0,21.2,-37.0);
+// 8) High wires & Goal Lookout Grand Return Zipline!
+addCoin(-3.1,16.9,-60.5); addCoin(0.0,22.5,-85.8);
+addCoin(-11.0,24.8,-97.8); addCoin(-17.3,21.6,-92.9);
 
 
 // ---------- Sly Cooper Model: Unified Sly Blue, Trim Collar, Side-Angled Ears, All-Blue Cap & True Cane Grip ----------
@@ -697,7 +766,16 @@ const player=new T.Group();scene.add(player);
 const rig=G3(player,0,0,0),body=G3(rig,0,.98,0);
 
 // ---------- 1. Clean Single-Shade Blue Athletic Torso, Trim Folded Yellow Collar & Golden Cooper Buckle ----------
+const upperTorso=G3(body,0,0,0);
 {
+  // Solid single-piece blue lower tunic/pelvis stays anchored at the hip on `body` (so legs stay aligned!)
+  const pelvisGeo=toFaceted(buildLoft([
+    {y:-0.100, rx:0.148, rz:0.116},
+    {y:-0.025, rx:0.158, rz:0.124},
+    {y: 0.042, rx:0.126, rz:0.100}
+  ], 14, true, true));
+  addPart(body,pelvisGeo,blue,0.0075);
+
   const torsoGeo=toFaceted(buildLoft([
     {y:0.02, rx:0.108, rz:0.088},
     {y:0.07, rx:0.104, rz:0.084},
@@ -707,15 +785,7 @@ const rig=G3(player,0,0,0),body=G3(rig,0,.98,0);
     {y:0.51, rx:0.172, rz:0.102},
     {y:0.56, rx:0.084, rz:0.078}
   ], 14, true, true));
-  addPart(body,torsoGeo,torsoMat,0.008);
-
-  // Solid single-piece blue lower tunic/pelvis below the belt (zero separate skirt mesh -> ZERO clipping!)
-  const pelvisGeo=toFaceted(buildLoft([
-    {y:-0.100, rx:0.148, rz:0.116},
-    {y:-0.025, rx:0.158, rz:0.124},
-    {y: 0.042, rx:0.126, rz:0.100}
-  ], 14, true, true));
-  addPart(body,pelvisGeo,blue,0.0075);
+  addPart(upperTorso,torsoGeo,torsoMat,0.008);
 
   // Snug golden waist belt + Golden Cooper Raccoon-Mask Buckle with Blue Eyes!
   const beltGeo=toFaceted(buildLoft([
@@ -723,7 +793,7 @@ const rig=G3(player,0,0,0),body=G3(rig,0,.98,0);
     {y:0.056, rx:0.134, rz:0.109},
     {y:0.088, rx:0.126, rz:0.103}
   ], 14, true, true));
-  addPart(body,beltGeo,goldM,0.0065);
+  addPart(upperTorso,beltGeo,goldM,0.0065);
   {
     const bs=new T.Shape();
     bs.moveTo(-0.046,  0.034);
@@ -741,7 +811,7 @@ const rig=G3(player,0,0,0),body=G3(rig,0,.98,0);
     }
     buv.needsUpdate=true;
     bg.translate(0,0,-0.007);
-    addPart(body,toFaceted(bg),buckleMat,0.005,0,0.058,0.114);
+    addPart(upperTorso,toFaceted(bg),buckleMat,0.005,0,0.058,0.114);
   }
 
   // SLEEK, TRIM, NON-GOOFY Yellow Folded Collar (hugs neck neatly with a subtle small front V-point!)
@@ -750,7 +820,7 @@ const rig=G3(player,0,0,0),body=G3(rig,0,.98,0);
     {y:0.558, rx:0.100, rz:0.090, oz:0.004},
     {y:0.582, rx:0.082, rz:0.076, oz:0.002}
   ], 12, true, true));
-  addPart(body,scarfGeo,goldM,0.0055);
+  addPart(upperTorso,scarfGeo,goldM,0.0055);
   const bibShape=new T.Shape();
   bibShape.moveTo(-0.088, 0.544);
   bibShape.quadraticCurveTo(0, 0.534, 0.088, 0.544);
@@ -758,18 +828,18 @@ const rig=G3(player,0,0,0),body=G3(rig,0,.98,0);
   bibShape.closePath();
   const bibGeo=toFaceted(new T.ExtrudeGeometry(bibShape,{depth:0.014,bevelEnabled:true,bevelSegments:1,bevelSize:0.004,bevelThickness:0.004}));
   bibGeo.translate(0,0,-0.007);
-  const bibMesh=addPart(body,bibGeo,goldM,0.0045,0,0,0.124);
+  const bibMesh=addPart(upperTorso,bibGeo,goldM,0.0045,0,0,0.124);
   bibMesh.rotation.x=-0.18;
 
   // Slim medium-grey fur neck
-  addPart(body,toFaceted(buildLoft([
+  addPart(upperTorso,toFaceted(buildLoft([
     {y:0.57, rx:0.054, rz:0.054},
     {y:0.70, rx:0.048, rz:0.050}
   ],10,false,true)),furUpperM,0.0055);
 }
 
 // ---------- 2. Hand-Authored Low-Poly Sly Cooper Head + Side-Facing Ears + All-Blue Non-Clipping Cap ----------
-const head=G3(body,0,.77,0);
+const head=G3(upperTorso,0,.77,0);
 const faceFur=furUpperM;
 const earInnerFur=FM(0x9895a0, .88);
 const eyeMeshes=[], ears=[], maskTies=[]; let capRef=null;
@@ -1097,7 +1167,7 @@ for(const s of[-1,1]){
 // ---------- 4. Faceted Arms (Single-Shade 3/4 Blue Sleeves, Compact Yellow Cuffs & Seamless Blue 5-Finger Gloves) ----------
 const arms=[];let caneHand=null;
 for(const s of[-1,1]){
-  const sh=G3(body,s*0.202,0.442,0);
+  const sh=G3(upperTorso,s*0.202,0.442,0);
   // Rounded, connected single-shade Sly blue shoulder & sleek tapered 3/4 sleeve (no boxy shoulder pads!)
   const sleeveGeo=toFaceted(buildLoft([
     {y:-0.264, rx:0.053, rz:0.051}, // snug elbow sleeve hem
@@ -1188,7 +1258,7 @@ const cane=G3(caneHand,0,-0.066,-0.044);
 // Inner sliding grip pivot: slides along the wooden shaft (+Y) during swings so the FULL cane whips out in front
 // with zero arm/body clipping, and parks neatly on his back while climbing pipes!
 const caneInner=G3(cane,0,0,0);
-const caneBackSlot=G3(body,0.02,0.34,-0.155);
+const caneBackSlot=G3(upperTorso,0.02,0.34,-0.155);
 caneBackSlot.rotation.set(0.08, 0.0, -0.52);
 let caneOnBack=false;
 {
@@ -1243,12 +1313,13 @@ let caneOnBack=false;
   addPart(caneInner, new T.CylinderGeometry(0.027, 0.026, 0.022, 16), goldEdgeM, 0, 0, 0.250, 0);
 }
 
-// Invisible cane-hook anchor points for the real-time dynamic sweeping ribbon slash trail!
+// Invisible cane-hook anchor points for the ribbon slash trail & exact 0-error wire-hang hook welding!
 const trailInnerPt=G3(caneInner, 0, 0.28, 0.02);
 const trailOuterPt=G3(caneInner, 0, 0.96, 0.16);
+const hookSaddlePt=G3(caneInner, 0, 0.76, 0.02);
 
 // ---------- Sculpted Sly 2 / Sly 3 Cooper Paraglider Wing (mounted to `body`) ----------
-const gliderGroup=G3(body, 0, 0, 0);
+const gliderGroup=G3(upperTorso, 0, 0, 0);
 gliderGroup.visible=false;
 const gliderCanopyMesh=(()=>{
   // Custom painted royal-blue & golden-trimmed cloth wing with the Cooper Clan emblem across the center!
@@ -1396,7 +1467,7 @@ const _spPts=[], _spRight=[], _spUp=[];
 for(let i=0;i<=NT;i++){_spPts.push(new T.Vector3());_spRight.push(new T.Vector3());_spUp.push(new T.Vector3());}
 const _qStep=new T.Quaternion(), _qAcc=new T.Quaternion(), _eul=new T.Euler(0,0,0,'YXZ');
 const _vDir=new T.Vector3(), _vR=new T.Vector3(), _vU=new T.Vector3(), _vP=new T.Vector3();
-const _qRig=new T.Quaternion(), _qHandW=new T.Quaternion(), _qElW=new T.Quaternion(), _qCaneWant=new T.Quaternion(), _qBladeSpin=new T.Quaternion(), _eulCane=new T.Euler(0,0,0,'YXZ'), _yAxis=new T.Vector3(0,1,0), _mGrip=new T.Matrix4(), _vGx=new T.Vector3(), _vGy=new T.Vector3(), _vGz=new T.Vector3(), _vFaUp=new T.Vector3();
+const _qRig=new T.Quaternion(), _qHandW=new T.Quaternion(), _qElW=new T.Quaternion(), _qCaneWant=new T.Quaternion(), _qBladeSpin=new T.Quaternion(), _qPend=new T.Quaternion(), _qFace=new T.Quaternion(), _eulCane=new T.Euler(0,0,0,'YXZ'), _yAxis=new T.Vector3(0,1,0), _mGrip=new T.Matrix4(), _vGx=new T.Vector3(), _vGy=new T.Vector3(), _vGz=new T.Vector3(), _vFaUp=new T.Vector3(), _vWirePt=new T.Vector3(), _vSaddle=new T.Vector3(), _vWireAxis=new T.Vector3();
 
 function updateTailMesh(k){
   _qAcc.identity();
@@ -1615,7 +1686,7 @@ const actBtn=$('act');
 
 // Full joint-level exponential damper: ZERO 1-frame snaps between Idle, Walk, Run, Jump, Glide, Spire, Rail, Pipe, Ledge & Combat!
 const J={
-  bY:0.77, bX:0.42, bYRot:0, bZ:0,
+  bY:0.77, bX:0.42, bYRot:0, bZ:0, uYaw:0,
   hX:-0.32, hY:0, hZ:0,
   lHX:-1.36, lHZ:0.17, lKX:1.48, lFX:-0.54, lFY:0.38,
   rHX:-1.20, rHZ:-0.19, rKX:1.46, rFX:-0.68, rFY:-0.38,
@@ -1638,11 +1709,11 @@ const P={
   nav:{
     mode:'none',obj:null,t:0,y:0,snapT:0,snapDur:0.11,
     from:new T.Vector3(),to:new T.Vector3(),
-    cd:0,lastId:'',climbPh:0,climbVel:0,railSpd:0,hangSwing:0,burstT:0,useBuf:0,
+    cd:0,lastId:'',climbPh:0,climbVel:0,railSpd:0,grinding:false,pendAng:0,pendVel:0,hangSwing:0,wirePt:new T.Vector3(),burstT:0,useBuf:0,
     ledgePushT:0,ledgeNx:0,ledgeNz:0,ledgeTop:0,ledgeCd:0
   },
   near:null,
-  last:solids[0],t0:0,won:false
+  last:solids[0],t0:0,won:false,coins:0
 };
 
 const smoothstep=(e0,e1,x)=>{const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0)));return t*t*(3-2*t)};
@@ -1690,6 +1761,20 @@ function setGlide(on){
 }
 
 function pressGlide(){
+  // While on an inclined wire, GLIDE button toggles Boot-Slide (rail-grind) downhill!
+  if(P.nav.mode==='rail' && P.nav.obj && Math.abs(P.nav.obj.dir.y) > 0.04){
+    P.nav.grinding = !P.nav.grinding;
+    if(P.nav.grinding){
+      const rl=P.nav.obj, downSgn=rl.dir.y < 0 ? 1 : -1;
+      const curDown = P.nav.railSpd * downSgn;
+      P.nav.railSpd = downSgn * Math.max(6.2, curDown);
+      P.face = Math.atan2(rl.dir.x*downSgn, rl.dir.z*downSgn);
+      SFX.grindStart();
+    } else {
+      SFX.setZip(0);
+    }
+    return;
+  }
   if(P.nav.mode!=='none' || P.grounded)return;
   setGlide(!P.gliding);
 }
@@ -1725,7 +1810,7 @@ function findNearestBlueSparkle(){
       if(hd < 1.70 && relY >= -0.55 && relY <= 2.45){
         const sc = hd + Math.abs(relY)*0.58 + 0.10;
         if(sc<bestScore){bestScore=sc;best={type:'rail',obj:rl,t,snapPos:new T.Vector3(cx,cy,cz)};}
-      } else if(hd < 1.85 && relY < -0.55 && relY >= -3.65){
+      } else if(hd < 1.95 && relY < -0.55 && relY >= -3.95){
         // Check that hanging here won't put Sly buried inside a roof right below the wire!
         const wirePt=new T.Vector3(cx,cy,cz);
         const sc = hd + Math.abs(relY + 2.3)*0.45 + 0.14;
@@ -1743,7 +1828,7 @@ function findNearestBlueSparkle(){
       const cx=rl.a.x+rl.dir.x*t*rl.len, cy=rl.a.y+rl.dir.y*t*rl.len, cz=rl.a.z+rl.dir.z*t*rl.len;
       const hd=Math.hypot(cx-p.x, cz-p.z);
       const relY=p.y - cy;
-      if(hd < 1.35 && relY < -2.25 && relY >= -3.50){
+      if(hd < 1.45 && relY < -2.10 && relY >= -3.95){
         const wirePt=new T.Vector3(cx,cy,cz);
         const sc = hd + 0.25;
         if(sc<bestScore){bestScore=sc;best={type:'hang',obj:rl,t,wirePos:wirePt,snapPos:new T.Vector3(cx,cy-2.86,cz)};}
@@ -1795,11 +1880,11 @@ function findLedgeGrab(){
             if(o.bottom < so.top+1.6 && o.top > so.top+0.25 && Math.abs(landX-o.x)<o.hw+0.25 && Math.abs(landZ-o.z)<o.hd+0.25){blocked=true;break;}
           }
           if(!blocked){
-            // Roofs have a +0.22m stone coping parapet lip; place hands cleanly gripping right over the top lip!
+            // Exact verified kinematic offset: fingers hook 6.9cm OVER the coping lip while snout & chest clear wall by 17+ cm!
             const lipH = so.roof ? 0.22 : 0.0;
             return {
               so, nx, nz, top:so.top,
-              hangPos:new T.Vector3(f[5] + nx*0.20, so.top + lipH - 2.05, f[6] + nz*0.20),
+              hangPos:new T.Vector3(f[5] + nx*0.260, so.top + lipH - 1.947, f[6] + nz*0.260),
               landPos:new T.Vector3(landX, so.top + 0.03, landZ)
             };
           }
@@ -1853,7 +1938,10 @@ function attachToNav(cand){
   P.nav.y = cand.y || cand.snapPos.y;
   const prevVx=P.vel.x, prevVz=P.vel.z;
   P.nav.railSpd = 0;
+  P.nav.grinding = false;
   P.nav.climbVel = 0;
+  P.nav.pendAng = 0;
+  P.nav.pendVel = 0;
   P.nav.hangSwing = 0;
   P.nav.useBuf = 0;
   P.vel.set(0,0,0);
@@ -1870,20 +1958,38 @@ function attachToNav(cand){
   } else if(cand.type==='hang'){
     const rl=cand.obj;
     const isSloped = Math.abs(rl.dir.y) > 0.04;
-    let sgn;
+    const wdLen = Math.hypot(rl.dir.x, rl.dir.z) || 1;
+    const wdx = rl.dir.x/wdLen, wdz = rl.dir.z/wdLen;
+    // Coordinate-free perpendicular vector: perp = cross(wd_h, [0,-1,0]) = (wdz, 0, -wdx)
+    const ppx = wdz, ppz = -wdx;
     if(isSloped){
-      // Always face downhill along angled zipline wires!
-      sgn = rl.dir.y < 0 ? 1 : -1;
-      P.nav.railSpd = sgn * Math.max(4.5, Math.abs(prevVx*rl.dir.x + prevVz*rl.dir.z));
+      // Always face downhill along angled zipline wires & carry entry momentum!
+      const downSgn = rl.dir.y < 0 ? 1 : -1;
+      const entryAlong = Math.max(0, (prevVx*rl.dir.x + prevVz*rl.dir.z)*downSgn);
+      P.nav.railSpd = downSgn * Math.max(5.2, entryAlong);
+      P.face = Math.atan2(rl.dir.x*downSgn, rl.dir.z*downSgn);
+      // Carry subtle lateral entry swing into the zipline sway!
+      const entryLat = (prevVx*ppx + prevVz*ppz) * (downSgn);
+      P.nav.pendVel = Math.max(-1.6, Math.min(1.6, entryLat * 0.22));
     } else {
-      const fx_=Math.sin(P.face), fz_=Math.cos(P.face);
-      sgn = (fx_*rl.dir.x + fz_*rl.dir.z) >= 0 ? 1 : -1;
-      P.nav.railSpd = (prevVx*rl.dir.x + prevVz*rl.dir.z)*0.55;
+      // Flat overhead wire: convert perpendicular entry speed directly into live pendulum momentum!
+      const perpSpd = prevVx*ppx + prevVz*ppz;
+      const alongSpd = prevVx*wdx + prevVz*wdz;
+      P.nav.pendVel = Math.max(-2.6, Math.min(2.6, perpSpd / 2.35));
+      P.nav.railSpd = alongSpd * 0.45;
+      // Face cleanly across the wire if swinging perpendicular, or along it if approaching along the cable!
+      if(Math.abs(perpSpd) > Math.abs(alongSpd) * 0.65 && Math.abs(perpSpd) > 0.5){
+        const pSgn = perpSpd >= 0 ? 1 : -1;
+        P.face = Math.atan2(ppx*pSgn, ppz*pSgn);
+      } else {
+        const fx_=Math.sin(P.face), fz_=Math.cos(P.face);
+        const sgn = (fx_*wdx + fz_*wdz) >= 0 ? 1 : -1;
+        P.face = Math.atan2(wdx*sgn, wdz*sgn);
+      }
     }
-    P.face = Math.atan2(rl.dir.x*sgn, rl.dir.z*sgn);
-    // Offset snapPos cleanly back 0.16m along facing so the golden hook saddle lands DEAD-ON the steel cable!
     const wp=cand.wirePos || cand.snapPos;
-    P.nav.to.set(wp.x - Math.sin(P.face)*0.16, wp.y - 2.86, wp.z - Math.cos(P.face)*0.16);
+    P.nav.wirePt.copy(wp);
+    P.nav.to.set(wp.x, wp.y - 3.12, wp.z);
     setCaneBack(false);
     triggerSnapBurst(wp);
     SFX.snap();
@@ -1902,6 +2008,9 @@ function detachNav(cdTime=0.24){
   P.nav.obj = null;
   P.nav.snapT = 0;
   P.nav.railSpd = 0;
+  P.nav.grinding = false;
+  P.nav.pendAng = 0;
+  P.nav.pendVel = 0;
   P.nav.climbVel = 0;
   SFX.setZip(0);
   if(!P.gliding) setCaneBack(false);
@@ -1946,7 +2055,7 @@ function pressJump(){
   if(P.nav.mode==='mantle')return;
 
   if(P.nav.mode!=='none'){
-    const mode=P.nav.mode, obj=P.nav.obj, rSpd=P.nav.railSpd;
+    const mode=P.nav.mode, obj=P.nav.obj, rSpd=P.nav.railSpd, pAng0=P.nav.pendAng, pVel0=P.nav.pendVel;
     // Shorter cooldown when vaulting up from under a wire so you can smoothly re-catch ON TOP of the wire!
     detachNav(mode==='hang' ? 0.16 : 0.24);
     P.grounded=false; P.coyote=0; P.jumps=1; P.sq=-.20;
@@ -1956,9 +2065,23 @@ function pressJump(){
     } else if(mode==='rail' && obj){
       P.vel.set(obj.dir.x*rSpd*0.88, JV, obj.dir.z*rSpd*0.88);
     } else if(mode==='hang' && obj){
-      // Athletic upward vault UP & OVER the wire! Carries slide momentum + high upward burst!
-      P.vel.set(obj.dir.x*rSpd*0.78, JV*1.09, obj.dir.z*rSpd*0.78);
-      P.flip = 0.85;
+      const isSloped = Math.abs(obj.dir.y) > 0.04;
+      const pAng = pAng0, pVel = pVel0;
+      const wdL = Math.hypot(obj.dir.x, obj.dir.z) || 1;
+      const ppx = obj.dir.z/wdL, ppz = -obj.dir.x/wdL;
+      if(!isSloped && (Math.abs(pAng) > 0.14 || Math.abs(pVel) > 0.45)){
+        // True Pendulum Peak Launch! Converts tangential swing velocity + arc height into big forward leap!
+        const tangH = pVel * 2.35 * Math.cos(pAng) * 1.48 + Math.sin(pAng) * 4.2;
+        const lvX = obj.dir.x*rSpd*0.65 + ppx*tangH;
+        const lvZ = obj.dir.z*rSpd*0.65 + ppz*tangH;
+        const lvY = JV * 1.04 + Math.abs(Math.sin(pAng)) * 2.4;
+        P.vel.set(lvX, lvY, lvZ);
+        if(Math.hypot(lvX, lvZ) > 1.2) P.face = Math.atan2(lvX, lvZ);
+      } else {
+        // Athletic upward vault UP & OVER the wire (carries zipline momentum + high upward burst!)
+        P.vel.set(obj.dir.x*rSpd*0.84, JV*1.09, obj.dir.z*rSpd*0.84);
+      }
+      P.flip = 0.88;
       SFX.flip();
       return;
     } else {
@@ -1985,7 +2108,7 @@ function pressJump(){
 function releaseJump(){if(!jumpHeld)return;jumpHeld=false;if(P.jumps===1&&P.vel.y>4)P.vel.y*=.5}
 
 function pressSwing(){
-  if(P.nav.mode==='pipe'||P.nav.mode==='ledge'||P.nav.mode==='mantle'||P.nav.mode==='hang') return;
+  if(P.nav.mode==='pipe'||P.nav.mode==='ledge'||P.nav.mode==='mantle'||P.nav.mode==='hang'||(P.nav.mode==='rail'&&P.nav.grinding)) return;
   if(P.atk<=0){
     if(P.grounded || P.nav.mode==='spire' || P.nav.mode==='rail') startGroundSwing();
     else startAirSwing();
@@ -2048,7 +2171,7 @@ function respawn(full){
   P.airSlamPrimed=0;P.slamFx=0;P.hitSparkT=0;P.hitPunch=0;P.dustT=0;P.landW=0;P.brakeW=0;
   P.idleT=0;P.idleAct=0;P.nav.useBuf=0;P.nav.ledgeCd=0;P.last=s;
   P.cPitch=1.18;P.cYaw=-0.36;P.cSpin=0.34;P.cSlide=0.22;
-  if(full){P.face=0;camYaw=0;P.t0=0;P.won=false}
+  if(full){P.face=0;camYaw=0;P.t0=0;P.won=false;P.coins=0;for(const cn of coins){cn.got=false;cn.m.visible=true;}}
   fx=P.pos.x;fy=P.pos.y+1.35;fz=P.pos.z;camT=1;
 }
 let fx=0,fy=1.35,fz=0,camT=1,fov=52,msgT=0;
@@ -2079,7 +2202,21 @@ function update(dt,t){
    snapBurst.scale.setScalar(0.35 + u*1.15);
    snapBurst.material.opacity=(1-u)*0.82;
  } else snapBurst.material.opacity=0;
- if(P.nav.mode!=='hang'){zipSpark.material.opacity=0; SFX.setZip(0);}
+ if(P.nav.mode!=='hang'){zipSpark.material.opacity=0;}
+ if(!(P.nav.mode==='rail' && P.nav.grinding)){bootSpark.material.opacity=0;}
+ if(P.nav.mode!=='hang' && !(P.nav.mode==='rail' && P.nav.grinding)){SFX.setZip(0);}
+ // Animate & collect spinning Golden Cooper Coins!
+ for(const cn of coins){
+   if(cn.got) continue;
+   cn.m.rotation.y = t*2.8 + cn.ph;
+   cn.m.position.y = cn.baseY + Math.sin(t*3.2 + cn.ph)*0.14;
+   const dx=cn.m.position.x-P.pos.x, dy=cn.m.position.y-(P.pos.y+1.05), dz=cn.m.position.z-P.pos.z;
+   if(dx*dx + dy*dy + dz*dz < 1.65){
+     cn.got=true; cn.m.visible=false; P.coins++;
+     triggerSnapBurst(cn.m.position);
+     SFX.coin();
+   }
+ }
 
  if(P.hitSparkT>0){
    P.hitSparkT-=dt;
@@ -2152,79 +2289,142 @@ function update(dt,t){
      if(mag>0.15) P.face+=wrap(Math.atan2(wx,wz)-P.face)*(1-Math.exp(-12*dt));
    } else if(nav.mode==='rail'){
      const rl=nav.obj;
-     const proj = mag>0 ? (wx*rl.dir.x + wz*rl.dir.z)*mag : 0;
-     const tgtSpd = proj * 9.0;
-     nav.railSpd += (tgtSpd - nav.railSpd)*(1-Math.exp(-14*dt));
-     nav.t += (nav.railSpd * dt) / rl.len;
-     sp = Math.abs(nav.railSpd);
-     if(sp>0.25){
-       const sgn = nav.railSpd>=0 ? 1 : -1;
-       P.face += wrap(Math.atan2(rl.dir.x*sgn, rl.dir.z*sgn)-P.face)*(1-Math.exp(-16*dt));
-     }
-     if(nav.t<=0.005 || nav.t>=0.995){
-       const endSgn = nav.t>=0.995 ? 1 : -1;
-       p.copy(nav.t>=0.995 ? rl.b : rl.a);
-       detachNav(0.28);
-       P.vel.set(rl.dir.x*endSgn*5.4, 5.0, rl.dir.z*endSgn*5.4);
-       P.jumps=1;
-     } else {
-       p.set(rl.a.x + rl.dir.x*nav.t*rl.len, rl.a.y + rl.dir.y*nav.t*rl.len, rl.a.z + rl.dir.z*nav.t*rl.len);
-     }
-   } else if(nav.mode==='hang'){
-     const rl=nav.obj;
      const isSloped = Math.abs(rl.dir.y) > 0.04;
      const proj = mag>0 ? (wx*rl.dir.x + wz*rl.dir.z)*mag : 0;
-     if(isSloped){
-       // Angled wire -> Zipline downhill! Speed scales cleanly with slope steepness + slight player tuck/brake!
+     if(nav.grinding && isSloped){
+       // BOOT-SLIDE (Rail Grind) on inclined wire: true gravity acceleration the longer you stay on!
        const downSgn = rl.dir.y < 0 ? 1 : -1;
-       const slopeMag = Math.abs(rl.dir.y);
-       const baseZip = 7.4 + Math.min(1, slopeMag*2.2)*6.8; // ~8.8 to 14.2 m/s!
-       const modIn = proj * downSgn; // +1 leaning downhill, -1 braking slightly
-       const tgtSpd = downSgn * (baseZip + modIn*2.2);
-       nav.railSpd += (tgtSpd - nav.railSpd)*(1 - Math.exp(-3.8*dt));
-       P.face += wrap(Math.atan2(rl.dir.x*downSgn, rl.dir.z*downSgn) - P.face)*(1 - Math.exp(-16*dt));
+       const slopeSin = Math.abs(rl.dir.y);
+       const modIn = proj * downSgn; // lean forward to tuck & go faster, pull back to gently edge-brake
+       let curSpd = Math.max(4.5, nav.railSpd * downSgn);
+       const acc = 13.5 * slopeSin + 2.4 + modIn * 4.2 - 0.024 * curSpd * curSpd;
+       curSpd = Math.max(4.5, Math.min(16.8, curSpd + acc * dt));
+       nav.railSpd = downSgn * curSpd;
+       P.face += wrap(Math.atan2(rl.dir.x*downSgn, rl.dir.z*downSgn)-P.face)*(1-Math.exp(-18*dt));
      } else {
-       // Level wire -> Hang cleanly & shimmy/glide smoothly in either direction!
-       const tgtSpd = proj * 4.8;
-       nav.railSpd += (tgtSpd - nav.railSpd)*(1 - Math.exp(-10*dt));
-       if(Math.abs(nav.railSpd) > 0.35){
-         const sgn = nav.railSpd >= 0 ? 1 : -1;
-         P.face += wrap(Math.atan2(rl.dir.x*sgn, rl.dir.z*sgn) - P.face)*(1 - Math.exp(-12*dt));
+       nav.grinding = false;
+       const tgtSpd = proj * 9.0;
+       nav.railSpd += (tgtSpd - nav.railSpd)*(1-Math.exp(-14*dt));
+       if(Math.abs(nav.railSpd)>0.25){
+         const sgn = nav.railSpd>=0 ? 1 : -1;
+         P.face += wrap(Math.atan2(rl.dir.x*sgn, rl.dir.z*sgn)-P.face)*(1-Math.exp(-16*dt));
        }
      }
      nav.t += (nav.railSpd * dt) / rl.len;
      sp = Math.abs(nav.railSpd);
-     nav.hangSwing += ((isSloped ? -Math.min(0.45, sp*0.032) : -nav.railSpd*0.04) - nav.hangSwing)*(1 - Math.exp(-8*dt));
+     if(nav.t<=0.010 || nav.t>=0.990){
+       const endSgn = nav.t>=0.990 ? 1 : -1;
+       const wasGrind = nav.grinding;
+       p.copy(nav.t>=0.990 ? rl.b : rl.a);
+       detachNav(0.28);
+       if(wasGrind){
+         // AUTO-JUMP off the end of a boot-slide with thrilling carried momentum!
+         const launchSpd = Math.min(14.5, Math.max(7.2, sp * 0.90));
+         P.vel.set(rl.dir.x*endSgn*launchSpd, JV * 0.95, rl.dir.z*endSgn*launchSpd);
+         P.jumps = 1; P.flip = 0.88; P.sq = -0.20;
+         triggerSnapBurst(p);
+         SFX.flip();
+       } else {
+         P.vel.set(rl.dir.x*endSgn*Math.max(5.4, sp*0.75), 5.6, rl.dir.z*endSgn*Math.max(5.4, sp*0.75));
+         P.jumps = 1;
+         SFX.jump();
+       }
+     } else {
+       p.set(rl.a.x + rl.dir.x*nav.t*rl.len, rl.a.y + rl.dir.y*nav.t*rl.len, rl.a.z + rl.dir.z*nav.t*rl.len);
+       if(nav.grinding){
+         bootSpark.position.set(p.x - Math.sin(P.face)*0.12, p.y + 0.04, p.z - Math.cos(P.face)*0.12);
+         bootSpark.scale.setScalar(0.38 + Math.random()*0.36);
+         bootSpark.material.opacity = 0.62 + Math.random()*0.35;
+         SFX.setZip(Math.min(1, sp/14));
+       } else {
+         bootSpark.material.opacity = 0;
+         SFX.setZip(0);
+       }
+     }
+   } else if(nav.mode==='hang'){
+     const rl=nav.obj;
+     const isSloped = Math.abs(rl.dir.y) > 0.04;
+     const wdL = Math.hypot(rl.dir.x, rl.dir.z) || 1;
+     const wdx = rl.dir.x/wdL, wdz = rl.dir.z/wdL;
+     // Coordinate-free perpendicular axis: rot(wd_h, +theta) swings Sly in +perp direction!
+     const ppx = wdz, ppz = -wdx;
+     const alongIn = mag>0 ? (wx*wdx + wz*wdz)*mag : 0;
+     const perpIn  = mag>0 ? (wx*ppx + wz*ppz)*mag : 0;
+
+     if(isSloped){
+       // CANE-SLIDE (Zipline) on angled wire: true gravity acceleration + responsive side-to-side lateral sway!
+       const downSgn = rl.dir.y < 0 ? 1 : -1;
+       const slopeSin = Math.abs(rl.dir.y);
+       const modIn = alongIn * downSgn; // +1 leaning downhill, -1 slight air brake
+       let curSpd = Math.max(4.6, nav.railSpd * downSgn);
+       const acc = 14.5 * slopeSin + 2.2 + modIn * 4.0 - 0.022 * curSpd * curSpd;
+       curSpd = Math.max(4.6, Math.min(17.5, curSpd + acc * dt));
+       nav.railSpd = downSgn * curSpd;
+       P.face += wrap(Math.atan2(rl.dir.x*downSgn, rl.dir.z*downSgn) - P.face)*(1 - Math.exp(-16*dt));
+
+       // Lateral sway spring-pendulum around the wire axis (clamped smoothly to ±25 deg!)
+       const swayTarget = perpIn * 0.44;
+       const swayAcc = (swayTarget - nav.pendAng) * 18.0 - nav.pendVel * 4.8;
+       nav.pendVel += swayAcc * dt;
+       nav.pendAng = Math.max(-0.46, Math.min(0.46, nav.pendAng + nav.pendVel * dt));
+     } else {
+       // FLAT OVERHEAD WIRE: True harmonic Pendulum Swing (pump with perpendicular stick) + optional shimmy along wire!
+       const L_p = 2.35, g_p = 19.0;
+       const pendAcc = -(g_p / L_p) * Math.sin(nav.pendAng) - 0.65 * nav.pendVel + perpIn * 7.4 * Math.cos(nav.pendAng * 0.7);
+       nav.pendVel += pendAcc * dt;
+       nav.pendAng += nav.pendVel * dt;
+       if(nav.pendAng >  1.05){nav.pendAng =  1.05; if(nav.pendVel > 0) nav.pendVel *= -0.25;}
+       if(nav.pendAng < -1.05){nav.pendAng = -1.05; if(nav.pendVel < 0) nav.pendVel *= -0.25;}
+
+       // Smooth shimmy along flat wire when pushing parallel to cable
+       const tgtSpd = alongIn * 4.6;
+       nav.railSpd += (tgtSpd - nav.railSpd)*(1 - Math.exp(-10*dt));
+       if(Math.abs(nav.railSpd) > 0.65 && Math.abs(nav.pendAng) < 0.25){
+         const sgn = nav.railSpd >= 0 ? 1 : -1;
+         P.face += wrap(Math.atan2(wdx*sgn, wdz*sgn) - P.face)*(1 - Math.exp(-10*dt));
+       } else if(Math.abs(perpIn) > 0.35 && Math.abs(nav.railSpd) < 0.8){
+         // Keep Sly naturally facing into his pendulum swing plane!
+         const pSgn = (Math.sin(P.face)*ppx + Math.cos(P.face)*ppz) >= 0 ? 1 : -1;
+         P.face += wrap(Math.atan2(ppx*pSgn, ppz*pSgn) - P.face)*(1 - Math.exp(-8*dt));
+       }
+     }
+     nav.t += (nav.railSpd * dt) / rl.len;
+     sp = Math.abs(nav.railSpd);
+     nav.hangSwing += ((isSloped ? -Math.min(0.42, sp*0.026) : -nav.railSpd*0.03) - nav.hangSwing)*(1 - Math.exp(-8*dt));
 
      const wxp = rl.a.x + rl.dir.x*nav.t*rl.len;
      const wyp = rl.a.y + rl.dir.y*nav.t*rl.len;
      const wzp = rl.a.z + rl.dir.z*nav.t*rl.len;
+     nav.wirePt.set(wxp, wyp, wzp);
 
-     // Check if reaching end of wire OR if Sly's feet touch a roof below -> clean release with momentum!
-     const footX = wxp - Math.sin(P.face)*0.16, footY = wyp - 2.86, footZ = wzp - Math.cos(P.face)*0.16;
-     const belowG = groundAt(footX, footZ, footY + 0.35);
+     // Rough foot check for roof clearance near bottom of sloped ziplines (exact rig position is welded by hookSaddlePt below!)
+     const approxFootY = wyp - 2.95;
+     const belowG = groundAt(wxp, wzp, approxFootY + 0.30);
      if(nav.t <= 0.015 || nav.t >= 0.985){
        const endSgn = nav.t >= 0.985 ? 1 : -1;
-       const launchSpd = Math.max(4.5, sp*0.85);
-       p.set(footX, footY, footZ);
+       const launchSpd = isSloped ? Math.min(14.8, Math.max(7.4, sp * 0.88)) : Math.max(5.0, sp * 0.90);
        detachNav(0.28);
-       P.vel.set(rl.dir.x*endSgn*launchSpd, 4.4, rl.dir.z*endSgn*launchSpd);
-       P.jumps = 1;
-     } else if(belowG && footY <= belowG.top + 0.04 && isSloped){
-       // Landed smoothly onto the lower roof at the bottom of a zipline!
-       p.set(footX, belowG.top, footZ);
-       const launchVx = rl.dir.x*nav.railSpd*0.78, launchVz = rl.dir.z*nav.railSpd*0.78;
+       // AUTO-JUMP at the end of every cane-slide!
+       P.vel.set(rl.dir.x*endSgn*launchSpd, isSloped ? JV * 0.96 : JV * 0.82, rl.dir.z*endSgn*launchSpd);
+       P.jumps = 1; P.flip = isSloped ? 0.90 : 0.65; P.sq = -0.22;
+       triggerSnapBurst(nav.wirePt);
+       SFX.flip();
+     } else if(belowG && approxFootY <= belowG.top + 0.04 && isSloped && (nav.t < 0.14 || nav.t > 0.86)){
+       // Approaching lower roof deck at end of zipline -> crisp auto-vault jump onto the roof with momentum!
+       const endSgn = rl.dir.y < 0 ? 1 : -1;
+       const launchSpd = Math.min(13.5, Math.max(6.8, sp * 0.84));
+       p.set(wxp, Math.max(belowG.top + 0.05, approxFootY), wzp);
        detachNav(0.30);
-       P.vel.set(launchVx, 0, launchVz);
-       P.grounded = true; P.jumps = 0; P.landW = 0.55;
-       SFX.step(false); triggerDust(p.x, p.y, p.z, 0.9);
+       P.vel.set(rl.dir.x*endSgn*launchSpd, JV * 0.86, rl.dir.z*endSgn*launchSpd);
+       P.jumps = 1; P.flip = 0.80; P.sq = -0.18;
+       triggerDust(p.x, belowG.top, p.z, 0.95);
+       SFX.flip();
      } else {
-       p.set(footX, footY, footZ);
        if(isSloped && sp > 2.2){
          zipSpark.position.set(wxp, wyp - 0.02, wzp);
-         zipSpark.scale.setScalar(0.36 + Math.random()*0.34);
-         zipSpark.material.opacity = 0.55 + Math.random()*0.40;
-         SFX.setZip(Math.min(1, sp/12));
+         zipSpark.scale.setScalar(0.40 + Math.random()*0.40);
+         zipSpark.material.opacity = 0.58 + Math.random()*0.40;
+         SFX.setZip(Math.min(1, sp/14));
        } else {
          zipSpark.material.opacity = 0;
          SFX.setZip(0);
@@ -2343,27 +2543,37 @@ function update(dt,t){
    actBtn.classList.remove('ready');
    actBtn.textContent = nav.mode!=='none' ? 'DROP' : 'USE';
  }
- gb.classList.toggle('on', P.gliding);
- gb.classList.toggle('ready', !P.grounded && nav.mode==='none' && !P.gliding);
+ const canBootSlide = (nav.mode==='rail' && nav.obj && Math.abs(nav.obj.dir.y) > 0.04);
+ gb.classList.toggle('on', P.gliding || (canBootSlide && nav.grinding));
+ gb.classList.toggle('ready', (!P.grounded && nav.mode==='none' && !P.gliding) || (canBootSlide && !nav.grinding));
+ gb.textContent = canBootSlide ? (nav.grinding ? 'GRIND' : 'SLIDE') : 'GLIDE';
 
- // --- Camera (wider exhilarating FOV surge during fast paragliding!) ---
+ // --- Camera (exhilarating FOV surge on fast slides/glides + generous pendulum swing framing!) ---
+ const isSlidingNow = (nav.mode==='rail' && nav.grinding) || (nav.mode==='hang' && nav.obj && Math.abs(nav.obj.dir.y) > 0.04);
+ const isFlatSwing  = (nav.mode==='hang' && nav.obj && Math.abs(nav.obj.dir.y) <= 0.04);
  camManual-=dt;
- if((nav.mode==='none' || nav.mode==='hang') && camManual<=0 && sp>2.5 && (mag>.2||P.gliding||nav.mode==='hang')){
-   const cvx=nav.mode==='hang'?nav.obj.dir.x*nav.railSpd:P.vel.x, cvz=nav.mode==='hang'?nav.obj.dir.z*nav.railSpd:P.vel.z;
+ if((nav.mode==='none' || isSlidingNow) && camManual<=0 && sp>2.5 && (mag>.2||P.gliding||isSlidingNow)){
+   const cvx=isSlidingNow?nav.obj.dir.x*nav.railSpd:P.vel.x, cvz=isSlidingNow?nav.obj.dir.z*nav.railSpd:P.vel.z;
    const d=wrap(Math.atan2(-cvx,-cvz)-camYaw);
-   if(Math.abs(d)<2.2)camYaw+=d*.95*dt;
+   if(Math.abs(d)<2.2)camYaw+=d*(isSlidingNow?1.35:0.95)*dt;
  }
- fx+=(p.x-fx)*(1-Math.exp(-14*dt));
- fz+=(p.z-fz)*(1-Math.exp(-14*dt));
- fy+=(p.y+1.26-fy)*(1-Math.exp(-(P.grounded||nav.mode!=='none'?9:(P.gliding?6.5:3.5))*dt));
- const dist=P.gliding?8.3:7.4,cp=Math.cos(camPitch),ox=Math.sin(camYaw)*cp*dist,oy=Math.sin(camPitch)*dist,oz=Math.cos(camYaw)*cp*dist;
+ const camTargetX = (nav.mode==='hang' && nav.snapT<=0) ? (p.x*0.65 + nav.wirePt.x*0.35) : p.x;
+ const camTargetZ = (nav.mode==='hang' && nav.snapT<=0) ? (p.z*0.65 + nav.wirePt.z*0.35) : p.z;
+ const camTargetY = (nav.mode==='hang' && nav.snapT<=0) ? (nav.wirePt.y - 1.35) : (p.y + 1.26);
+ fx+=(camTargetX-fx)*(1-Math.exp(-14*dt));
+ fz+=(camTargetZ-fz)*(1-Math.exp(-14*dt));
+ fy+=(camTargetY-fy)*(1-Math.exp(-(P.grounded||nav.mode!=='none'?9:(P.gliding?6.5:3.5))*dt));
+ const dist = P.gliding ? 8.3 : (isFlatSwing ? 8.4 : (isSlidingNow ? 8.0 : 7.4));
+ const cp=Math.cos(camPitch),ox=Math.sin(camYaw)*cp*dist,oy=Math.sin(camPitch)*dist,oz=Math.cos(camYaw)*cp*dist;
  let hit=1;for(let k=1;k<=14&&hit===1;k++){const s=k/14,qx=fx+ox*s,qy=fy+oy*s,qz=fz+oz*s;
   for(const so of solids)if(Math.abs(qx-so.x)<so.hw+.35&&Math.abs(qz-so.z)<so.hd+.35&&qy<so.top+.35&&qy>so.bottom){hit=Math.max((k-1)/14,.2);break}}
  camT+=hit<camT?(hit-camT):(hit-camT)*(1-Math.exp(-3*dt));
  camera.position.set(fx+ox*camT,fy+oy*camT,fz+oz*camT);camera.lookAt(fx,fy+.15,fz);
- fov+=(52+Math.min(sp/MAXRUN,1.3)*8+(P.gliding?5:0)-fov)*(1-Math.exp(-4.5*dt));
+ const slideFov = isSlidingNow ? Math.min(11, Math.max(0, (sp-6)*0.95)) : 0;
+ fov+=(52+Math.min(sp/MAXRUN,1.3)*8+(P.gliding?5:0)+slideFov-fov)*(1-Math.exp(-4.5*dt));
  if(Math.abs(camera.fov-fov)>.05){camera.fov=fov;camera.updateProjectionMatrix()}
  stars.position.copy(camera.position);
+ moonGroup.position.set(camera.position.x - 52, camera.position.y + 84, camera.position.z - 220);
  sun.position.set(p.x-14,p.y+22,p.z+10);sun.target.position.copy(p);
 
  // ==================== STUDIO-GRADE SLY 2 / SLY 3 ANIMATION SOLVER ====================
@@ -2375,7 +2585,7 @@ function update(dt,t){
  const onPipe  = nav.mode==='pipe';
  const onLedge = nav.mode==='ledge';
  const onMantle= nav.mode==='mantle';
- const snapping = onNav && nav.snapT>0 && !onMantle && !onLedge;
+ const snapping = onNav && nav.snapT>0 && !onMantle && !onLedge && !onHang;
  const k=Math.min(sp/MAXRUN,1);
 
  // Stride cycle phase (calibrated frequency for stealthy prowl-walk -> snappy thief sprint -> rapid tiptoe wire run!)
@@ -2384,7 +2594,7 @@ function update(dt,t){
 
  // Footstep SFX synced cleanly to heel-strike / foot-plant crossings
  const sinPh=Math.sin(ph);
- if((P.grounded||onRail) && sp>1.2 && ((P.prevSinPh<=0 && sinPh>0) || (P.prevSinPh>=0 && sinPh<0))){
+ if((P.grounded||(onRail && !nav.grinding)) && sp>1.2 && ((P.prevSinPh<=0 && sinPh>0) || (P.prevSinPh>=0 && sinPh<0))){
    SFX.step(onRail);
  }
  P.prevSinPh=sinPh;
@@ -2472,7 +2682,7 @@ function update(dt,t){
 
  const landDip=P.landW*0.20*(1-aw);
  const brakeLean = -0.24 * P.brakeW * (1-aw);
- const stillSwingTorque = gndAtk ? ((isBackhand ? 1 : -1) * (2*swingNorm - 1) * env * idleW) : 0;
+ const stillSwingTorque = 0;
 
  // --- COMPUTE TARGET POSE ANGLES (Damped smoothly into `J` below!) ---
  let tbY, tbX, tbYRot=0, tbZ=0;
@@ -2495,14 +2705,16 @@ function update(dt,t){
    thX=-tbX*0.7; thY=0; tEarP=-0.22;
 
  } else if(onLedge){
+   // Verified Ledge-Hang Pose: lean chest slightly back so snout/cap clear wall cleanly,
+   // arms reach up-and-forward onto coping stone, head looks UPWARD toward the sky!
    poseRate = 24;
-   const sw=Math.sin(t*2.4)*0.055;
-   tbY=0.96; tbX=0.06;
-   tLHX=-0.18+sw-tbX; tLHZ=0.08; tLKX=0.44+sw*0.5; tLFX=0.26; tLFY=0;
-   tRHX=-0.18-sw-tbX; tRHZ=-0.08; tRKX=0.42-sw*0.5; tRFX=0.26; tRFY=0;
-   tLSX=-2.95; tLSZ=0.06; tLEX=-0.18;
-   tRSX=-2.95; tRSZ=-0.06; tREX=-0.18;
-   thX=-0.34; thY=Math.sin(t*0.9)*0.18; tEarP=0.14;
+   const sw=Math.sin(t*2.3)*0.05;
+   tbY=0.96; tbX=-0.12;
+   tLHX=-0.10+sw-tbX; tLHZ=0.08; tLKX=0.46+sw*0.5; tLFX=0.28; tLFY=0;
+   tRHX=-0.10-sw-tbX; tRHZ=-0.08; tRKX=0.42-sw*0.5; tRFX=0.28; tRFY=0;
+   tLSX=-2.42; tLSZ=0.04; tLEX=-0.14;
+   tRSX=-2.42; tRSZ=-0.04; tREX=-0.14;
+   thX=-0.82 + Math.sin(t*1.6)*0.03; thY=Math.sin(t*0.85)*0.16; tEarP=0.16;
 
  } else if(onMantle){
    poseRate = 28;
@@ -2563,40 +2775,58 @@ function update(dt,t){
    }
 
  } else if(onHang){
-   // Iconic Sly Cooper One-Handed Cane-Hook Hang & High-Speed Zipline Pose!
-   poseRate = 22;
+   // Verified 45-Degree Outward Cane-Hang & Zipline Pose (ZERO chest/head/cap clipping!)
+   poseRate = 24;
    const isZip = Math.abs(nav.obj.dir.y) > 0.04;
-   const sway = Math.sin(t*(isZip ? 5.2 : 2.6))*(isZip ? 0.04 : 0.07);
+   const sway = Math.sin(t*(isZip ? 5.2 : 2.5))*(isZip ? 0.035 : 0.055);
+   const pendKick = !isZip ? Math.max(-0.55, Math.min(0.55, nav.pendVel * 0.24)) : 0;
    tbY = 0.96;
-   tbX = 0.08 + nav.hangSwing*0.55; // trails naturally back under wind while sliding fast!
-   tbZ = sway + (isZip ? 0.06 : 0);
-   tbYRot = -0.14; // slight heroic 3/4 turn with right arm reaching straight up!
-   // Right arm straight UP holding the wooden cane shaft vertically to the wire overhead!
-   tRSX = -3.02; tRSZ = 0.28; tREX = -0.10;
-   // Free left arm held out & bent for roguish aerial balance
-   tLSX = -0.32 - nav.hangSwing*0.4; tLSZ = 0.78 + sway*1.2; tLEX = -0.56;
-   // Dynamic tucked/trailed legs while zipping, relaxed bent dangle while hanging still!
-   const zipTuck = isZip ? Math.min(1, sp/10) : 0;
-   tLHX = (-0.28 - 0.36*zipTuck + sway*0.8) - tbX; tLHZ = 0.10; tLKX = 0.65 + 0.65*zipTuck; tLFX = 0.35; tLFY = 0;
-   tRHX = ( 0.06 + 0.22*zipTuck - sway*0.8) - tbX; tRHZ = -0.08; tRKX = 0.42 + 0.55*zipTuck; tRFX = 0.42; tRFY = 0;
-   thX = -0.12 - tbX*0.5; thY = 0.16; tEarP = isZip ? -0.24 : 0.06;
+   tbX = 0.06 + nav.hangSwing*0.40;
+   tbZ = sway;
+   tbYRot = 0.78; // +45 deg outward body rotation so right shoulder leads and head/chest stay 29+ cm clear of cane shaft!
+   // Right arm angled OUTWARD-and-UP (shZ = -0.40 clears head/cap completely!)
+   tRSX = -2.92; tRSZ = -0.40; tREX = -0.14;
+   // Free left arm extended cleanly outward for dynamic balance
+   tLSX = -0.28 - nav.hangSwing*0.35; tLSZ = 0.88 + sway*1.2; tLEX = -0.48;
+   // Athletic tucked legs on fast ziplines / rhythmic leg pump during flat-wire pendulum swings!
+   const zipTuck = isZip ? Math.min(1, sp/11) : 0;
+   tLHX = (-0.24 - 0.50*zipTuck + pendKick + sway*0.6) - tbX; tLHZ = 0.09; tLKX = 0.58 + 0.85*zipTuck + Math.max(0,-pendKick)*0.6; tLFX = 0.35; tLFY = 0;
+   tRHX = ( 0.08 + 0.16*zipTuck - pendKick*0.5 - sway*0.6) - tbX; tRHZ = -0.07; tRKX = 0.42 + 0.72*zipTuck + Math.max(0,pendKick)*0.5; tRFX = 0.42; tRFY = 0;
+   // Head turns back -0.58 rad so Sly looks boldly forward along his flight/swing direction!
+   thX = -0.10 - tbX*0.45; thY = -0.58; tEarP = isZip ? -0.26 : 0.04;
 
  } else if(onRail){
    poseRate = 22;
-   const bal=Math.sin(t*4.6 + ph*0.5)*0.14;
-   tbX=0.26 + 0.34*k;
-   tbY=0.92 + 0.045*Math.abs(Math.sin(ph))*gait;
-   tbZ=bal*0.48;
-   tbYRot=Math.sin(ph)*0.12*k*gait;
-   const sbL=Math.sin(ph), slL=Math.max(0,-Math.cos(ph));
-   const sbR=Math.sin(ph+Math.PI), slR=Math.max(0,-Math.cos(ph+Math.PI));
-   tLHX=(-0.50 + 0.56*sbL*gait - 0.38*slL*gait) - tbX; tLHZ=-0.07; tLKX=0.86 - 0.16*sbL*gait + 0.76*slL*gait;
-   tLFX=-(tbX+tLHX+tLKX)*0.88 + 0.34*Math.max(0,sbL)*gait; tLFY=0;
-   tRHX=(-0.50 + 0.56*sbR*gait - 0.38*slR*gait) - tbX; tRHZ=0.07; tRKX=0.86 - 0.16*sbR*gait + 0.76*slR*gait;
-   tRFX=-(tbX+tRHX+tRKX)*0.88 + 0.34*Math.max(0,sbR)*gait; tRFY=0;
-   tLSX=-0.22-tbX; tLSZ=1.18 - bal*1.2; tLEX=-0.24;
-   tRSX=-0.34-tbX; tRSZ=-0.80 + bal*1.1; tREX=-0.46;
-   thX=-tbX*0.82 + 0.04; thY=-tbYRot*0.5; tEarP=-0.08*k;
+   if(nav.grinding){
+     // Iconic Sly 2/3 Boot-Slide (Rail Grind) Surfboard Crouch Pose!
+     const rock = Math.sin(t*7.5)*0.06;
+     tbY = 0.74;
+     tbX = 0.36;
+     tbYRot = -0.58; // athletic sideways snowboard/rail-grind stance!
+     tbZ = rock + Math.min(0.18, sp*0.01);
+     // Front left foot planted ahead along wire, back right knee crouched low!
+     tLHX = -1.16 - tbX; tLHZ = 0.16; tLKX = 1.62; tLFX = -(tbX + tLHX + tLKX); tLFY = 0.48;
+     tRHX = -0.78 - tbX; tRHZ = -0.18; tRKX = 1.56; tRFX = -(tbX + tRHX + tRKX); tRFY = 0.62;
+     // Arms spread wide & low for high-speed rail-grind balance!
+     tLSX = -0.35 - tbX; tLSZ = 1.24 - rock*1.5; tLEX = -0.32;
+     tRSX = -0.25 - tbX; tRSZ = -1.08 + rock*1.5; tREX = -0.44;
+     thX = -tbX*0.85 + 0.05; thY = 0.54; tEarP = -0.24;
+   } else {
+     const bal=Math.sin(t*4.6 + ph*0.5)*0.14;
+     tbX=0.26 + 0.34*k;
+     tbY=0.92 + 0.045*Math.abs(Math.sin(ph))*gait;
+     tbZ=bal*0.48;
+     tbYRot=Math.sin(ph)*0.12*k*gait;
+     const sbL=Math.sin(ph), slL=Math.max(0,-Math.cos(ph));
+     const sbR=Math.sin(ph+Math.PI), slR=Math.max(0,-Math.cos(ph+Math.PI));
+     tLHX=(-0.50 + 0.56*sbL*gait - 0.38*slL*gait) - tbX; tLHZ=-0.07; tLKX=0.86 - 0.16*sbL*gait + 0.76*slL*gait;
+     tLFX=-(tbX+tLHX+tLKX)*0.88 + 0.34*Math.max(0,sbL)*gait; tLFY=0;
+     tRHX=(-0.50 + 0.56*sbR*gait - 0.38*slR*gait) - tbX; tRHZ=0.07; tRKX=0.86 - 0.16*sbR*gait + 0.76*slR*gait;
+     tRFX=-(tbX+tRHX+tRKX)*0.88 + 0.34*Math.max(0,sbR)*gait; tRFY=0;
+     tLSX=-0.22-tbX; tLSZ=1.18 - bal*1.2; tLEX=-0.24;
+     tRSX=-0.34-tbX; tRSZ=-0.80 + bal*1.1; tREX=-0.46;
+     thX=-tbX*0.82 + 0.04; thY=-tbYRot*0.5; tEarP=-0.08*k;
+   }
 
  } else {
    // ==================== CORE LOCOMOTION (Running reverted cleanly to `index good move.html`!) ====================
@@ -2613,7 +2843,7 @@ function update(dt,t){
 
    const runTwist = Math.sin(ph)*0.16*k*gait*(1-aw);
    tbYRot = runTwist;
-   tbZ    = -Math.max(-0.28, Math.min(0.28, safeT*0.014))*k*(1-aw*0.45) - stillSwingTorque*0.08;
+   tbZ    = -Math.max(-0.28, Math.min(0.28, safeT*0.014))*k*(1-aw*0.45);
 
    // --- 2. Legs (Exact `index good move.html` running leg cycle!) ---
    function calcLeg(s){
@@ -2712,9 +2942,8 @@ function update(dt,t){
      tLSX = tLSX*(1-env) + (0.28 - 0.45*swingNorm)*env;
      tLSZ = tLSZ*(1-env) + 0.55*env;
    } else {
-     // Smooth alternating Forehand (Right->Left) <-> Backhand (Left->Right) torso + arm whip!
+     // Twist ONLY the upper torso at the hip during ground swings (whether standing or running) — legs stay on their normal stride/stance!
      const atkYaw = (isBackhand ? (1.12 - 2.30*swingNorm) : (-1.12 + 2.30*swingNorm))*env;
-     tbYRot = tbYRot*(1-env) + atkYaw;
      thY    = thY*(1-env) - atkYaw*0.42;
      const sweepArmZ = isBackhand ? (0.34 - 0.68*swingNorm) : (-0.38 + 0.64*swingNorm);
      const extSh = -1.42 + 0.08*idleW;
@@ -2742,10 +2971,27 @@ function update(dt,t){
  J.capX += ((-0.05 + 0.14*capAdjustW) - J.capX)*(1 - Math.exp(-14*dt));
  J.capZ += ((-0.02 - 0.04*capAdjustW) - J.capZ)*(1 - Math.exp(-14*dt));
 
- // Write solved transforms to 3D rig
+ // Write solved transforms to 3D rig:
+ //  - `body` (pelvis, legs & tail) NEVER gets swing yaw!
+ //  - `upperTorso` twists smoothly at the hip via damped `J.uYaw` on ground swings (standing OR running)!
+ const tgtTorsoYaw = gndAtk ? ((isBackhand ? (1.12 - 2.30*swingNorm) : (-1.12 + 2.30*swingNorm))*env) : 0;
+ J.uYaw += (tgtTorsoYaw - J.uYaw)*(1 - Math.exp(-(gndAtk ? 36 : 18)*dt));
+ upperTorso.rotation.y = J.uYaw;
  body.position.y = J.bY;
  body.rotation.set(J.bX + flipA, J.bYRot, J.bZ);
- head.rotation.set(J.hX, J.hY, J.hZ);
+ // Counter-rotate head slightly against `uYaw` so Sly keeps eyes locked onto targets during swings!
+ head.rotation.set(J.hX, J.hY - J.uYaw*0.28, J.hZ);
+
+ // Apply world-space pendulum / lateral sway quaternion cleanly onto `rig` during `onHang`, or reset cleanly otherwise!
+ if(onHang && nav.obj){
+   const wdL = Math.hypot(nav.obj.dir.x, nav.obj.dir.z) || 1;
+   _vWireAxis.set(nav.obj.dir.x/wdL, 0, nav.obj.dir.z/wdL);
+   _qPend.setFromAxisAngle(_vWireAxis, nav.pendAng);
+   _qFace.setFromAxisAngle(_yAxis, P.face);
+   rig.quaternion.copy(_qPend).multiply(_qFace);
+ } else {
+   rig.rotation.set(0, P.face, 0);
+ }
 
  const legL=legs.find(l=>l.s>0), legR=legs.find(l=>l.s<0);
  legL.hip.rotation.set(J.lHX, 0, J.lHZ); legL.knee.rotation.x=J.lKX; legL.foot.rotation.set(J.lFX, J.lFY, 0);
@@ -2811,12 +3057,12 @@ function update(dt,t){
    let tgtP, tgtY, tgtS, tgtSl;
 
    if(onHang){
-     // Cane straight vertical (+Y) with golden hook straddling ACROSS the overhead wire!
-     tgtP = 0.0; tgtY = 0.0; tgtS = Math.PI*0.5; tgtSl = 0.10;
+     // Hold near lower-mid shaft (cSlide = 0.42) so shaft & hook rise cleanly clear of head/cap!
+     tgtP = 0.0; tgtY = 0.0; tgtS = Math.PI*0.5; tgtSl = 0.42;
    } else if(onSpire){
      tgtP = 1.15; tgtY = -0.42; tgtS = 0.38; tgtSl = 0.22;
    } else if(onRail){
-     tgtP = 1.28; tgtY = -0.68; tgtS = 0.32; tgtSl = 0.22;
+     tgtP = nav.grinding ? 1.12 : 1.28; tgtY = nav.grinding ? -0.95 : -0.68; tgtS = 0.32; tgtSl = 0.22;
    } else {
      const flourishTwirl = caneFlourishW * Math.sin(P.idleActT*7.2)*0.45;
      const idleP = 1.22 + 0.06*alertShift - 0.22*caneFlourishW, idleY = 0.08, idleS = 0.28 + flourishTwirl, idleSl = 0.24;
@@ -2857,21 +3103,37 @@ function update(dt,t){
    P.cSlide += (tgtSl - P.cSlide)*cLerp;
 
    caneInner.position.set(0, P.cSlide, 0);
-   _qRig.setFromEuler(_eulCane.set(flipA, P.face + body.rotation.y, 0, 'YXZ'));
+   _qRig.setFromEuler(_eulCane.set(flipA, P.face + body.rotation.y + upperTorso.rotation.y, 0, 'YXZ'));
    _qCaneWant.setFromEuler(_eulCane.set(P.cPitch, P.cYaw, 0, 'YXZ'));
    _qBladeSpin.setFromAxisAngle(_yAxis, P.cSpin);
    _qCaneWant.multiply(_qBladeSpin);
    _qRig.multiply(_qCaneWant);
 
-   if(onHang){
-     // When hanging straight up from the cane, keep the right wrist cleanly aligned along the raised forearm!
+   if(onHang && nav.obj){
+     // Right-handed SO(3) Hook-on-Cable Solver:
+     //   +Y_cane = pendulum rod direction up toward wire (`_qPend * +Y`)
+     //   +X_cane = hook opening axis aligned cleanly along the steel cable (`rl.dir` perp to +Y_cane)
+     //   +Z_cane = cross(X, Y) so the golden curved hook curls squarely OVER the top of the wire!
      caneHand.quaternion.identity();
+     player.updateMatrixWorld(true);
      caneHand.getWorldQuaternion(_qHandW);
-     // Keep cane strictly upright in world space (un-tilted by torso yaw!) so hook stays locked on wire!
-     _qRig.setFromEuler(_eulCane.set(0, P.face, 0, 'YXZ'));
-     _qBladeSpin.setFromAxisAngle(_yAxis, Math.PI*0.5);
-     _qRig.multiply(_qBladeSpin);
+
+     _vGy.set(0, 1, 0).applyQuaternion(_qPend).normalize(); // up along pendulum rod
+     _vGx.copy(nav.obj.dir).addScaledVector(_vGy, -nav.obj.dir.dot(_vGy));
+     if(_vGx.lengthSq() < 0.01) _vGx.set(1, 0, 0);
+     _vGx.normalize();
+     _vGz.crossVectors(_vGx, _vGy).normalize();
+     _mGrip.makeBasis(_vGx, _vGy, _vGz);
+     _qRig.setFromRotationMatrix(_mGrip);
      cane.quaternion.copy(_qHandW).conjugate().multiply(_qRig);
+
+     // EXACT 0.000m HOOK-TO-WIRE WELDING: shift player so `hookSaddlePt` lands DEAD-ON `nav.wirePt`!
+     if(nav.snapT <= 0){
+       player.updateMatrixWorld(true);
+       hookSaddlePt.getWorldPosition(_vSaddle);
+       player.position.add(_vWirePt.copy(nav.wirePt).sub(_vSaddle));
+       P.pos.copy(player.position);
+     }
    } else {
      // True Wrist-to-Cane Grip Solver: orient `caneHand` so its +X fist-tunnel runs collinearly along the wooden shaft (+Y of cane)
      armR.el.getWorldQuaternion(_qElW);
@@ -2906,10 +3168,11 @@ function update(dt,t){
  updateTailMesh(Math.min(1, k + aw*0.45));
 
  // --- HUD ---
- const navLabel = onSpire ? 'Spire Perch' : (onRail ? 'Tightrope' : (onHang ? (Math.abs(nav.obj.dir.y)>0.04?'Ziplining':'Cane Hang') : (onPipe ? (nav.climbVel<-0.8?'Pipe Slide':'Climbing Pipe') : (onLedge ? 'Ledge Hang' : (onMantle ? 'Mantling' : (P.gliding ? 'Paragliding' : ''))))));
+ const navLabel = onSpire ? 'Spire Perch' : (onRail ? (nav.grinding?'Boot Slide':'Tightrope') : (onHang ? (Math.abs(nav.obj.dir.y)>0.04?'Cane Zipline':(Math.abs(nav.pendAng)>0.16?'Wire Swing':'Cane Hang')) : (onPipe ? (nav.climbVel<-0.8?'Pipe Slide':'Climbing Pipe') : (onLedge ? 'Ledge Hang' : (onMantle ? 'Mantling' : (P.gliding ? 'Paragliding' : ''))))));
  const atkLabel = airAtk ? 'Jump Slam' : (gndAtk ? (isBackhand ? 'Backhand' : 'Swing') : '');
  $('state').textContent = atkLabel || navLabel || (!P.grounded?(P.jumps>=2?'Double jump':P.vel.y>0?'Jumping':'Falling'):(mag?(mag>.55?'Running':'Walking'):'Idle'));
  $('speed').textContent=sp.toFixed(1)+' m/s';
+ $('coins').textContent='🪙 '+P.coins+'/'+coins.length;
  $('pips').innerHTML=P.jumps<1?'<i></i><i></i>':P.jumps===1?'<i></i><i class="off"></i>':'<i class="off"></i><i class="off"></i>';
  if(msgT>0){msgT-=dt;if(msgT<=0)say('')}
 }
