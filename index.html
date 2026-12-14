@@ -14,7 +14,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #pips{display:inline-block;margin-left:6px}
 #pips i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ffd25a;margin-right:4px;vertical-align:-1px}
 #pips i.off{background:#ffffff40}
-#reset{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));border:0;border-radius:12px;padding:11px 16px;font:600 14px inherit;background:#f4efe4;color:#2a1d4a}
+#topR{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:8px;align-items:center}
+#topR button{border:0;border-radius:12px;padding:11px 14px;font:600 13px inherit;background:#f4efe4;color:#2a1d4a;touch-action:manipulation}
+#bgm{background:#1a1233c8!important;color:#e6e2f5!important;border:1.5px solid #ffffff44!important}
+#bgm.on{background:#e8a825!important;color:#24183f!important;border-color:#ffe799!important}
+#yt-wrap{position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0.001;pointer-events:none;overflow:hidden}
 #joy{position:absolute;left:calc(30px + env(safe-area-inset-left));bottom:calc(36px + env(safe-area-inset-bottom));width:184px;height:184px;border-radius:50%;border:2px solid #ffffff80;background:#ffffff22;touch-action:none}
 #stick{position:absolute;left:58px;top:58px;width:68px;height:68px;border-radius:50%;background:#f4efe4e6;box-shadow:0 3px 12px #0006;pointer-events:none}
 #pad{position:absolute;right:calc(26px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:238px;height:238px;pointer-events:none}
@@ -24,8 +28,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #swing{left:0;top:77px;background:#c8433c}
 #act{left:154px;top:77px;background:#3c8c5a;transition:background .12s,box-shadow .12s,transform .12s}
 #act.ready{background:#1e9bff;border-color:#d4f4ff;box-shadow:0 0 22px #38b6ff,0 0 8px #ffffffaa;transform:scale(1.07)}
-#crouch{left:77px;top:0;background:#4a3a86}
-#crouch.on{background:#7a62e0}
+#glide{left:77px;top:0;background:#3a4b8c;transition:background .12s,box-shadow .12s,transform .12s}
+#glide.ready{background:#2d78e6;border-color:#c8e8ff;box-shadow:0 0 16px #3b9cffaa}
+#glide.on{background:#f0b624;color:#24183f;border-color:#fff3b8;box-shadow:0 0 20px #ffd24ccc;transform:scale(1.06)}
 #hint{position:absolute;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));text-align:center;font-size:12px;opacity:.8;pointer-events:none;transition:opacity 1.5s}
 #msg{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);max-width:80%;text-align:center;background:#1a1233e0;padding:14px 18px;border-radius:14px;font-size:15px;line-height:1.4}
 #msg:empty{display:none}
@@ -34,9 +39,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <body>
 <div id="game">
   <div id="hud"><b id="state">Loading</b><span id="pips"></span><br><span id="speed"></span></div>
-  <button id="reset">Reset</button>
+  <div id="topR"><button id="bgm">♪ Music</button><button id="reset">Reset</button></div>
   <div id="joy"><div id="stick"></div></div>
-  <div id="pad"><button id="crouch">SNEAK</button><button id="swing">SWING</button><button id="act">USE</button><button id="jump">JUMP</button></div>
+  <div id="pad"><button id="glide">GLIDE</button><button id="swing">SWING</button><button id="act">USE</button><button id="jump">JUMP</button></div>
+  <div id="yt-wrap"><div id="yt-player"></div></div>
   <div id="hint"></div>
   <div id="msg">Loading 3D engine…</div>
 </div>
@@ -54,6 +60,139 @@ function load(i){
 }
 function boot(){try{main()}catch(e){say('Error: '+e.message);console.error(e)}}
 load(0);
+
+// ---------- Procedural Web Audio SFX + YouTube Background Music (Sly 2 Main Theme) ----------
+const SFX=(()=>{
+  let ctx=null, noiseBuf=null, windGain=null, windFilter=null, unlocked=false;
+  function init(){
+    if(ctx){if(ctx.state==='suspended')ctx.resume().catch(()=>{});return;}
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    try{
+      ctx=new AC();
+      // Pre-build 1.5s white-noise buffer for swooshes, footsteps & glider wind
+      const len=Math.floor(ctx.sampleRate*1.5);
+      noiseBuf=ctx.createBuffer(1,len,ctx.sampleRate);
+      const d=noiseBuf.getChannelData(0);
+      for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+      // Continuous soft paraglider wind bed (gain = 0 until gliding)
+      const wSrc=ctx.createBufferSource();wSrc.buffer=noiseBuf;wSrc.loop=true;
+      windFilter=ctx.createBiquadFilter();windFilter.type='bandpass';windFilter.frequency.value=520;windFilter.Q.value=1.4;
+      windGain=ctx.createGain();windGain.gain.value=0;
+      wSrc.connect(windFilter);windFilter.connect(windGain);windGain.connect(ctx.destination);
+      wSrc.start();
+      unlocked=true;
+    }catch(_){}
+  }
+  function tone(f0,f1,dur,type='sine',vol=0.14,delay=0){
+    if(!ctx||ctx.state!=='running')return;
+    const t0=ctx.currentTime+delay, o=ctx.createOscillator(), g=ctx.createGain();
+    o.type=type;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t0+dur);
+    g.gain.setValueAtTime(0.0001,t0);g.gain.linearRampToValueAtTime(vol,t0+Math.min(0.015,dur*0.25));
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g);g.connect(ctx.destination);o.start(t0);o.stop(t0+dur+0.02);
+  }
+  function noise(dur,f0,f1,q=1.8,vol=0.14,delay=0){
+    if(!ctx||ctx.state!=='running'||!noiseBuf)return;
+    const t0=ctx.currentTime+delay, s=ctx.createBufferSource(), f=ctx.createBiquadFilter(), g=ctx.createGain();
+    s.buffer=noiseBuf;f.type='bandpass';f.Q.value=q;
+    f.frequency.setValueAtTime(f0,t0);f.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t0+dur);
+    g.gain.setValueAtTime(0.0001,t0);g.gain.linearRampToValueAtTime(vol,t0+dur*0.18);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    s.connect(f);f.connect(g);g.connect(ctx.destination);s.start(t0,Math.random()*0.6,dur+0.02);
+  }
+  return {
+    unlock:init,
+    jump(){init();tone(210,430,0.13,'triangle',0.12);noise(0.09,600,1400,1.5,0.05);},
+    flip(){init();tone(300,660,0.15,'sine',0.11);noise(0.16,900,2200,2.2,0.08);},
+    swing(back,air){
+      init();
+      if(air){noise(0.22,1200,340,1.6,0.16);tone(320,120,0.18,'triangle',0.09);}
+      else{noise(0.16,back?1150:920,back?480:380,2.1,0.14);tone(back?460:390,170,0.12,'triangle',0.06);}
+    },
+    hit(){init();tone(190,68,0.14,'triangle',0.22);tone(780,420,0.09,'sine',0.09);noise(0.09,1500,450,1.2,0.16);},
+    slam(){init();tone(135,44,0.24,'sine',0.26);noise(0.22,620,180,1.1,0.18);tone(980,1480,0.14,'sine',0.06,0.02);},
+    snap(){
+      // Signature Sly Cooper crystalline blue-sparkle chime!
+      init();
+      tone(880,1046,0.11,'sine',0.10,0);
+      tone(1318,1568,0.15,'sine',0.09,0.045);
+      tone(1975,2093,0.18,'triangle',0.06,0.085);
+    },
+    glideOpen(){init();noise(0.24,380,1180,1.1,0.18);tone(160,360,0.18,'triangle',0.09);},
+    glideClose(){init();noise(0.14,900,320,1.4,0.10);},
+    setWind(v){
+      if(!ctx||!windGain)return;
+      const now=ctx.currentTime;
+      windGain.gain.setTargetAtTime(Math.max(0,Math.min(0.09,v*0.08)),now,0.08);
+      if(windFilter)windFilter.frequency.setTargetAtTime(420+v*460,now,0.1);
+    },
+    ledge(){init();tone(165,92,0.09,'triangle',0.14);noise(0.07,750,350,1.5,0.08);},
+    mantle(){init();tone(220,380,0.11,'triangle',0.09);noise(0.10,500,1100,1.6,0.06);},
+    step(onRail){init();if(onRail)tone(520,320,0.045,'triangle',0.045);else noise(0.045,380,190,1.8,0.045);},
+    win(){init();[523,659,784,1046].forEach((f,i)=>tone(f,f*1.01,0.24,'triangle',0.12,i*0.09));}
+  };
+})();
+
+// Background Music Controller via YouTube IFrame API (Sly 2 Main Theme: YvApqcScFA0)
+const BGM=(()=>{
+  const VID='YvApqcScFA0';
+  let player=null, ready=false, playing=false, userMuted=false, apiLoaded=false;
+  const btn=$('bgm');
+  function syncUI(){
+    btn.classList.toggle('on', playing);
+    btn.textContent = playing ? '♪ On' : '♪ Music';
+  }
+  function loadAPI(){
+    if(apiLoaded)return; apiLoaded=true;
+    window.onYouTubeIframeAPIReady=()=>{
+      try{
+        player=new YT.Player('yt-player',{
+          height:'1',width:'1',videoId:VID,
+          playerVars:{autoplay:0,controls:0,loop:1,playlist:VID,playsinline:1,modestbranding:1,rel:0},
+          events:{
+            onReady:()=>{
+              ready=true;
+              try{player.setVolume(38);}catch(_){}
+              if(!userMuted && playing){try{player.playVideo();}catch(_){}}
+            },
+            onStateChange:(e)=>{
+              if(e.data===YT.PlayerState.ENDED && !userMuted){try{player.playVideo();}catch(_){}}
+              if(e.data===YT.PlayerState.PLAYING){playing=true;syncUI();}
+              else if(e.data===YT.PlayerState.PAUSED){playing=false;syncUI();}
+            }
+          }
+        });
+      }catch(_){}
+    };
+    const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);
+  }
+  function startAuto(){
+    if(userMuted||playing)return;
+    loadAPI();
+    playing=true;syncUI();
+    if(ready&&player){try{player.setVolume(38);player.playVideo();}catch(_){}}
+  }
+  function toggle(){
+    SFX.unlock();
+    loadAPI();
+    if(playing){
+      userMuted=true;playing=false;syncUI();
+      if(ready&&player){try{player.pauseVideo();}catch(_){}}
+    } else {
+      userMuted=false;playing=true;syncUI();
+      if(ready&&player){try{player.setVolume(38);player.playVideo();}catch(_){}}
+    }
+  }
+  btn.addEventListener('pointerdown',e=>{e.stopPropagation();});
+  btn.addEventListener('click',toggle);
+  // Preload YouTube API quietly in background (starts cleanly on first touch/key!)
+  loadAPI();
+  return {startAuto};
+})();
+function onFirstGesture(){SFX.unlock();BGM.startAuto();}
+addEventListener('pointerdown',onFirstGesture,{once:true});
+addEventListener('keydown',onFirstGesture,{once:true});
 
 function main(){
 const T=THREE;
@@ -895,6 +1034,107 @@ let caneOnBack=false;
   addPart(caneInner, new T.CylinderGeometry(0.027, 0.026, 0.022, 16), goldEdgeM, 0, 0, 0.250, 0);
 }
 
+// Invisible cane-hook anchor points for the real-time dynamic sweeping ribbon slash trail!
+const trailInnerPt=G3(caneInner, 0, 0.28, 0.02);
+const trailOuterPt=G3(caneInner, 0, 0.96, 0.16);
+
+// ---------- Sculpted Sly 2 / Sly 3 Cooper Paraglider Wing (mounted to `body`) ----------
+const gliderGroup=G3(body, 0, 0, 0);
+gliderGroup.visible=false;
+const gliderCanopyMesh=(()=>{
+  // Custom painted royal-blue & golden-trimmed cloth wing with the Cooper Clan emblem across the center!
+  const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,0,256);
+  gr.addColorStop(0,'#143ba8');gr.addColorStop(0.5,'#215be6');gr.addColorStop(1,'#163fa8');
+  g.fillStyle=gr;g.fillRect(0,0,512,256);
+  // Golden-yellow wing leading/trailing border trim & structural rib panels
+  g.fillStyle='#e8b61e';
+  g.fillRect(0,0,512,18);g.fillRect(0,238,512,18);
+  g.fillRect(0,0,18,256);g.fillRect(494,0,18,256);
+  g.strokeStyle='#122460';g.lineWidth=4;
+  for(let i=1;i<6;i++){g.beginPath();g.moveTo(i*(512/6),18);g.lineTo(i*(512/6),238);g.stroke();}
+  // Stylized Cooper Clan gold/blue/white raccoon emblem centered on the wing
+  g.save();g.translate(256,128);
+  g.fillStyle='#f0be22';g.strokeStyle='#141222';g.lineWidth=7;g.lineJoin='round';
+  g.beginPath();
+  g.moveTo(-66,-68);g.lineTo(-22,-36);g.lineTo(22,-36);g.lineTo(66,-68);
+  g.lineTo(54,-4);g.lineTo(78,20);g.lineTo(42,50);g.lineTo(0,78);
+  g.lineTo(-42,50);g.lineTo(-78,20);g.lineTo(-54,-4);g.closePath();
+  g.fill();g.stroke();
+  g.fillStyle='#1d52d4';
+  g.beginPath();
+  g.moveTo(-50,-48);g.lineTo(-16,-24);g.lineTo(16,-24);g.lineTo(50,-48);
+  g.lineTo(42,-2);g.lineTo(60,14);g.lineTo(0,32);g.lineTo(-60,14);g.lineTo(-42,-2);g.closePath();
+  g.fill();
+  g.fillStyle='#ffffff';
+  g.beginPath();g.moveTo(-46,-8);g.lineTo(-10,8);g.lineTo(-40,14);g.closePath();g.fill();
+  g.beginPath();g.moveTo(46,-8);g.lineTo(10,8);g.lineTo(40,14);g.closePath();g.fill();
+  g.restore();
+  const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;
+  const mat=new T.MeshStandardMaterial({map:tex,roughness:.62,metalness:.06,side:T.DoubleSide});
+
+  // Curved arched hang-glider wing surface (span X = ±1.36m, chord Z = -0.58..+0.60m, arched smoothly over Sly!)
+  const nx=18, nz=8;
+  const pos=[], uv=[], idx=[];
+  for(let iz=0;iz<=nz;iz++){
+    const v=iz/nz; // 0 = front leading edge (+Z), 1 = back trailing edge (-Z)
+    for(let ix=0;ix<=nx;ix++){
+      const u=ix/nx; // 0..1 left to right
+      const s=(u-0.5)*2; // -1..+1
+      const x=s*1.36;
+      // Swept-back delta wing leading edge + subtle bat-like scalloped trailing edge!
+      const leadZ = 0.62 - Math.abs(s)*0.34;
+      const trailZ = -0.52 - Math.abs(s)*0.22 + Math.sin(Math.abs(s)*Math.PI*3)*0.07;
+      const z = leadZ*(1-v) + trailZ*v;
+      // Graceful cathedral arch downward toward wingtips + airfoil camber
+      const archY = 1.62 - (s*s)*0.36 + Math.sin(v*Math.PI)*0.09 - v*0.08;
+      pos.push(x, archY, z);
+      uv.push(u, v);
+    }
+  }
+  const stride=nx+1;
+  for(let iz=0;iz<nz;iz++){
+    for(let ix=0;ix<nx;ix++){
+      const i0=iz*stride+ix, i1=i0+1, i2=(iz+1)*stride+ix, i3=i2+1;
+      idx.push(i0,i1,i2, i1,i3,i2);
+    }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const canopy=new T.Mesh(geo,mat);
+  canopy.castShadow=true;
+  gliderGroup.add(canopy);
+
+  // Dark-iron A-frame harness struts + horizontal grip crossbar landing RIGHT in Sly's raised hands (y=0.995, z=0.196)!
+  const rodMat=M(0x222638,.45,.65);
+  function addRod(ax,ay,az,bx,by,bz,r=0.017){
+    const a=new T.Vector3(ax,ay,az), b=new T.Vector3(bx,by,bz);
+    const d=b.clone().sub(a), len=d.length();
+    const m=new T.Mesh(new T.CylinderGeometry(r,r,len,8),rodMat);
+    m.position.copy(a).add(b).multiplyScalar(.5);
+    m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0), d.normalize());
+    gliderGroup.add(m);
+  }
+  // Horizontal grip bar right through his raised gloves (±0.40, 0.995, 0.196)
+  addRod(-0.46, 0.995, 0.196,  0.46, 0.995, 0.196, 0.020);
+  // Twin gold hand-grip sleeves
+  for(const s of [-1,1]){
+    const grMesh=new T.Mesh(new T.CylinderGeometry(0.025,0.025,0.14,10),goldM);
+    grMesh.rotation.z=Math.PI/2;grMesh.position.set(s*0.39,0.995,0.196);gliderGroup.add(grMesh);
+    // Struts rising from crossbar up to central keel & outer wing ribs
+    addRod(s*0.42, 0.995, 0.196, s*0.04, 1.62, 0.16, 0.015);
+    addRod(s*0.42, 0.995, 0.196, s*0.86, 1.44, 0.05, 0.013);
+    // Leading edge wing spars
+    addRod(0, 1.61, 0.60, s*1.36, 1.26, 0.28, 0.016);
+  }
+  // Central keel spine
+  addRod(0, 1.62, 0.60, 0, 1.54, -0.52, 0.017);
+  return canopy;
+})();
+
 // ---------- 6. ONE CONTINUOUS, SMOOTH, LIVE-DEFORMED PLUSH STRIPED RACCOON TAIL ----------
 const NT=10;
 // Sweeps BACKWARD & slightly LEFT-OUTWARD at hip height in Sly 2/3's signature plush raccoon plume!
@@ -1004,23 +1244,91 @@ function updateTailMesh(k){
 }
 updateTailMesh(0);
 
-// Lateral slash ring (for grounded/running Hit 1 & Hit 2 sweeps — centered IN FRONT of the raccoon)
-const slash=new T.Mesh(
-  new T.RingGeometry(.95,1.85,30,1,-Math.PI/2-1.30,2.60),
-  new T.MeshBasicMaterial({color:0xfff0a0,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false})
-);
-slash.rotation.x=-Math.PI/2;
-slash.position.set(0,1.0,.16);
-rig.add(slash);
+// Dynamic Real-Time Sweeping Cane-Tip Ribbon Slash Trail (hugs the exact 3D arc of the golden hook!)
+const TRAIL_MAX=26;
+const trailBuf=[];
+const trailTex=(()=>{
+  const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');
+  // U (x): 0 = leading cane hook edge (bright white-gold), 1 = trailing tail (smooth fade to 0)
+  // V (y): 0 = inner hook base (soft), 1 = outer hook razor tip (bright crisp edge)
+  const gx=g.createLinearGradient(0,0,128,0);
+  gx.addColorStop(0.0,'rgba(255,252,220,0.95)');
+  gx.addColorStop(0.25,'rgba(255,222,95,0.82)');
+  gx.addColorStop(0.70,'rgba(255,176,36,0.32)');
+  gx.addColorStop(1.0,'rgba(255,150,20,0.0)');
+  g.fillStyle=gx;g.fillRect(0,0,128,64);
+  // Soft inner edge feather so ribbon looks like a genuine Sly 2/3 luminous swipe
+  g.globalCompositeOperation='destination-in';
+  const gy=g.createLinearGradient(0,0,0,64);
+  gy.addColorStop(0.0,'rgba(255,255,255,0.12)');
+  gy.addColorStop(0.35,'rgba(255,255,255,0.78)');
+  gy.addColorStop(0.90,'rgba(255,255,255,1.0)');
+  gy.addColorStop(1.0,'rgba(255,255,255,0.45)');
+  g.fillStyle=gy;g.fillRect(0,0,128,64);
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t;
+})();
+const trailGeo=(()=>{
+  const pos=new Float32Array(TRAIL_MAX*2*3);
+  const uv=new Float32Array(TRAIL_MAX*2*2);
+  const idx=[];
+  for(let i=0;i<TRAIL_MAX-1;i++){
+    const a=i*2, b=a+1, c=(i+1)*2, d=c+1;
+    idx.push(a,b,c, b,d,c);
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.BufferAttribute(pos,3));
+  g.setAttribute('uv',new T.BufferAttribute(uv,2));
+  g.setIndex(idx);
+  g.setDrawRange(0,0);
+  return g;
+})();
+const trailMesh=new T.Mesh(trailGeo,new T.MeshBasicMaterial({map:trailTex,transparent:true,opacity:0.92,blending:T.AdditiveBlending,side:T.DoubleSide,depthWrite:false}));
+trailMesh.frustumCulled=false;
+scene.add(trailMesh);
+const _tIn=new T.Vector3(), _tOut=new T.Vector3();
 
-// Vertical downward slam arc — strictly IN FRONT of the raccoon (+Z)
-const downSlash=new T.Mesh(
-  new T.RingGeometry(1.0,1.90,28,1,Math.PI - 0.95, 1.95),
-  new T.MeshBasicMaterial({color:0xffe478,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false})
-);
-downSlash.rotation.y=Math.PI/2;
-downSlash.position.set(-.18,1.05,.24);
-rig.add(downSlash);
+function clearTrail(){trailBuf.length=0;trailGeo.setDrawRange(0,0);}
+function updateTrail(dt, emitting){
+  // Age out old trail samples smoothly (0.14s lifetime)
+  for(let i=trailBuf.length-1;i>=0;i--){
+    trailBuf[i].age+=dt;
+    if(trailBuf[i].age>0.15) trailBuf.splice(i,1);
+  }
+  if(emitting){
+    caneInner.updateMatrixWorld(true);
+    trailInnerPt.getWorldPosition(_tIn);
+    trailOuterPt.getWorldPosition(_tOut);
+    // Midpoint interpolation on large angular steps keeps the ribbon silky curved at any framerate!
+    if(trailBuf.length>0){
+      const prev=trailBuf[0];
+      if(prev.o.distanceToSquared(_tOut) > 0.08){
+        trailBuf.unshift({
+          i:prev.i.clone().lerp(_tIn,0.5),
+          o:prev.o.clone().lerp(_tOut,0.5),
+          age:dt*0.5
+        });
+      }
+    }
+    trailBuf.unshift({i:_tIn.clone(),o:_tOut.clone(),age:0});
+    if(trailBuf.length>TRAIL_MAX) trailBuf.length=TRAIL_MAX;
+  }
+  const n=trailBuf.length;
+  if(n<2){trailGeo.setDrawRange(0,0);return;}
+  const pos=trailGeo.attributes.position.array;
+  const uv=trailGeo.attributes.uv.array;
+  for(let k=0;k<n;k++){
+    const s=trailBuf[k];
+    const u=Math.min(1, Math.max(k/(n-1), s.age/0.15));
+    const pIdx=k*6, uIdx=k*4;
+    pos[pIdx]  =s.i.x; pos[pIdx+1]=s.i.y; pos[pIdx+2]=s.i.z;
+    pos[pIdx+3]=s.o.x; pos[pIdx+4]=s.o.y; pos[pIdx+5]=s.o.z;
+    uv[uIdx]   =u;     uv[uIdx+1] =0;
+    uv[uIdx+2] =u;     uv[uIdx+3] =1;
+  }
+  trailGeo.attributes.position.needsUpdate=true;
+  trailGeo.attributes.uv.needsUpdate=true;
+  trailGeo.setDrawRange(0,(n-1)*6);
+}
 
 // Golden rooftop impact shockwave ring when landing a downward jump chop
 const slamRing=new T.Mesh(
@@ -1041,7 +1349,7 @@ function jEnd(e){if(e.pointerId!==jPid)return;jPid=null;joy.x=joy.y=0;stick.styl
 jEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();jPid=e.pointerId;try{jEl.setPointerCapture(e.pointerId)}catch(_){}jMove(e)});
 jEl.addEventListener('pointermove',e=>{if(e.pointerId===jPid)jMove(e)});
 jEl.addEventListener('pointerup',jEnd);jEl.addEventListener('pointercancel',jEnd);
-let crTouch=false;const cb=$('crouch');cb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();crTouch=!crTouch;cb.classList.toggle('on',crTouch)});
+const gb=$('glide');gb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pressGlide()});
 $('swing').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pressSwing()});
 $('act').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();interact()});
 const jb=$('jump');
@@ -1053,14 +1361,20 @@ let camYaw=0,camPitch=.36,camPid=null,camX=0,camY=0,camManual=0;
 renderer.domElement.addEventListener('pointerdown',e=>{if(camPid!==null)return;camPid=e.pointerId;camX=e.clientX;camY=e.clientY;try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}});
 renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==camPid)return;camYaw-=(e.clientX-camX)*.0065;camPitch=Math.max(.08,Math.min(.95,camPitch+(e.clientY-camY)*.0045));camX=e.clientX;camY=e.clientY;camManual=1.6});
 const camEnd=e=>{if(e.pointerId===camPid)camPid=null};renderer.domElement.addEventListener('pointerup',camEnd);renderer.domElement.addEventListener('pointercancel',camEnd);
-const KM={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',ShiftLeft:'shift',ShiftRight:'shift',KeyQ:'q',KeyE:'e',KeyC:'c',ControlLeft:'c'};
-addEventListener('keydown',e=>{if(e.code==='KeyJ'){pressSwing();return}if(e.code==='KeyF'){interact();return}if(e.code==='Space'){e.preventDefault();if(!e.repeat)pressJump();return}const k=KM[e.code];if(k){K[k]=true;e.preventDefault()}});
+const KM={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',KeyQ:'q',KeyE:'e'};
+addEventListener('keydown',e=>{
+  if(e.code==='KeyJ'){pressSwing();return}
+  if(e.code==='KeyF'){interact();return}
+  if(e.code==='KeyC'||e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='ControlLeft'){e.preventDefault();if(!e.repeat)pressGlide();return}
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat)pressJump();return}
+  const k=KM[e.code];if(k){K[k]=true;e.preventDefault()}
+});
 addEventListener('keyup',e=>{if(e.code==='Space'){releaseJump();return}const k=KM[e.code];if(k)K[k]=false});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;releaseJump()});
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 
-// ---------- Player physics, Strict Blue-Sparkle Traversal & Smooth Sly 2/3 Ninja Animations ----------
+// ---------- Player Physics: Paraglider, Ledge Grab/Mantle, Strict Blue-Sparkle Traversal & SFX ----------
 const R=.32,HGT=1.7,STEP=.32,GRAV=36,JV=13.5,JV2=12.5,MAXRUN=9.5;
 const ATK_DUR=0.38, ATK_AIR_DUR=0.40;
 const actBtn=$('act');
@@ -1068,14 +1382,20 @@ const actBtn=$('act');
 const P={
   pos:new T.Vector3(0,0,0),vel:new T.Vector3(),face:0,prevFace:0,
   grounded:false,wasG:false,coyote:0,buf:0,jumps:0,flip:0,sq:0,landW:0,
-  phase:0,airW:0,crW:0,
+  phase:0,prevSinPh:0,airW:0,
+  // Paraglider state
+  gliding:false,glideVis:0,
   atk:0,atkDur:ATK_DUR,atkAir:false,combo:0,comboWin:0,atkBuf:0,hitDone:false,
   airSlamPrimed:0,slamFx:0,
   idleT:0,idleAct:0,idleActT:0,idleNext:0,
-  // Smoothed cane carry/attack parameters (zero pops between idle, swings & combo chains!)
   cPitch:1.18,cYaw:-0.36,cSpin:0.34,cSlide:0.22,
-  // Strict Blue-Sparkle Circle-button traversal state + 0.12s USE input buffer
-  nav:{mode:'none',obj:null,t:0,y:0,snapT:0,snapDur:0.11,from:new T.Vector3(),to:new T.Vector3(),cd:0,lastId:'',climbPh:0,railSpd:0,burstT:0,useBuf:0},
+  // Traversal modes: 'none' | 'spire' | 'rail' | 'pipe' | 'ledge' | 'mantle'
+  nav:{
+    mode:'none',obj:null,t:0,y:0,snapT:0,snapDur:0.11,
+    from:new T.Vector3(),to:new T.Vector3(),
+    cd:0,lastId:'',climbPh:0,railSpd:0,burstT:0,useBuf:0,
+    ledgePushT:0,ledgeNx:0,ledgeNz:0,ledgeTop:0,ledgeCd:0
+  },
   near:null,
   last:solids[0],t0:0,won:false
 };
@@ -1096,22 +1416,41 @@ function setCaneBack(onBack){
   }
 }
 
-// Strict Sly 2/3 Blue-Sparkle Detection:
-// - Spires & Tightropes: AIRBORNE ONLY, tight horizontal proximity, and Sly's feet must be ABOVE or roughly LEVEL with the point/wire (no warping up from below!)
-// - Climbable Pipes: Ground or mid-air, close to & aligned with the front/side of the pipe column!
+function setGlide(on){
+  if(P.gliding===on)return;
+  P.gliding=on;
+  if(on){
+    P.flip=0;P.atk=0;P.atkAir=false;P.airSlamPrimed=0;clearTrail();
+    // Cushion fast drops immediately upon canopy deploy
+    if(P.vel.y < -2.6) P.vel.y = -2.2;
+    setCaneBack(true);
+    SFX.glideOpen();
+  } else {
+    if(P.nav.mode!=='pipe' && P.nav.mode!=='ledge' && P.nav.mode!=='mantle') setCaneBack(false);
+    SFX.glideClose();
+    SFX.setWind(0);
+  }
+}
+
+function pressGlide(){
+  if(P.nav.mode!=='none')return;
+  if(P.grounded){return;}
+  setGlide(!P.gliding);
+}
+
+// Strict Sly 2/3 Blue-Sparkle Detection (Spires & Wires airborne + above/level; Pipes ground or air close & front-aligned)
 function findNearestBlueSparkle(){
   if(P.nav.mode!=='none') return null;
   const p=P.pos, fx_=Math.sin(P.face), fz_=Math.cos(P.face);
   let best=null, bestScore=1e9;
   const airborne=!P.grounded;
 
-  // 1. Spires (Airborne + close + passing over or roughly level with the tip!)
   if(airborne){
     for(const sp of spires){
       if(P.nav.cd>0 && P.nav.lastId===sp.id) continue;
       const dx=sp.tip.x-p.x, dz=sp.tip.z-p.z;
       const hd=Math.hypot(dx,dz);
-      const relY=p.y - sp.tip.y; // > 0 means Sly's feet are ABOVE the spire tip
+      const relY=p.y - sp.tip.y;
       if(hd < 1.85 && relY >= -0.78 && relY <= 2.65){
         const fwd = hd>0.01 ? (dx*fx_+dz*fz_)/hd : 1;
         const sc = hd + Math.abs(relY)*0.55 - fwd*0.25;
@@ -1119,7 +1458,6 @@ function findNearestBlueSparkle(){
       }
     }
 
-    // 2. Tightrope Wires (Airborne + close + feet above or roughly level with the cable!)
     for(const rl of rails){
       if(P.nav.cd>0 && P.nav.lastId===rl.id) continue;
       const vx=p.x-rl.a.x, vy=p.y-rl.a.y, vz=p.z-rl.a.z;
@@ -1127,7 +1465,7 @@ function findNearestBlueSparkle(){
       const t=Math.max(0.03, Math.min(0.97, proj/rl.len));
       const cx=rl.a.x+rl.dir.x*t*rl.len, cy=rl.a.y+rl.dir.y*t*rl.len, cz=rl.a.z+rl.dir.z*t*rl.len;
       const hd=Math.hypot(cx-p.x, cz-p.z);
-      const relY=p.y - cy; // > 0 means feet are ABOVE the wire
+      const relY=p.y - cy;
       if(hd < 1.65 && relY >= -0.70 && relY <= 2.40){
         const sc = hd + Math.abs(relY)*0.60 + 0.12;
         if(sc<bestScore){bestScore=sc;best={type:'rail',obj:rl,t,snapPos:new T.Vector3(cx,cy,cz)};}
@@ -1135,12 +1473,11 @@ function findNearestBlueSparkle(){
     }
   }
 
-  // 3. Climbable Pipes (Ground or Air, close & aligned in front of pipe column!)
   for(const pp of pipes){
     if(P.nav.cd>0 && P.nav.lastId===pp.id) continue;
     const dx=p.x-pp.x, dz=p.z-pp.z;
     const hd=Math.hypot(dx, dz);
-    const frontDot = dx*pp.nx + dz*pp.nz; // must be on the accessible side of the wall
+    const frontDot = dx*pp.nx + dz*pp.nz;
     const py=Math.max(pp.botY+0.2, Math.min(pp.topY-0.55, p.y+0.35));
     if(hd < 1.42 && frontDot > -0.25 && p.y >= pp.botY-0.65 && p.y <= pp.topY-0.20){
       const sc = hd + 0.08;
@@ -1153,7 +1490,82 @@ function findNearestBlueSparkle(){
   return best;
 }
 
+// Automatic Rooftop Ledge Grab Detection (only tall roofs/towers, never tiny crates!)
+function findLedgeGrab(){
+  if(P.grounded || P.nav.mode!=='none' || P.nav.ledgeCd>0 || P.atk>0 || P.vel.y > 3.2) return null;
+  const p=P.pos, fx_=Math.sin(P.face), fz_=Math.cos(P.face);
+  for(const so of solids){
+    if(so.top - so.bottom < 2.2) continue; // ignore low crates/vents
+    const dy = so.top - p.y;
+    if(dy < 1.20 || dy > 2.25) continue; // hands near roof lip
+    const dx = p.x - so.x, dz = p.z - so.z;
+    // Test each of the 4 outer faces: [outward nx, nz, distOutside, perpOffset, perpHalfSpan, edgeX, edgeZ]
+    const faces=[
+      [ 1, 0,  dx - so.hw, dz, so.hd, so.x + so.hw, p.z],
+      [-1, 0, -dx - so.hw, dz, so.hd, so.x - so.hw, p.z],
+      [ 0, 1,  dz - so.hd, dx, so.hw, p.x, so.z + so.hd],
+      [ 0,-1, -dz - so.hd, dx, so.hw, p.x, so.z - so.hd]
+    ];
+    for(const f of faces){
+      const nx=f[0], nz=f[1], outD=f[2], perp=f[3], span=f[4];
+      if(outD > 0.08 && outD < 0.78 && Math.abs(perp) < span - 0.34){
+        // Must be facing toward the ledge wall
+        const faceDot = fx_*(-nx) + fz_*(-nz);
+        if(faceDot > 0.35){
+          // Ensure landing spot on top of roof isn't blocked by another taller solid
+          const landX = f[5] - nx*0.58, landZ = f[6] - nz*0.58;
+          let blocked=false;
+          for(const o of solids){
+            if(o===so)continue;
+            if(o.bottom < so.top+1.6 && o.top > so.top+0.25 && Math.abs(landX-o.x)<o.hw+0.25 && Math.abs(landZ-o.z)<o.hd+0.25){blocked=true;break;}
+          }
+          if(!blocked){
+            return {
+              so, nx, nz, top:so.top,
+              hangPos:new T.Vector3(f[5] + nx*0.28, so.top - 1.95, f[6] + nz*0.28),
+              landPos:new T.Vector3(landX, so.top + 0.03, landZ)
+            };
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function startLedgeGrab(lg){
+  if(P.gliding) setGlide(false);
+  P.nav.mode = 'ledge';
+  P.nav.obj  = lg;
+  P.nav.from.copy(P.pos);
+  P.nav.to.copy(lg.hangPos);
+  P.nav.snapDur = 0.09;
+  P.nav.snapT   = 0.09;
+  P.nav.ledgeNx = lg.nx;
+  P.nav.ledgeNz = lg.nz;
+  P.nav.ledgeTop = lg.top;
+  P.nav.ledgePushT = 0;
+  P.vel.set(0,0,0);
+  P.grounded=false; P.jumps=0; P.flip=0; P.atk=0; P.atkAir=false; P.airSlamPrimed=0;
+  P.face = Math.atan2(-lg.nx, -lg.nz);
+  setCaneBack(true);
+  SFX.ledge();
+}
+
+function startMantle(){
+  if(P.nav.mode!=='ledge' || !P.nav.obj) return;
+  const lg=P.nav.obj;
+  P.nav.mode = 'mantle';
+  P.nav.from.copy(P.pos);
+  P.nav.to.copy(lg.landPos);
+  P.nav.snapDur = 0.24;
+  P.nav.snapT   = 0.24;
+  P.vel.set(0,0,0);
+  SFX.mantle();
+}
+
 function attachToNav(cand){
+  if(P.gliding) setGlide(false);
   P.nav.mode = cand.type;
   P.nav.obj  = cand.obj;
   P.nav.from.copy(P.pos);
@@ -1176,17 +1588,19 @@ function attachToNav(cand){
     P.face = Math.atan2(cand.obj.dir.x*sgn, cand.obj.dir.z*sgn);
   }
   triggerSnapBurst(cand.snapPos);
+  SFX.snap();
 }
 
 function detachNav(cdTime=0.24){
   if(P.nav.mode==='none')return;
-  P.nav.lastId = P.nav.obj ? P.nav.obj.id : '';
+  if(P.nav.mode==='ledge'||P.nav.mode==='mantle') P.nav.ledgeCd = Math.max(P.nav.ledgeCd, 0.36);
+  P.nav.lastId = P.nav.obj && P.nav.obj.id ? P.nav.obj.id : '';
   P.nav.cd = cdTime;
   P.nav.mode = 'none';
   P.nav.obj = null;
   P.nav.snapT = 0;
   P.nav.railSpd = 0;
-  setCaneBack(false);
+  if(!P.gliding) setCaneBack(false);
 }
 
 function triggerSnapBurst(pos){
@@ -1194,7 +1608,6 @@ function triggerSnapBurst(pos){
   P.nav.burstT = 0.22;
 }
 
-// Smooth alternating side-to-side cane swipes (Forehand Right->Left <-> Backhand Left->Right; NO spin attack)
 function startGroundSwing(){
   P.combo = P.comboWin > 0 ? (P.combo ^ 1) : 0;
   P.atkDur = ATK_DUR;
@@ -1203,8 +1616,11 @@ function startGroundSwing(){
   P.hitDone = false;
   P.comboWin = P.atkDur + 0.48;
   P.idleT = 0; P.idleAct = 0;
+  clearTrail();
+  SFX.swing(P.combo===1, false);
 }
 function startAirSwing(){
+  if(P.gliding) setGlide(false);
   P.atkDur = ATK_AIR_DUR;
   P.atk = P.atkDur;
   P.atkAir = true;
@@ -1212,14 +1628,18 @@ function startAirSwing(){
   P.airSlamPrimed = 0.55;
   P.combo = 0; P.comboWin = 0;
   P.idleT = 0; P.idleAct = 0;
+  clearTrail();
   if(P.vel.y > -4.5) P.vel.y = Math.min(P.vel.y, -3.2);
+  SFX.swing(false, true);
 }
 
 function pressJump(){
   jumpHeld=true;
-  if(crTouch){crTouch=false;cb.classList.remove('on')}
   P.idleT=0; P.idleAct=0;
   P.nav.useBuf=0;
+
+  if(P.nav.mode==='ledge'){startMantle();return;}
+  if(P.nav.mode==='mantle')return;
 
   if(P.nav.mode!=='none'){
     const mode=P.nav.mode, obj=P.nav.obj;
@@ -1233,17 +1653,25 @@ function pressJump(){
     } else {
       P.vel.y=JV;
     }
+    SFX.jump();
     return;
   }
 
-  if(P.grounded||P.coyote>0){P.vel.y=JV;P.grounded=false;P.coyote=0;P.jumps=1;P.sq=-.14}
-  else if(P.jumps<2){P.vel.y=JV2;P.jumps=2;P.flip=1;P.sq=-.18}
+  // Pressing Jump while gliding closes canopy (and double-jumps if jump 2 wasn't spent!)
+  if(P.gliding){
+    setGlide(false);
+    if(P.jumps<2){P.vel.y=JV2;P.jumps=2;P.flip=1;P.sq=-.18;SFX.flip();}
+    return;
+  }
+
+  if(P.grounded||P.coyote>0){P.vel.y=JV;P.grounded=false;P.coyote=0;P.jumps=1;P.sq=-.14;SFX.jump();}
+  else if(P.jumps<2){P.vel.y=JV2;P.jumps=2;P.flip=1;P.sq=-.18;SFX.flip();}
   else P.buf=.12;
 }
 function releaseJump(){if(!jumpHeld)return;jumpHeld=false;if(P.jumps===1&&P.vel.y>4)P.vel.y*=.5}
 
 function pressSwing(){
-  if(P.nav.mode==='pipe') return;
+  if(P.nav.mode==='pipe'||P.nav.mode==='ledge'||P.nav.mode==='mantle') return;
   if(P.atk<=0){
     if(P.grounded || P.nav.mode==='spire' || P.nav.mode==='rail') startGroundSwing();
     else startAirSwing();
@@ -1252,11 +1680,11 @@ function pressSwing(){
   }
 }
 
-// Single-Tap Circle Button (`USE` / `F`) with lightweight 0.12s input buffer (silent when out of range)
 function interact(){
+  if(P.nav.mode==='mantle') return;
   if(P.nav.mode!=='none'){
     detachNav(0.26);
-    P.vel.y = 2.0;
+    P.vel.y = 1.4;
     P.jumps = 1;
     return;
   }
@@ -1270,6 +1698,7 @@ function interact(){
 
 function doHit(){
   const fx_=Math.sin(P.face),fz_=Math.cos(P.face);
+  let hitAny=false;
   for(const g of targets){
     const dx=g.m.position.x-P.pos.x,dz=g.m.position.z-P.pos.z,d=Math.hypot(dx,dz);
     const yDiff=g.m.position.y-P.pos.y;
@@ -1278,14 +1707,17 @@ function doHit(){
     if(d < hitRange && (dx*fx_ + dz*fz_) > d * 0.22 && yOk){
       g.t=.7;
       g.m.material.emissive.setHex(0xff5520);
+      hitAny=true;
     }
   }
+  if(hitAny) SFX.hit();
 }
 function triggerSlamShockwave(){
   const fx_=Math.sin(P.face), fz_=Math.cos(P.face);
   slamRing.position.set(P.pos.x + fx_*0.95, P.pos.y + 0.06, P.pos.z + fz_*0.95);
   slamRing.scale.setScalar(0.5);
   P.slamFx = 0.28;
+  SFX.slam();
   doHit();
 }
 function groundAt(x,z,maxY){let b=null;const rr=R*.6;for(const s of solids)if(s.top<=maxY&&(!b||s.top>b.top)&&Math.abs(x-s.x)<s.hw+rr&&Math.abs(z-s.z)<s.hd+rr)b=s;return b}
@@ -1293,11 +1725,13 @@ function pushOut(axis){const p=P.pos;for(const s of solids){if(s.top<=p.y+STEP||
  const dx=p.x-s.x,dz=p.z-s.z,ox=s.hw+R-Math.abs(dx),oz=s.hd+R-Math.abs(dz);
  if(ox>0&&oz>0){if(axis==='x'){p.x+=Math.sign(dx||1)*ox;P.vel.x=0}else{p.z+=Math.sign(dz||1)*oz;P.vel.z=0}}}}
 function respawn(full){
+  if(P.gliding) setGlide(false);
   detachNav(0);
+  clearTrail();
   const s=full?solids[0]:P.last;
   P.pos.set(s.x,s.top+.05,s.z);P.vel.set(0,0,0);
   P.jumps=0;P.buf=0;P.flip=0;P.atk=0;P.atkAir=false;P.combo=0;P.comboWin=0;P.atkBuf=0;
-  P.airSlamPrimed=0;P.slamFx=0;P.landW=0;P.idleT=0;P.idleAct=0;P.nav.useBuf=0;P.last=s;
+  P.airSlamPrimed=0;P.slamFx=0;P.landW=0;P.idleT=0;P.idleAct=0;P.nav.useBuf=0;P.nav.ledgeCd=0;P.last=s;
   P.cPitch=1.18;P.cYaw=-0.36;P.cSpin=0.34;P.cSlide=0.22;
   if(full){P.face=0;camYaw=0;P.t0=0;P.won=false}
   fx=P.pos.x;fy=P.pos.y+1.35;fz=P.pos.z;camT=1;
@@ -1333,12 +1767,12 @@ function update(dt,t){
    snapBurst.material.opacity=0;
  }
  if(P.nav.cd>0) P.nav.cd-=dt;
+ if(P.nav.ledgeCd>0) P.nav.ledgeCd-=dt;
 
  // --- Input to camera-relative world vector ---
  let ix=joy.x,iy=joy.y;const kx=(K.d?1:0)-(K.a?1:0),ky=(K.w?1:0)-(K.s?1:0);if(kx||ky){ix=kx;iy=ky}
  if(K.q)camYaw-=2*dt;if(K.e)camYaw+=2*dt;
  let mag=Math.min(1,Math.hypot(ix,iy));if(mag<.12)mag=0;else mag=Math.min(1,(mag-.12)/.8);
- if(K.shift)mag*=.45;
  const fxd=-Math.sin(camYaw),fzd=-Math.cos(camYaw),rxd=Math.cos(camYaw),rzd=-Math.sin(camYaw);
  let wx=fxd*iy+rxd*ix,wz=fzd*iy+rzd*ix;const wl=Math.hypot(wx,wz)||1;wx/=wl;wz/=wl;
  if(mag&&!P.t0)P.t0=t;
@@ -1347,22 +1781,46 @@ function update(dt,t){
  let sp=0, turn=0, climbVel=0;
  const nav=P.nav;
 
- // ==================== MODE A: BLUE-SPARKLE THIEF TRAVERSAL (SPIRE / WIRE / PIPE) ====================
+ // ==================== MODE A: SPECIAL TRAVERSAL (SPIRE / WIRE / PIPE / LEDGE / MANTLE) ====================
  if(nav.mode!=='none'){
-   P.crW+=(0-P.crW)*(1-Math.exp(-12*dt));
    P.prevFace=P.face;
 
-   if(nav.snapT>0){
+   if(nav.mode==='mantle'){
      nav.snapT=Math.max(0, nav.snapT-dt);
      const u=1 - nav.snapT/nav.snapDur;
      const e=u*u*(3-2*u);
      p.lerpVectors(nav.from, nav.to, e);
-     p.y += Math.sin(u*Math.PI)*0.26;
+     p.y += Math.sin(u*Math.PI)*0.34;
+     if(nav.snapT<=0){
+       p.copy(nav.to);
+       detachNav(0.2);
+       P.grounded=true; P.jumps=0; P.vel.set(0,0,0);
+     }
+   } else if(nav.snapT>0){
+     nav.snapT=Math.max(0, nav.snapT-dt);
+     const u=1 - nav.snapT/nav.snapDur;
+     const e=u*u*(3-2*u);
+     p.lerpVectors(nav.from, nav.to, e);
+     if(nav.mode!=='ledge') p.y += Math.sin(u*Math.PI)*0.26;
+   } else if(nav.mode==='ledge'){
+     p.copy(nav.obj.hangPos);
+     P.vel.set(0,0,0);
+     // Push forward into the roof -> auto-mantle up; pull back away from wall -> drop off!
+     const towardWall = mag>0.3 ? (wx*(-nav.ledgeNx) + wz*(-nav.ledgeNz))*mag : 0;
+     if(towardWall > 0.45){
+       nav.ledgePushT += dt;
+       if(nav.ledgePushT > 0.10) startMantle();
+     } else if(towardWall < -0.55){
+       detachNav(0.26);
+       P.vel.set(nav.ledgeNx*2.2, 0.5, nav.ledgeNz*2.2);
+       P.jumps=1;
+     } else {
+       nav.ledgePushT = 0;
+     }
    } else if(nav.mode==='spire'){
      p.copy(nav.obj.tip);
      P.vel.set(0,0,0);
      if(mag>0.15) P.face+=wrap(Math.atan2(wx,wz)-P.face)*(1-Math.exp(-12*dt));
-     if(K.c||crTouch){detachNav(0.28); P.vel.y=1.5; P.jumps=1;}
    } else if(nav.mode==='rail'){
      const rl=nav.obj;
      const proj = mag>0 ? (wx*rl.dir.x + wz*rl.dir.z)*mag : 0;
@@ -1397,6 +1855,7 @@ function update(dt,t){
        p.set(ex.x, ex.y+0.15, ex.z);
        P.vel.set(-pp.nx*2.2, 4.4, -pp.nz*2.2);
        P.jumps=0;
+       SFX.mantle();
      } else if(nav.y <= pp.botY + 0.05 && climbIn < -0.15){
        detachNav(0.28);
        P.vel.set(pp.nx*2.0, 0, pp.nz*2.0);
@@ -1404,44 +1863,70 @@ function update(dt,t){
    }
    turn = dt>1e-4 ? wrap(P.face - P.prevFace)/dt : 0;
 
- // ==================== MODE B: STANDARD ROOFTOP MOVEMENT & PHYSICS ====================
+ // ==================== MODE B: STANDARD ROOFTOP MOVEMENT + PARAGLIDER FLIGHT ====================
  } else {
-   // Top action button (`SNEAK` / `C`) kept cleanly isolated for future Paraglider swap
-   P.crW+=((P.grounded&&(K.c||crTouch)?1:0)-P.crW)*(1-Math.exp(-12*dt));
-   const moveMag = mag * (1 - 0.62*P.crW);
-   const tx=moveMag?wx*moveMag*MAXRUN:0, tz=moveMag?wz*moveMag*MAXRUN:0, g=P.grounded;
-   const dx=tx-P.vel.x, dz=tz-P.vel.z, dl=Math.hypot(dx,dz);
-   let a=moveMag?(g?62:30):(g?54:3.5); if(moveMag&&g&&P.vel.x*tx+P.vel.z*tz<0)a=80;
-   const m=Math.min(1,a*dt/(dl||1)); P.vel.x+=dx*m; P.vel.z+=dz*m;
-   P.vel.y-=(P.vel.y<0?GRAV*1.25:GRAV)*dt; if(P.vel.y<-30)P.vel.y=-30;
+   const g=P.grounded;
+   if(P.gliding){
+     // Responsive Sly 2/3 Paraglider aerodynamics: smooth forward soaring + gentle bank-turning + slow controlled sink!
+     const glideSpd = 7.4 + mag*1.8;
+     const fxG = mag>0.1 ? wx : Math.sin(P.face);
+     const fzG = mag>0.1 ? wz : Math.cos(P.face);
+     const tx = fxG * glideSpd, tz = fzG * glideSpd;
+     const rG = 1 - Math.exp(-4.5*dt);
+     P.vel.x += (tx - P.vel.x)*rG;
+     P.vel.z += (tz - P.vel.z)*rG;
+     // Smoothly settle vertical speed to a graceful -2.15 m/s glide slope
+     P.vel.y += (-2.15 - P.vel.y)*(1 - Math.exp(-7.5*dt));
+     SFX.setWind(0.55 + mag*0.45);
+   } else {
+     const tx=mag?wx*mag*MAXRUN:0, tz=mag?wz*mag*MAXRUN:0;
+     const dx=tx-P.vel.x, dz=tz-P.vel.z, dl=Math.hypot(dx,dz);
+     let a=mag?(g?62:30):(g?54:3.5); if(mag&&g&&P.vel.x*tx+P.vel.z*tz<0)a=80;
+     const m=Math.min(1,a*dt/(dl||1)); P.vel.x+=dx*m; P.vel.z+=dz*m;
+     P.vel.y-=(P.vel.y<0?GRAV*1.25:GRAV)*dt; if(P.vel.y<-30)P.vel.y=-30;
+     SFX.setWind(0);
+   }
 
    const prevVy=P.vel.y;
    P.coyote=g?.1:P.coyote-dt; P.buf-=dt;
    p.x+=P.vel.x*dt; pushOut('x'); p.z+=P.vel.z*dt; pushOut('z');
    const ny=p.y+P.vel.y*dt, gs=groundAt(p.x,p.z,p.y+STEP);
    P.wasG=P.grounded;
-   if(P.vel.y<=0&&gs&&ny<=gs.top){p.y=gs.top;P.vel.y=0;P.grounded=true;if(gs.roof)P.last=gs}
-   else{p.y=ny;P.grounded=false}
+   if(P.vel.y<=0&&gs&&ny<=gs.top){
+     p.y=gs.top;P.vel.y=0;P.grounded=true;
+     if(gs.roof)P.last=gs;
+     if(P.gliding) setGlide(false);
+   } else {
+     p.y=ny;P.grounded=false;
+   }
    if(P.grounded&&!P.wasG){
      const impact=Math.min(1,-prevVy/22);
      P.sq=Math.min(.40,-prevVy/42);
      P.landW=Math.max(P.landW, impact);
      P.jumps=0;P.flip=0;
      if(P.airSlamPrimed>0){P.airSlamPrimed=0;triggerSlamShockwave();}
+     else if(-prevVy>5) SFX.step(false);
      if(P.buf>0){P.buf=0;pressJump();jumpHeld=false}
    }
    if(P.airSlamPrimed>0) P.airSlamPrimed-=dt;
    P.landW = Math.max(0, P.landW - dt*5.5);
    if(!P.grounded&&P.coyote<=0&&P.jumps===0)P.jumps=1;
    if(p.y<-16)respawn(false);
-   if(!P.won&&Math.abs(p.x-goalPos.x)<1.9&&Math.abs(p.z-goalPos.z)<1.9&&Math.abs(p.y+1-goalPos.y)<2.4){P.won=true;msgT=6;say('Rooftop cleared in '+(t-P.t0).toFixed(1)+'s! Press Reset to run it again.')}
+   if(!P.won&&Math.abs(p.x-goalPos.x)<1.9&&Math.abs(p.z-goalPos.z)<1.9&&Math.abs(p.y+1-goalPos.y)<2.4){
+     P.won=true;msgT=6;SFX.win();
+     say('Rooftop cleared in '+(t-P.t0).toFixed(1)+'s! Press Reset to run it again.');
+   }
 
    sp=Math.hypot(P.vel.x,P.vel.z); P.prevFace=P.face;
-   if(moveMag&&sp>.3)P.face+=wrap(Math.atan2(wx,wz)-P.face)*(1-Math.exp(-(P.grounded?18:10)*dt));
+   if(mag&&sp>.3)P.face+=wrap(Math.atan2(wx,wz)-P.face)*(1-Math.exp(-(P.grounded?18:(P.gliding?6.5:10))*dt));
    turn = dt>1e-4 ? wrap(P.face-P.prevFace)/dt : 0;
+
+   // Automatic Rooftop Ledge Grab check!
+   const lg = findLedgeGrab();
+   if(lg) startLedgeGrab(lg);
  }
 
- // --- Strict Blue-Sparkle Lock-On Detection + 0.12s USE Input Buffer ---
+ // --- Strict Blue-Sparkle Lock-On Detection + 0.12s USE Buffer + GLIDE Button UI ---
  P.near = findNearestBlueSparkle();
  if(nav.useBuf > 0){
    nav.useBuf -= dt;
@@ -1459,42 +1944,64 @@ function update(dt,t){
    actBtn.classList.remove('ready');
    actBtn.textContent = nav.mode!=='none' ? 'DROP' : 'USE';
  }
+ gb.classList.toggle('on', P.gliding);
+ gb.classList.toggle('ready', !P.grounded && nav.mode==='none' && !P.gliding);
 
  // --- Camera ---
  camManual-=dt;
- if(nav.mode==='none' && camManual<=0 && sp>2.5 && mag>.2){
+ if(nav.mode==='none' && camManual<=0 && sp>2.5 && (mag>.2||P.gliding)){
    const d=wrap(Math.atan2(-P.vel.x,-P.vel.z)-camYaw);
    if(Math.abs(d)<2.2)camYaw+=d*.9*dt;
  }
  fx+=(p.x-fx)*(1-Math.exp(-14*dt));
  fz+=(p.z-fz)*(1-Math.exp(-14*dt));
- fy+=(p.y+1.26-.25*P.crW-fy)*(1-Math.exp(-(P.grounded||nav.mode!=='none'?9:3.5)*dt));
- const dist=7.4,cp=Math.cos(camPitch),ox=Math.sin(camYaw)*cp*dist,oy=Math.sin(camPitch)*dist,oz=Math.cos(camYaw)*cp*dist;
+ fy+=(p.y+1.26-fy)*(1-Math.exp(-(P.grounded||nav.mode!=='none'?9:(P.gliding?6:3.5))*dt));
+ const dist=P.gliding?8.2:7.4,cp=Math.cos(camPitch),ox=Math.sin(camYaw)*cp*dist,oy=Math.sin(camPitch)*dist,oz=Math.cos(camYaw)*cp*dist;
  let hit=1;for(let k=1;k<=14&&hit===1;k++){const s=k/14,qx=fx+ox*s,qy=fy+oy*s,qz=fz+oz*s;
   for(const so of solids)if(Math.abs(qx-so.x)<so.hw+.35&&Math.abs(qz-so.z)<so.hd+.35&&qy<so.top+.35&&qy>so.bottom){hit=Math.max((k-1)/14,.2);break}}
  camT+=hit<camT?(hit-camT):(hit-camT)*(1-Math.exp(-3*dt));
  camera.position.set(fx+ox*camT,fy+oy*camT,fz+oz*camT);camera.lookAt(fx,fy+.15,fz);
- fov+=(52+Math.min(sp/MAXRUN,1)*8-fov)*(1-Math.exp(-4*dt));if(Math.abs(camera.fov-fov)>.05){camera.fov=fov;camera.updateProjectionMatrix()}
+ fov+=(52+Math.min(sp/MAXRUN,1)*8+(P.gliding?4:0)-fov)*(1-Math.exp(-4*dt));if(Math.abs(camera.fov-fov)>.05){camera.fov=fov;camera.updateProjectionMatrix()}
  stars.position.copy(camera.position);
  sun.position.set(p.x-14,p.y+22,p.z+10);sun.target.position.copy(p);
 
- // ==================== CHARACTER ANIMATION (Sly 2 Ninja Crouch + Silky Side-to-Side Hits) ====================
+ // ==================== CHARACTER ANIMATION ====================
  player.position.copy(p); rig.rotation.y=P.face;
  const onNav = nav.mode!=='none';
  const onSpire = nav.mode==='spire';
  const onRail  = nav.mode==='rail';
  const onPipe  = nav.mode==='pipe';
+ const onLedge = nav.mode==='ledge';
+ const onMantle= nav.mode==='mantle';
  const k=Math.min(sp/MAXRUN,1);
  P.phase+=dt*(sp>.22 ? (onRail ? 6.5+sp*1.35 : 4.6+sp*1.18) : 0);
  const ph=P.phase;
 
+ // Subtle procedural footsteps synced to stride cycle on rooftops & tightropes!
+ const sinPh=Math.sin(ph);
+ if((P.grounded||onRail) && sp>1.5 && ((P.prevSinPh<=0 && sinPh>0) || (P.prevSinPh>=0 && sinPh<0))){
+   SFX.step(onRail);
+ }
+ P.prevSinPh=sinPh;
+
+ // Paraglider canopy spring-unfurl & subtle wind flutter
+ P.glideVis += ((P.gliding?1:0) - P.glideVis)*(1 - Math.exp(-16*dt));
+ if(P.glideVis > 0.02){
+   gliderGroup.visible=true;
+   const gs=0.05 + P.glideVis*0.95;
+   gliderGroup.scale.set(gs, gs, gs);
+   gliderCanopyMesh.rotation.x = Math.sin(t*11)*0.025*P.glideVis;
+ } else {
+   gliderGroup.visible=false;
+ }
+
  P.airW+=(((P.grounded||onNav)?0:1)-P.airW)*(1-Math.exp(-15*dt));
  const aw=P.airW;
- const tgtSq=(P.grounded||onNav)?0:(P.vel.y>0?-.11*P.vel.y/JV:-.04);
+ const tgtSq=(P.grounded||onNav||P.gliding)?0:(P.vel.y>0?-.11*P.vel.y/JV:-.04);
  P.sq+=(tgtSq-P.sq)*(1-Math.exp(-((P.grounded||onNav)?11:15)*dt));
  rig.scale.set(1+P.sq*.42,1-P.sq*.58,1+P.sq*.42);
 
- // Combat timing & smooth C1-continuous envelope (eliminates abrupt snap when swinging from standstill!)
+ // Combat timing & smooth C1-continuous envelope
  if(P.comboWin>0) P.comboWin-=dt;
  if(P.atkBuf>0) P.atkBuf-=dt;
  const at=P.atk>0?1-P.atk/P.atkDur:0;
@@ -1511,32 +2018,21 @@ function update(dt,t){
  const gndAtk = P.atk>0 && !P.atkAir;
  const isBackhand = gndAtk && P.combo===1;
 
- // Silky 3-stage swing curve: smooth windup (0..0.22) -> fast cubic whip (0.22..0.64) -> gentle settle (0.64..1.0)
  let swingNorm=0;
  if(P.atk>0){
-   if(at < 0.22){
-     swingNorm = -0.10 * smoothstep(0.0, 0.22, at);
-   } else if(at < 0.64){
-     swingNorm = -0.10 + 1.16 * smoothstep(0.22, 0.64, at);
-   } else {
-     swingNorm = 1.06 - 0.06 * smoothstep(0.64, 1.0, at);
-   }
+   if(at < 0.22) swingNorm = -0.10 * smoothstep(0.0, 0.22, at);
+   else if(at < 0.64) swingNorm = -0.10 + 1.16 * smoothstep(0.22, 0.64, at);
+   else swingNorm = 1.06 - 0.06 * smoothstep(0.64, 1.0, at);
  }
  const whipEnv = P.atk>0 ? smoothstep(0.18, 0.34, at) * smoothstep(0.76, 0.56, at) : 0;
 
- // Locomotion blend weights
- const cw=P.crW, gait=Math.min(sp/2.4,1), n=Math.min(1,Math.max(0,(sp-1.6)/5.2));
- const idleW=(!onNav) ? (1-gait)*(1-aw)*(1-cw) : 0;
+ const gait=Math.min(sp/2.4,1), n=Math.min(1,Math.max(0,(sp-1.6)/5.2));
+ const idleW=(!onNav) ? (1-gait)*(1-aw) : 0;
 
- // Subtle ninja-crouch idle life (periodic cap-brim tug + alert crouch shift; instant cancel on any action)
  let capAdjustW=0, alertShift=0;
  if(idleW>0.85 && P.atk<=0){
    P.idleT+=dt;
-   if(P.idleAct===0 && P.idleT>4.6){
-     P.idleAct=(P.idleNext%2)+1;
-     P.idleNext++;
-     P.idleActT=0;
-   }
+   if(P.idleAct===0 && P.idleT>4.6){P.idleAct=(P.idleNext%2)+1;P.idleNext++;P.idleActT=0;}
    if(P.idleAct===1){
      P.idleActT+=dt; const dur=1.65;
      if(P.idleActT>=dur){P.idleAct=0;P.idleT=0;}
@@ -1546,12 +2042,9 @@ function update(dt,t){
      if(P.idleActT>=dur){P.idleAct=0;P.idleT=0;}
      else alertShift=Math.sin((P.idleActT/dur)*Math.PI);
    }
- } else {
-   P.idleT=0; P.idleAct=0; P.idleActT=0;
- }
+ } else {P.idleT=0; P.idleAct=0; P.idleActT=0;}
  const breath=Math.sin(t*2.6)*0.013*idleW;
 
- // Jumping ascent / descent / double-jump somersault tuck
  const ascentW=Math.max(0,Math.min(1,(P.vel.y+2.5)/13.5));
  const flipProg=P.flip>0?1-P.flip:0;
  const flipEnv=P.flip>0?Math.sin(Math.PI*flipProg):0;
@@ -1559,18 +2052,48 @@ function update(dt,t){
  if(P.flip>0){P.flip-=dt*2.85;if(P.flip<=0)P.flip=0}
 
  const landDip=P.landW*0.18*(1-aw);
- // Deep Sly 2 ninja-crouch torso lean in idle (0.42 rad), maintained cleanly when swinging from standstill!
  let L;
- if(onSpire)     L = 0.48 + Math.sin(t*2.2)*0.025;
- else if(onPipe) L = 0.14;
- else if(onRail) L = 0.24 + 0.36*k;
- else            L = (0.42 + 0.06*alertShift)*idleW + 0.68*n*(1-aw*.45) + 0.56*cw + landDip + (P.grounded ? 0 : (0.18*ascentW - 0.08*(1-ascentW)));
+ if(onSpire)      L = 0.48 + Math.sin(t*2.2)*0.025;
+ else if(onPipe)  L = 0.14;
+ else if(onLedge) L = 0.06;
+ else if(onMantle)L = 0.52;
+ else if(onRail)  L = 0.24 + 0.36*k;
+ else if(P.gliding) L = 0.34;
+ else             L = (0.42 + 0.06*alertShift)*idleW + 0.68*n*(1-aw*.45) + landDip + (P.grounded ? 0 : (0.18*ascentW - 0.08*(1-ascentW)));
 
- // Subtle hip/knee weight transfer during standstill ninja-crouch swings (stays planted, never steps off ledges!)
  const stillSwingTorque = gndAtk ? ((isBackhand ? 1 : -1) * (2*swingNorm - 1) * env * idleW) : 0;
 
  // --- LEGS ---
  legs.forEach(l=>{
+  if(onLedge){
+    // Hanging cleanly off rooftop parapet, knees slightly bent & dangling gently
+    const sw=Math.sin(t*2.5 + (l.s>0?0:1.2))*0.06;
+    l.hip.rotation.x  = -0.18 + sw - L;
+    l.hip.rotation.z  = l.s * 0.08;
+    l.knee.rotation.x = 0.42 + sw*0.5;
+    l.foot.rotation.x = 0.25;
+    l.foot.rotation.y = 0;
+    return;
+  }
+  if(onMantle){
+    // Tucking knees up dynamically during rooftop pull-up vault!
+    l.hip.rotation.x  = -1.25 - L;
+    l.hip.rotation.z  = l.s * 0.14;
+    l.knee.rotation.x = 1.85;
+    l.foot.rotation.x = 0.20;
+    l.foot.rotation.y = 0;
+    return;
+  }
+  if(P.gliding){
+    // Sleek aerodynamic paraglider leg trail with gentle wind sway!
+    const w=Math.sin(t*3.8 + (l.s>0?0:1.6))*0.08;
+    l.hip.rotation.x  = 0.32 + w - L*0.5;
+    l.hip.rotation.z  = l.s * 0.07;
+    l.knee.rotation.x = 0.48 + (l.s>0?0.18:0) + w*0.6;
+    l.foot.rotation.x = 0.35;
+    l.foot.rotation.y = 0;
+    return;
+  }
   if(onSpire){
     l.hip.rotation.x  = (-1.02 - L) + (l.s>0 ? -0.10 : 0.10);
     l.hip.rotation.z  = l.s * 0.10;
@@ -1598,14 +2121,13 @@ function update(dt,t){
     return;
   }
 
-  // Verified deep staggered Sly 2 Ninja-Crouch idle (left lead foot forward, right brace foot wide, both soles flush at y=0!)
   const q=ph+(l.s>0?0:Math.PI);
-  const amp=(0.35 + 0.78*k)*gait*(1-0.28*cw);
+  const amp=(0.35 + 0.78*k)*gait;
   const idleHipBase = l.s>0 ? (-0.94 - 0.07*alertShift) : (-0.78 - 0.07*alertShift);
   const idleHip     = idleHipBase - L + l.s*stillSwingTorque*0.10;
   const idleKnee    = (l.s>0 ? 1.48 : 1.46) + 0.10*alertShift - l.s*stillSwingTorque*0.08;
-  const runHip      = -Math.sin(q)*amp - 0.72*n - 1.05*cw - L - landDip*1.6;
-  const runKnee     = Math.max(0,Math.cos(q-0.22))*(0.35 + 1.32*k)*gait + 1.15*n + 1.90*cw + landDip*2.6;
+  const runHip      = -Math.sin(q)*amp - 0.72*n - L - landDip*1.6;
+  const runKnee     = Math.max(0,Math.cos(q-0.22))*(0.35 + 1.32*k)*gait + 1.15*n + landDip*2.6;
   const gndHip      = runHip*(1-idleW) + idleHip*idleW;
   const gndKnee     = runKnee*(1-idleW) + idleKnee*idleW;
 
@@ -1626,6 +2148,28 @@ function update(dt,t){
  // --- ARMS ---
  arms.forEach(r=>{
   const q=ph+(r.s>0?0:Math.PI), cs=r.s<0;
+  if(onLedge){
+    // Both arms reaching straight up gripping the stone rooftop lip!
+    r.sh.rotation.x = -2.95;
+    r.sh.rotation.z = r.s * 0.06;
+    r.el.rotation.x = -0.18;
+    return;
+  }
+  if(onMantle){
+    // Pushing down cleanly off the ledge to vault onto the roof
+    const u=1 - nav.snapT/nav.snapDur;
+    r.sh.rotation.x = -2.6 + u*2.8;
+    r.sh.rotation.z = r.s * 0.18;
+    r.el.rotation.x = -0.65;
+    return;
+  }
+  if(P.gliding){
+    // Both arms raised gripping the paraglider's golden crossbar handles (±0.398, 0.995, 0.196)!
+    r.sh.rotation.x = -2.65;
+    r.sh.rotation.z = r.s * 0.28;
+    r.el.rotation.x = -0.25;
+    return;
+  }
   if(onPipe){
     const cp=nav.climbPh + (r.s>0?Math.PI:0);
     r.sh.rotation.x = -1.75 - Math.sin(cp)*0.65 - L;
@@ -1646,19 +2190,17 @@ function update(dt,t){
     const sw=Math.sin(q)*(0.42 + 0.45*k)*gait;
     let gndShX, gndShZ, gndElX;
     if(cs){
-      // Sly 2 Ninja-Crouch right arm: low along right flank ready to whip; swings low-and-forward in sprint
       const idleSh = (0.04 - 0.06*alertShift) - L + breath*2;
-      const runSh  = (0.14 + sw*0.42 - L)*(1-cw) + (-0.36 - L)*cw;
+      const runSh  = (0.14 + sw*0.42 - L);
       gndShX = runSh*(1-idleW) + idleSh*idleW;
       gndShZ = (-0.36 - 0.06*alertShift)*idleW + (-0.20 - 0.06*n)*(1-idleW);
       gndElX = (-0.78)*idleW + (-0.84 - 0.18*n)*(1-idleW);
     } else {
-      // Sly 2 Ninja-Crouch left arm: poised low & forward right in front of his left knee, ready to spring!
       const idleSh = (-0.42 - 0.08*alertShift) - L + breath*2.2;
-      const runSh  = (0.16*n + sw)*(1-cw) + (-0.42 - L)*cw;
+      const runSh  = (0.16*n + sw);
       gndShX = runSh*(1-idleW) + idleSh*idleW;
       gndShZ = (0.28 + 0.05*alertShift)*idleW + (0.10 + 0.08*n)*(1-idleW);
-      gndElX = (-0.92)*idleW + (-(0.32 + 0.58*n) - 0.55*cw)*(1-idleW);
+      gndElX = (-0.92)*idleW + (-(0.32 + 0.58*n))*(1-idleW);
       if(capAdjustW>0){
         gndShX = gndShX*(1-capAdjustW) + (-2.05 - L)*capAdjustW;
         gndShZ = gndShZ*(1-capAdjustW) + (-0.12)*capAdjustW;
@@ -1681,7 +2223,6 @@ function update(dt,t){
   r.sh.rotation.z = baseShZ;
   r.el.rotation.x = baseElX;
 
-  // Silky C1-Blended Combat Arm Overrides (stays low in ninja crouch when hitting still!)
   if(env>0){
     if(cs){
       if(airAtk){
@@ -1691,15 +2232,13 @@ function update(dt,t){
         r.sh.rotation.z = r.sh.rotation.z*(1-env) - 0.08*env;
         r.el.rotation.x = r.el.rotation.x*(1-env) + slamEl*env;
       } else {
-        // Side-to-side horizontal sweep straight out from crouched shoulder height (smooth arm arc!)
         const sweepArmZ = isBackhand ? (0.28 - 0.56*swingNorm) : (-0.34 + 0.54*swingNorm);
-        const extSh = -1.42 + 0.08*idleW; // stays slightly lower in ninja crouch
+        const extSh = -1.42 + 0.08*idleW;
         r.sh.rotation.x = r.sh.rotation.x*(1-env) + (extSh - L)*env;
         r.sh.rotation.z = r.sh.rotation.z*(1-env) + sweepArmZ*env;
         r.el.rotation.x = r.el.rotation.x*(1-env) - (0.14 + 0.16*(1-whipEnv))*env;
       }
     } else if(gndAtk){
-      // Counterbalance left arm sweeps smoothly back as right arm swings across
       const counterX = isBackhand ? (-0.25 + 0.55*swingNorm) : (0.35 - 0.15*swingNorm);
       r.sh.rotation.x = r.sh.rotation.x*(1-env) + (counterX - L*0.5)*env;
       r.sh.rotation.z = r.sh.rotation.z*(1-env) + 0.42*env;
@@ -1708,31 +2247,28 @@ function update(dt,t){
   }
  });
 
- // --- BODY HEIGHT (Deep Ninja Crouch Idle y=0.77, maintained during still hits!), TWIST & SLASH ARCS ---
+ // --- BODY HEIGHT, TWIST & AERODYNAMIC GLIDE BANKING ---
  const runBounce = Math.abs(Math.sin(ph))*0.065*k*gait*(1-aw);
- if(onSpire)     body.position.y = 0.68 + Math.sin(t*2.4)*0.012;
- else if(onPipe) body.position.y = 0.90;
- else if(onRail) body.position.y = 0.90 + Math.abs(Math.sin(ph))*0.035*k;
- else            body.position.y = 0.98 - (0.21 + 0.03*alertShift)*idleW - (0.18*n + 0.42*cw)*(1-aw) - landDip*0.55 + runBounce + breath - (P.grounded?P.sq*.22:0);
+ if(onSpire)       body.position.y = 0.68 + Math.sin(t*2.4)*0.012;
+ else if(onPipe)   body.position.y = 0.90;
+ else if(onLedge)  body.position.y = 0.96;
+ else if(onMantle) body.position.y = 0.94;
+ else if(onRail)   body.position.y = 0.90 + Math.abs(Math.sin(ph))*0.035*k;
+ else if(P.gliding)body.position.y = 0.96 + Math.sin(t*3.2)*0.025;
+ else              body.position.y = 0.98 - (0.21 + 0.03*alertShift)*idleW - (0.18*n)*(1-aw) - landDip*0.55 + runBounce + breath - (P.grounded?P.sq*.22:0);
 
  const airTorsoPitch = airAtk ? (-0.26 + 0.70 * swingNorm) * env : 0;
  body.rotation.x = L + flipA + airTorsoPitch;
 
- const runTwist = (!onNav ? Math.sin(ph)*0.16*k*gait*(1-aw)*(1-cw) : 0);
+ const runTwist = (!onNav && !P.gliding ? Math.sin(ph)*0.16*k*gait*(1-aw) : 0);
  let atkYaw = 0;
  if(gndAtk){
-   // Crisp alternating side-to-side torso whip: Forehand (-1.05 -> +1.15) <-> Backhand (+1.05 -> -1.15)
    atkYaw = (isBackhand ? (1.05 - 2.20 * swingNorm) : (-1.05 + 2.20 * swingNorm)) * env;
  }
  body.rotation.y = gndAtk ? atkYaw : runTwist;
- body.rotation.z = onRail ? Math.sin(t*4.0+ph*0.5)*0.06 : (-Math.max(-.28,Math.min(.28,turn*.014))*k*(1-aw*.45) - stillSwingTorque*0.08);
+ const bankAmt = P.gliding ? -Math.max(-0.42, Math.min(0.42, turn*0.14)) : (onRail ? Math.sin(t*4.0+ph*0.5)*0.06 : (-Math.max(-.28,Math.min(.28,turn*.014))*k*(1-aw*.45) - stillSwingTorque*0.08));
+ body.rotation.z = bankAmt;
 
- // Slash VFX aligned with his crouched/running height and exact whip window!
- slash.position.y = body.position.y + 0.08;
- slash.scale.x = isBackhand ? -1 : 1;
- slash.material.opacity = gndAtk ? 0.72 * whipEnv : 0;
- downSlash.material.opacity = airAtk ? 0.80 * whipEnv : 0;
- downSlash.rotation.x = -0.28 + 0.52 * swingNorm;
  if(P.slamFx>0){
    P.slamFx-=dt;
    const u=1-Math.max(0,P.slamFx)/0.28;
@@ -1744,14 +2280,13 @@ function update(dt,t){
 
  for(const g of targets){if(g.t>0){g.t-=dt;g.m.rotation.z=Math.sin(g.t*22)*g.t*.7;if(g.t<=0){g.m.rotation.z=0;g.m.material.emissive.setHex(0)}}}
 
- // Head stays level peering sharply out from under his cap brim in deep ninja crouch!
  const idleLookY = Math.sin(t*0.70)*0.22*(idleW + (onSpire?1:0))*(1-capAdjustW) - 0.14*capAdjustW;
- head.rotation.x = -L*0.86 + 0.04 + (idleW ? Math.sin(t*1.1)*0.03 : 0) + 0.12*capAdjustW - airTorsoPitch*.48;
+ head.rotation.x = -L*0.86 + 0.04 + (idleW ? Math.sin(t*1.1)*0.03 : 0) + (onLedge ? -0.32 : 0) + 0.12*capAdjustW - airTorsoPitch*.48;
  head.rotation.y = idleLookY - (gndAtk ? atkYaw*0.38 : runTwist*0.55);
  head.rotation.z = 0.08*capAdjustW;
 
- // --- SMOOTHED QUATERNION CANE SOLVER (Silky continuous transitions across idle crouch, run & side-to-side combos!) ---
- if(!onPipe){
+ // --- SMOOTHED QUATERNION CANE SOLVER + REAL-TIME RIBBON SLASH TRAIL ---
+ if(!caneOnBack){
    player.updateMatrixWorld(true);
    let tgtP, tgtY, tgtS, tgtSl;
 
@@ -1761,7 +2296,7 @@ function update(dt,t){
      tgtP = 1.28; tgtY = -0.68; tgtS = 0.32; tgtSl = 0.22;
    } else {
      const idleP = 1.18 + 0.06*alertShift, idleY = -0.36, idleS = 0.34, idleSl = 0.22;
-     const runP  = (1.26*(1-n) + 1.38*n)*(1-cw) + 1.28*cw;
+     const runP  = (1.26*(1-n) + 1.38*n);
      const runY  = (-0.26*(1-n) - 0.22*n);
      const runS  = (0.28*(1-n) + 0.24*n);
      const gndP  = runP*(1-idleW) + idleP*idleW;
@@ -1782,7 +2317,6 @@ function update(dt,t){
        tgtS  = tgtS*(1-env);
        tgtSl = tgtSl*(1-env) + 0.62*env;
      } else {
-       // Smoothly whip cane flat horizontally across front, with extra wrist follow-through yaw (`extraYaw`)
        const spinDir = isBackhand ? -Math.PI*0.5 : Math.PI*0.5;
        const extraYaw = (isBackhand ? (0.35 - 0.70*swingNorm) : (-0.35 + 0.70*swingNorm)) * env;
        tgtP  = tgtP*(1-env) + 1.52*env;
@@ -1792,7 +2326,6 @@ function update(dt,t){
      }
    }
 
-   // Critically-damped smoothing eliminates micro-jerks when starting, chaining, or recovering from swings!
    const cLerp = 1 - Math.exp(-(P.atk>0 ? 28 : 16)*dt);
    P.cPitch += (tgtP  - P.cPitch)*cLerp;
    P.cYaw   += (tgtY  - P.cYaw)  *cLerp;
@@ -1808,11 +2341,13 @@ function update(dt,t){
    caneHand.getWorldQuaternion(_qHandW);
    cane.quaternion.copy(_qHandW).conjugate().multiply(_qRig);
  }
+ // Emit real-time dynamic cane-tip ribbon trail strictly during active whip window!
+ updateTrail(dt, P.atk>0 && at>0.14 && at<0.76 && !caneOnBack);
 
  // --- CONTINUOUS SMOOTH STRIPED TAIL PHYSICS ---
  const safeTurn = Number.isFinite(turn) ? turn : 0;
  const inY = Math.max(-0.9,Math.min(0.9,-safeTurn*0.075)) + Math.sin(t*1.85)*(0.09 + 0.14*(idleW+(onSpire||onRail?1:0))) + Math.sin(ph*0.5)*0.22*k*(1-aw) - stillSwingTorque*0.35;
- const inP = -P.vel.y*0.045 - k*0.20 + Math.sin(t*2.3)*0.045 - flipEnv*0.45 + (onSpire?0.22:0) - (onPipe?0.55:0);
+ const inP = -P.vel.y*0.045 - k*0.20 + Math.sin(t*2.3)*0.045 - flipEnv*0.45 + (onSpire?0.22:0) - (onPipe||onLedge?0.55:0) + (P.gliding?0.12:0);
  for(let i=0;i<NT;i++){
   const N=tailNodes[i];
   if(!Number.isFinite(N.u)) N.u=0;
@@ -1823,9 +2358,9 @@ function update(dt,t){
  updateTailMesh(Math.min(1, k + aw*0.45));
 
  // --- HUD ---
- const navLabel = onSpire ? 'Spire Perch' : (onRail ? 'Tightrope' : (onPipe ? 'Climbing Pipe' : ''));
+ const navLabel = onSpire ? 'Spire Perch' : (onRail ? 'Tightrope' : (onPipe ? 'Climbing Pipe' : (onLedge ? 'Ledge Hang' : (onMantle ? 'Mantling' : (P.gliding ? 'Paragliding' : '')))));
  const atkLabel = airAtk ? 'Jump Slam' : (gndAtk ? (isBackhand ? 'Backhand' : 'Swing') : '');
- $('state').textContent = atkLabel || navLabel || (!P.grounded?(P.jumps>=2?'Double jump':P.vel.y>0?'Jumping':'Falling'):(cw>.5?'Sneaking':(mag?(mag>.55?'Running':'Walking'):'Idle')));
+ $('state').textContent = atkLabel || navLabel || (!P.grounded?(P.jumps>=2?'Double jump':P.vel.y>0?'Jumping':'Falling'):(mag?(mag>.55?'Running':'Walking'):'Idle'));
  $('speed').textContent=sp.toFixed(1)+' m/s';
  $('pips').innerHTML=P.jumps<1?'<i></i><i></i>':P.jumps===1?'<i></i><i class="off"></i>':'<i class="off"></i><i class="off"></i>';
  if(msgT>0){msgT-=dt;if(msgT<=0)say('')}
