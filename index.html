@@ -628,25 +628,13 @@ const rig=G3(player,0,0,0),body=G3(rig,0,.98,0);
   ], 14, true, true));
   addPart(body,torsoGeo,torsoMat,0.008);
 
-  // Clean flared blue tunic split-hem skirt sitting cleanly OVER the upper grey pants (same exact single blue!)
-  const skirtGeo=toFaceted(buildLoft([
-    {y:-0.108, rx:0.194, rz:0.150, mod:(a,rx,rz,y)=>{
-      // Crisp front center inverted-V slit (at a = PI/2 -> +Z front) so the pants peek cleanly between the flaps!
-      const frontSlit=Math.pow(Math.max(0, Math.sin(a)), 10);
-      return [rx, rz, y + 0.092*frontSlit];
-    }},
-    {y:-0.030, rx:0.174, rz:0.136},
-    {y: 0.032, rx:0.128, rz:0.104}
-  ], 16, false, true));
-  addPart(body,skirtGeo,blue,0.006);
-
-  // Seamless wide-hipped stone-grey breeches pelvis
+  // Solid single-piece blue lower tunic/pelvis below the belt (zero separate skirt mesh -> ZERO clipping!)
   const pelvisGeo=toFaceted(buildLoft([
-    {y:-0.11, rx:0.154, rz:0.118},
-    {y:-0.03, rx:0.176, rz:0.132},
-    {y: 0.04, rx:0.128, rz:0.098}
+    {y:-0.100, rx:0.148, rz:0.116},
+    {y:-0.025, rx:0.158, rz:0.124},
+    {y: 0.042, rx:0.126, rz:0.100}
   ], 14, true, true));
-  addPart(body,pelvisGeo,pantsMat,0.008);
+  addPart(body,pelvisGeo,blue,0.0075);
 
   // Snug golden waist belt + Golden Cooper Raccoon-Mask Buckle with Blue Eyes!
   const beltGeo=toFaceted(buildLoft([
@@ -862,35 +850,39 @@ const eyeMeshes=[], ears=[], maskTies=[]; let capRef=null;
     head.add(eyeMesh);
     eyeMeshes.push(eyeMesh);
 
-    // Side-facing Sly raccoon ears mounted cleanly on the outer sides of the hat (ZERO cap clipping!)
+    // Seamlessly attached side-facing Sly raccoon ears: lower stem curves INWARD deep into his temple,
+    // while upper ear sweeps smoothly OUTWARD alongside the blue cap (ZERO floating gap, ZERO cap clipping!)
     const earGeo=toFaceted(buildLoft([
-      {y:-0.026, rx:0.056, rz:0.030}, // anchored cleanly into side temple right below hat rim
-      {y: 0.026, rx:0.052, rz:0.024},
-      {y: 0.092, rx:0.042, rz:0.019, mod:(a,rx,rz,y)=>{
+      {y:-0.032, rx:0.052, rz:0.030, oz:-0.040}, // rooted deep inside side of skull
+      {y: 0.006, rx:0.054, rz:0.026, oz:-0.014}, // emerges flush from temple right below cap band
+      {y: 0.048, rx:0.050, rz:0.022, oz: 0.016}, // curves smoothly clear of the cap rim
+      {y: 0.105, rx:0.040, rz:0.018, oz: 0.022, mod:(a,rx,rz,y)=>{
         const notch=Math.max(0, Math.cos(a)*s);
         return [rx*(1-0.15*notch), rz, y];
       }},
-      {y: 0.156, rx:0.022, rz:0.012},
-      {y: 0.208, rx:0.005, rz:0.005}
+      {y: 0.162, rx:0.022, rz:0.012, oz: 0.018},
+      {y: 0.210, rx:0.005, rz:0.005, oz: 0.012}
     ], 8, true, true));
-    const ear=addPart(head,earGeo,furUpperM,0.006,s*0.168,0.072,-0.016);
+    const ear=addPart(head,earGeo,furUpperM,0.006,s*0.148,0.064,-0.016);
     ear.rotation.set(-0.04, s*1.18, -s*0.26);
     ears.push({m:ear, s});
     const innerRimGeo=toFaceted(buildLoft([
-      {y:0.012, rx:0.036, rz:0.010},
-      {y:0.105, rx:0.024, rz:0.008},
-      {y:0.170, rx:0.005, rz:0.004}
+      {y:0.024, rx:0.034, rz:0.009, oz:0.004},
+      {y:0.056, rx:0.032, rz:0.009, oz:0.018},
+      {y:0.112, rx:0.022, rz:0.008, oz:0.023},
+      {y:0.172, rx:0.005, rz:0.004, oz:0.018}
     ], 6, true, true));
     const innerRim=new T.Mesh(innerRimGeo,earDarkM);
-    innerRim.position.set(0,0,0.017);
+    innerRim.position.set(0,0,0.014);
     ear.add(innerRim);
     const innerGeo=toFaceted(buildLoft([
-      {y:0.020, rx:0.026, rz:0.009},
-      {y:0.100, rx:0.016, rz:0.007},
-      {y:0.155, rx:0.004, rz:0.004}
+      {y:0.030, rx:0.025, rz:0.008, oz:0.006},
+      {y:0.060, rx:0.024, rz:0.008, oz:0.018},
+      {y:0.108, rx:0.015, rz:0.007, oz:0.023},
+      {y:0.158, rx:0.004, rz:0.004, oz:0.018}
     ], 6, true, true));
     const inner=new T.Mesh(innerGeo,earInnerFur);
-    inner.position.set(0,0,0.021);
+    inner.position.set(0,0,0.018);
     ear.add(inner);
   }
 
@@ -951,8 +943,9 @@ for(const s of[-1,1]){
   const thighGeo=toFaceted(buildLoft([
     {y:-0.44, rx:0.102, rz:0.100},
     {y:-0.29, rx:0.136, rz:0.130},
-    {y:-0.13, rx:0.146, rz:0.136},
-    {y: 0.00, rx:0.120, rz:0.116}
+    {y:-0.14, rx:0.146, rz:0.136},
+    {y:-0.05, rx:0.118, rz:0.112},
+    {y: 0.01, rx:0.068, rz:0.068} // tucks cleanly into the blue hip socket with zero clipping!
   ], 12, true, true));
   addPart(hip,thighGeo,pantsMat,0.008);
 
@@ -1703,7 +1696,7 @@ function findLedgeGrab(){
             const lipH = so.roof ? 0.22 : 0.0;
             return {
               so, nx, nz, top:so.top,
-              hangPos:new T.Vector3(f[5] + nx*0.20, so.top + lipH - 1.96, f[6] + nz*0.20),
+              hangPos:new T.Vector3(f[5] + nx*0.20, so.top + lipH - 2.05, f[6] + nz*0.20),
               landPos:new T.Vector3(landX, so.top + 0.03, landZ)
             };
           }
