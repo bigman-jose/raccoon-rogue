@@ -609,7 +609,7 @@ const headFaceMat=(()=>{
   g.stroke();
 
   const t=new T.CanvasTexture(c);t.wrapS=T.RepeatWrapping;t.encoding=T.sRGBEncoding;
-  return new T.MeshStandardMaterial({map:t,roughness:.84,metalness:0});
+  return new T.MeshStandardMaterial({map:t,roughness:.82,metalness:0,flatShading:true});
 })();
 
 // Crisp Cooper Clan blue raccoon-mask belt buckle emblem (painted onto 3D beveled extruded buckle!)
@@ -886,7 +886,10 @@ const eyeMeshes=[], ears=[], maskTies=[]; let capRef=null;
   headGeo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
   headGeo.setIndex(idx);
   headGeo.computeVertexNormals();
-  addPart(head, headGeo, headFaceMat, 0.0085);
+  // Convert to non-indexed so flatShading gives razor-sharp Sly 2/3 low-poly planes while keeping clean UVs!
+  const flatHeadGeo=headGeo.toNonIndexed();
+  flatHeadGeo.computeVertexNormals();
+  addPart(head, flatHeadGeo, headFaceMat, 0.0085);
 
   // Glossy sculpted triangular black raccoon nose perched cleanly on the upturned snout tip (0, -0.022, 0.272)
   const noseGeo=buildLoft([
@@ -1113,12 +1116,50 @@ for(const s of[-1,1]){
   ], 16, true, true);
   addPart(el,cuffArmGeo,goldM,0.0075);
 
-  // Expressive royal-blue thief glove with thumb & sculpted fingers
+  // 5-Finger Articulated Sly Glove (faceted palm + flared cuff + 2-segment opposable thumb + 4 distinct 2-segment fingers!)
   const hand=G3(el,0,-0.268,0);
-  S(hand,blue,0,-0.042,0.008,0.054,0.058,0.050,0.007);
-  const thumb=S(hand,blue,-s*0.042,-0.032,0.036,0.020,0.034,0.022,0.005);thumb.rotation.z=s*0.5;
-  for(let f=-1;f<=1;f++)S(hand,blue,f*0.022,-0.090,0.024,0.017,0.034,0.018,0.005);
-  arms.push({sh,el,hand,s});
+  const gloveFacetMat=new T.MeshStandardMaterial({color:0x1d52d4,roughness:.66,metalness:.03,flatShading:true});
+  const palmGeo=buildLoft([
+    {y:-0.092, rx:0.050, rz:0.028, oz:0.006},
+    {y:-0.048, rx:0.056, rz:0.036, oz:0.004},
+    {y:-0.006, rx:0.044, rz:0.034, oz:0.000}
+  ], 10, true, true).toNonIndexed();
+  palmGeo.computeVertexNormals();
+  addPart(hand, palmGeo, gloveFacetMat, 0.0065);
+
+  function makeDigit(px,py,pz, len1,len2, rad, curl1, curl2, splayZ){
+    const j1=G3(hand, px, py, pz);
+    j1.rotation.set(curl1, 0, splayZ);
+    const seg1=buildLoft([
+      {y:-len1, rx:rad*0.86, rz:rad*0.86},
+      {y: 0.00, rx:rad,       rz:rad}
+    ], 8, true, true).toNonIndexed();
+    seg1.computeVertexNormals();
+    addPart(j1, seg1, gloveFacetMat, 0.0045);
+
+    const j2=G3(j1, 0, -len1*0.92, 0);
+    j2.rotation.set(curl2, 0, 0);
+    const seg2=buildLoft([
+      {y:-len2, rx:rad*0.48, rz:rad*0.48},
+      {y: 0.00, rx:rad*0.84, rz:rad*0.84}
+    ], 8, true, true).toNonIndexed();
+    seg2.computeVertexNormals();
+    addPart(j2, seg2, gloveFacetMat, 0.0045);
+    return {j1, j2};
+  }
+
+  // Opposable 2-segment thumb angled outward/forward on the inner/front side of the glove
+  const thumb=makeDigit(-s*0.046, -0.042, 0.022, 0.032, 0.026, 0.0155, 0.24, 0.28, s*0.56);
+  // 4 distinct articulated fingers: Index, Middle, Ring, Pinky (with realistic Sly 2/3 length & slight curl!)
+  const fSpecs=[
+    {fx:-0.036, fy:-0.088, fz:0.021, l1:0.034, l2:0.025, r:0.013, c1:0.22, c2:0.30, sz:-0.09}, // Index
+    {fx:-0.012, fy:-0.092, fz:0.022, l1:0.039, l2:0.029, r:0.014, c1:0.26, c2:0.34, sz:-0.02}, // Middle (longest)
+    {fx: 0.012, fy:-0.089, fz:0.020, l1:0.035, l2:0.026, r:0.013, c1:0.32, c2:0.42, sz: 0.05}, // Ring
+    {fx: 0.034, fy:-0.084, fz:0.016, l1:0.027, l2:0.020, r:0.011, c1:0.38, c2:0.48, sz: 0.13}  // Pinky
+  ];
+  const fingers=fSpecs.map(fd=>makeDigit(fd.fx, fd.fy, fd.fz, fd.l1, fd.l2, fd.r, fd.c1, fd.c2, fd.sz));
+
+  arms.push({sh,el,hand,thumb,fingers,s});
   if(s<0)caneHand=hand;
 }
 
@@ -2581,6 +2622,22 @@ function update(dt,t){
  const armL=arms.find(a=>a.s>0), armR=arms.find(a=>a.s<0);
  armL.sh.rotation.set(J.lSX, J.lSY, J.lSZ); armL.el.rotation.x=J.lEX;
  armR.sh.rotation.set(J.rSX, J.rSY, J.rSZ); armR.el.rotation.x=J.rEX;
+ // Articulated 5-finger motion: right hand grips cane tightly; left hand flexes expressively with stance/swings/glide!
+ const gripCurl = (env>0 ? 0.62 : 0.44);
+ armR.thumb.j1.rotation.x = gripCurl;
+ armR.thumb.j2.rotation.x = gripCurl*0.9;
+ for(let fi=0;fi<armR.fingers.length;fi++){
+   armR.fingers[fi].j1.rotation.x = gripCurl + fi*0.04;
+   armR.fingers[fi].j2.rotation.x = gripCurl*1.05 + fi*0.05;
+ }
+ const leftOpen = P.gliding ? 0.12 : (env>0 ? 0.28 : (0.24 + 0.10*Math.sin(t*2.6 + ph)));
+ armL.thumb.j1.rotation.x = leftOpen + 0.10;
+ armL.thumb.j2.rotation.x = leftOpen + 0.14;
+ for(let fi=0;fi<armL.fingers.length;fi++){
+   const wave = Math.sin(t*3.2 - fi*0.45)*0.07*(1 - (P.gliding?0.7:0));
+   armL.fingers[fi].j1.rotation.x = leftOpen + fi*0.045 + wave;
+   armL.fingers[fi].j2.rotation.x = leftOpen*1.12 + fi*0.055 + wave;
+ }
 
  // Secondary Motion: Ears bounce/lag, Cap tips on brim-tug, Mask Ties flutter in wind, Eyes blink!
  for(const e of ears){
