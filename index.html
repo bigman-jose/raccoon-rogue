@@ -34,6 +34,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #glide{left:77px;top:0;background:#3a4b8c;transition:background .12s,box-shadow .12s,transform .12s}
 #glide.ready{background:#2d78e6;border-color:#c8e8ff;box-shadow:0 0 16px #3b9cffaa}
 #glide.on{background:#f0b624;color:#24183f;border-color:#fff3b8;box-shadow:0 0 20px #ffd24ccc;transform:scale(1.06)}
+#upHit{left:10px;top:10px;width:58px!important;height:58px!important;background:#e47824;border-width:2.5px!important;font-size:11px!important;line-height:1.1;box-shadow:0 3px 10px #0005}
+#upHit:active{filter:brightness(1.35);transform:scale(0.95)}
+.clue-badge.done{color:#ffe978;text-shadow:0 0 10px #52ff92aa}
+.guard-badge{display:inline-flex;align-items:center;gap:3px;margin-left:8px;color:#ff8b8b;font-weight:700}
+#hurtFlash{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 70px 18px rgba(255,48,48,0);transition:box-shadow .18s}
+#hurtFlash.on{box-shadow:inset 0 0 85px 24px rgba(255,42,42,0.55)}
 #hint{position:absolute;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));text-align:center;font-size:12px;opacity:.8;pointer-events:none;transition:opacity 1.5s}
 #msg{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);max-width:80%;text-align:center;background:#1a1233e0;padding:14px 18px;border-radius:14px;font-size:15px;line-height:1.4}
 #msg:empty{display:none}
@@ -41,10 +47,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </head>
 <body>
 <div id="game">
-  <div id="hud"><b id="state">Loading</b><span id="pips"></span><br><span id="speed"></span><span id="coins" class="clue-badge"><svg class="clue-ico" viewBox="0 0 12 16"><path d="M5 1h2v3l3 3v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7l3-3V1z" fill="#3be078" stroke="#103820" stroke-width="1"/><rect x="3.5" y="7.5" width="5" height="4.8" rx="1" fill="#f6eb9c"/><path d="M5.2 0h1.6l.8 2.4H4.6z" fill="#ffffff"/></svg><span id="clueNum">0/30</span></span></div>
+  <div id="hurtFlash"></div>
+  <div id="hud"><b id="state">Loading</b><span id="pips"></span><br><span id="speed"></span><span id="coins" class="clue-badge"><svg class="clue-ico" viewBox="0 0 12 16"><path d="M5 1h2v3l3 3v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7l3-3V1z" fill="#3be078" stroke="#103820" stroke-width="1"/><rect x="3.5" y="7.5" width="5" height="4.8" rx="1" fill="#f6eb9c"/><path d="M5.2 0h1.6l.8 2.4H4.6z" fill="#ffffff"/></svg><span id="clueNum">0/30</span></span><span id="guardHud" class="guard-badge"></span></div>
   <div id="topR"><button id="bgm">♪ Music</button><button id="topBtn">Top</button><button id="reset">Reset</button></div>
   <div id="joy"><div id="stick"></div></div>
-  <div id="pad"><button id="glide">GLIDE</button><button id="swing">SWING</button><button id="act">USE</button><button id="jump">JUMP</button></div>
+  <div id="pad"><button id="upHit">▲<br>UP</button><button id="glide">GLIDE</button><button id="swing">SWING</button><button id="act">USE</button><button id="jump">JUMP</button></div>
   <div id="yt-wrap"><div id="yt-player"></div></div>
   <div id="hint"></div>
   <div id="msg">Loading 3D engine…</div>
@@ -147,16 +154,28 @@ const SFX=(()=>{
     step(onRail){init();if(onRail)tone(520,320,0.045,'triangle',0.045);else noise(0.045,380,190,1.8,0.045);},
     bottleBreak(){
       init();
-      // Crisp emerald glass shatter (high-frequency crystalline burst + glass shard tinkles)
-      noise(0.16,3200,1200,1.6,0.18,0);
-      tone(2850,1620,0.08,'triangle',0.11,0);
-      tone(3640,2180,0.09,'sine',0.08,0.025);
-      tone(2240,1480,0.11,'sine',0.07,0.055);
-      // Iconic Sly 2 rising clue-collected sparkle chime!
-      tone(784,830,0.12,'triangle',0.11,0.05);
-      tone(1046,1108,0.14,'sine',0.11,0.11);
-      tone(1568,1660,0.20,'sine',0.09,0.17);
+      // Authentic Sly 2 glass bottle shatter: sharp broadband glass crack + clustered inharmonic shard pings + tumbling glass tinkles!
+      noise(0.065,5400,2400,0.85,0.25,0);
+      noise(0.14,3400,1400,1.4,0.15,0.025);
+      tone(4780,3100,0.055,'triangle',0.11,0);
+      tone(3890,2640,0.065,'sine',0.10,0.012);
+      tone(5420,3980,0.050,'sine',0.08,0.028);
+      tone(3120,2180,0.075,'triangle',0.09,0.042);
+      // Tumbling glass shards bouncing on slate rooftop
+      tone(4260,3980,0.045,'sine',0.055,0.095);
+      tone(3520,3310,0.050,'sine',0.048,0.145);
+      tone(4880,4620,0.045,'sine',0.036,0.200);
+      // Iconic Sly 2 rising clue-collected musical sparkle chime!
+      tone(784,810,0.13,'triangle',0.11,0.06);
+      tone(1046,1080,0.15,'sine',0.11,0.125);
+      tone(1568,1620,0.22,'sine',0.10,0.19);
     },
+    upHit(){init();noise(0.18,580,1950,1.7,0.16);tone(240,620,0.16,'triangle',0.11);},
+    launch(){init();tone(220,760,0.19,'triangle',0.18);tone(540,1080,0.14,'sine',0.10,0.02);noise(0.11,900,2200,1.4,0.14);},
+    guardKO(){init();tone(190,62,0.18,'triangle',0.24);tone(580,1180,0.18,'sine',0.11,0.04);noise(0.16,1800,420,1.1,0.18);},
+    alert(){init();tone(540,860,0.09,'sawtooth',0.08,0);tone(860,1140,0.13,'triangle',0.10,0.07);},
+    hurt(){init();tone(170,58,0.20,'sawtooth',0.14);noise(0.12,720,220,1.2,0.16);},
+    allClues(){init();[523,659,784,1046,1318,1568].forEach((f,i)=>tone(f,f*1.01,0.28,'triangle',0.12,i*0.075));},
     bottleClink(vol=0.05){
       // Iconic Sly 2 proximity glass clink-clink rhythm when near an unbroken clue bottle!
       if(!ctx||ctx.state!=='running')return;
@@ -343,11 +362,142 @@ const goalPos=new T.Vector3(0,26.8,-146);
 const goal=new T.Mesh(new T.TorusGeometry(1.2,.14,12,32),new T.MeshStandardMaterial({color:0xffc83c,emissive:0xffa000,emissiveIntensity:.8,roughness:.3,metalness:.6}));goal.position.copy(goalPos);scene.add(goal);
 const beam=new T.Mesh(new T.CylinderGeometry(.95,.95,52,16,1,true),new T.MeshBasicMaterial({color:0xffd870,transparent:true,opacity:.18,side:T.DoubleSide,depthWrite:false,fog:false}));beam.position.set(0,46,-146);scene.add(beam);
 
-// Guard/Target props across Start Roof & flanking district rooftops [x, baseY, z]
-const targets=[
-  [-15,0,12],[-15,0,20],[16,0,5],[0,0,28],[12,0,22],
-  [-37,3.2,-30],[-32,12.0,-74],[47,3.8,-5],[43,11.2,-48],[44,17.6,-95],[4,25.2,-142]
-].map(p=>{const m=new T.Mesh(new T.CylinderGeometry(.35,.4,1.6,14),new T.MeshStandardMaterial({color:0xe8742c,roughness:.6}));m.position.set(p[0],p[1]+.8,p[2]);m.castShadow=true;world.add(m);return{m,t:0}});
+// ---------- Parisian Rooftop Landmarks, Chimneys, Awnings & Mid-Level Street Depth ----------
+// 1. Climbable Parisian Terracotta Chimney Stacks along outer rooftop corners (clear of sprint & guard lanes!)
+const potM=M(0x9a4834,.82), brickM=M(0x6e484a,.86);
+function chimney(x,z,h,base){
+  block(x,z,1.5,1.5,h,base,0x6e484a);
+  mesh(new T.BoxGeometry(1.72,.22,1.72),M(0x8890ad,.8),x,base+h+0.04,z);
+  for(const [dx,dz] of [[-.32,-.26],[.32,.26],[-.28,.30]]){
+    mesh(new T.CylinderGeometry(.14,.18,.48,8),potM,x+dx,base+h+0.34,z+dz);
+    mesh(new T.CylinderGeometry(.18,.16,.08,8),potM,x+dx,base+h+0.58,z+dz,false);
+  }
+}
+[
+  [21.2,34.0,1.9,0],[-21.2,34.0,1.6,0],[-4.5,-33.0,1.4,0],[5.5,-60.5,1.6,14.2],
+  [-40.5,-34.0,1.6,3.2],[-42.0,-65.0,1.9,12.0],[50.5,-8.5,1.6,3.8],[52.0,-39.0,1.8,11.2],
+  [47.5,-92.5,1.6,17.6],[40.5,-146.5,1.6,22.4]
+].forEach(c=>chimney(...c));
+
+// 2. Striped Parisian Café Awnings tucked along upper building facades for Sly 2 Paris color!
+function makeAwningMat(c1,c2){
+  const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');
+  for(let i=0;i<8;i++){g.fillStyle=i%2?c1:c2;g.fillRect(i*16,0,16,64);}
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;
+  return new T.MeshStandardMaterial({map:t,roughness:.8,side:T.DoubleSide});
+}
+const awnRedM=makeAwningMat('#a83244','#efe6cf'), awnTealM=makeAwningMat('#2c7a7e','#efe6cf');
+function addAwning(x,y,z,w,rotY,mat){
+  const a=new T.Mesh(new T.BoxGeometry(w,0.12,1.65),mat);
+  a.position.set(x,y,z);a.rotation.set(0.32,rotY,0,'YXZ');world.add(a);
+}
+addAwning(-10,-3.2,-6.5,6.5,Math.PI,awnRedM);
+addAwning( 10,-3.2,-6.5,6.5,Math.PI,awnTealM);
+addAwning(  0,-3.2,-20.5,5.5,0,awnRedM);
+addAwning(-25.5,0.2,-28,6.0,Math.PI/2,awnTealM);
+addAwning( 35.0,0.8,-2,6.0,-Math.PI/2,awnRedM);
+addAwning( 37.5,8.2,-46,6.0,-Math.PI/2,awnTealM);
+
+// 3. LANDMARK A — Glowing Parisian Clocktower Dial with Moving Hands on WestClockTwr (-39, -76, top=20.8)!
+const clockHands=[];
+{
+  const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d');
+  const rg=g.createRadialGradient(128,128,12,128,128,122);
+  rg.addColorStop(0,'#fff8d6');rg.addColorStop(0.75,'#f4d984');rg.addColorStop(1,'#c29234');
+  g.fillStyle=rg;g.beginPath();g.arc(128,128,120,0,Math.PI*2);g.fill();
+  g.strokeStyle='#241e38';g.lineWidth=10;g.stroke();
+  g.fillStyle='#241e38';g.font='bold 24px Georgia,serif';g.textAlign='center';g.textBaseline='middle';
+  const rom=['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
+  for(let i=0;i<12;i++){
+    const a=(i/12)*Math.PI*2 - Math.PI/2;
+    g.fillText(rom[i],128+Math.cos(a)*92,128+Math.sin(a)*92);
+  }
+  const dialM=new T.MeshStandardMaterial({map:new T.CanvasTexture(c),emissive:0xffd86e,emissiveIntensity:0.42,roughness:0.4});
+  dialM.map.encoding=T.sRGBEncoding;
+  const handM=M(0x1b182c,.4,.5), rimM=M(0xd4a428,.38,.55);
+  // Mount glowing clock faces on South (+Z) and North (-Z) walls of WestClockTwr (100% clear of East pipe!)
+  for(const [cx,cy,cz,ry] of [[-39.0,17.4,-73.42,0],[-39.0,17.4,-78.58,Math.PI]]){
+    const cg=new T.Group(); cg.position.set(cx,cy,cz); cg.rotation.y=ry; world.add(cg);
+    const face=new T.Mesh(new T.CircleGeometry(1.75,24),dialM); cg.add(face);
+    const rim=new T.Mesh(new T.TorusGeometry(1.78,0.11,8,24),rimM); cg.add(rim);
+    const hHand=new T.Group(); hHand.position.z=0.06;
+    const hBar=new T.Mesh(new T.BoxGeometry(0.13,0.95,0.05),handM); hBar.position.y=0.40; hHand.add(hBar);
+    const mHand=new T.Group(); mHand.position.z=0.09;
+    const mBar=new T.Mesh(new T.BoxGeometry(0.09,1.35,0.05),handM); mBar.position.y=0.58; mHand.add(mBar);
+    cg.add(hHand,mHand);
+    clockHands.push({h:hHand,m:mHand});
+  }
+}
+
+// 4. LANDMARK B — East Belfry Canopy & Swinging Golden Cathedral Bell on EastBellTwr (49, -50, top=19.0)!
+let belfryBell=null;
+{
+  const bg=new T.Group(); bg.position.set(50.2,19.15,-51.2); world.add(bg);
+  const colM=M(0x3a3d56,.6,.35), roofM=M(0x282744,.8);
+  for(const [px,pz] of [[-0.95,-0.95],[0.95,-0.95],[-0.95,0.95],[0.95,0.95]]){
+    const p=new T.Mesh(new T.CylinderGeometry(0.09,0.11,2.7,8),colM); p.position.set(px,1.35,pz); bg.add(p);
+  }
+  const cap=new T.Mesh(new T.ConeGeometry(1.85,1.9,4),roofM); cap.position.y=3.55; cap.rotation.y=Math.PI/4; bg.add(cap);
+  const bellPivot=new T.Group(); bellPivot.position.y=2.55; bg.add(bellPivot);
+  const bMat=new T.MeshStandardMaterial({color:0xebb834,emissive:0x422600,emissiveIntensity:0.18,roughness:0.32,metalness:0.65});
+  const bell=new T.Mesh(new T.CylinderGeometry(0.28,0.62,0.92,12),bMat); bell.position.y=-0.62; bellPivot.add(bell);
+  const clapper=new T.Mesh(new T.SphereGeometry(0.14,8,6),M(0x2a2434,.4,.6)); clapper.position.y=-1.12; bellPivot.add(clapper);
+  belfryBell=bellPivot;
+}
+
+// 5. LANDMARK C — Grand Goal Roof Cooper Vault Archway & Illuminating Completion Monument (0, 25.2, -153.8)!
+const vaultGlowMeshes=[];
+{
+  const vg=new T.Group(); vg.position.set(1.0,25.2,-153.8); world.add(vg);
+  const archM=M(0x3d4462,.65,.25), trimM=M(0xe0b22c,.38,.55);
+  for(const s of [-1,1]){
+    const pil=new T.Mesh(new T.BoxGeometry(1.1,5.2,1.1),archM); pil.position.set(s*2.8,2.6,0); pil.castShadow=true; vg.add(pil);
+    const orbMat=new T.MeshBasicMaterial({color:0xffd870});
+    const orb=new T.Mesh(new T.SphereGeometry(0.32,12,8),orbMat); orb.position.set(s*2.8,5.55,0); vg.add(orb);
+    vaultGlowMeshes.push(orbMat);
+  }
+  const lintel=new T.Mesh(new T.BoxGeometry(7.2,0.9,1.3),archM); lintel.position.set(0,5.2,0); vg.add(lintel);
+  const archRing=new T.Mesh(new T.TorusGeometry(2.3,0.18,8,20,Math.PI),trimM); archRing.position.set(0,4.8,0.55); vg.add(archRing);
+  const emblemMat=new T.MeshStandardMaterial({color:0xe8bc30,emissive:0x604200,emissiveIntensity:0.55,roughness:0.3,metalness:0.6});
+  const emblem=new T.Mesh(new T.OctahedronGeometry(0.68,0),emblemMat); emblem.position.set(0,6.2,0.4); vg.add(emblem);
+  vaultGlowMeshes.push(emblemMat);
+}
+
+// 6. Mid-Level Parisian Street & Courtyard Depth Below Rooftops (24 lower mid-rise roofs + 3 stone viaduct bridges!)
+{
+  const midBuildings=[
+    [-16,-15,12,12,-10.5],[ 14,-13,12,11,-11.5],[-18,-46,14,14,-8.5],[  8,-44,13,13,-9.0],
+    [ 32,-16,12,12,-10.0],[ 34,-29,11,12, -9.5],[-22,-95,14,14,-6.5],[ 22,-92,14,14,-7.5],
+    [ 24,-74,12,12, -8.0],[-18,-132,14,14,-4.5],[ 22,-130,14,14,-5.5],[-52,-48,16,16,-6.0],
+    [-54,-96,16,16, -5.0],[ 62,-22,16,16, -6.5],[ 62,-74,16,16,-5.5],[ 56,-122,15,15,-4.5],
+    [-48, 10,16,16,-11.0],[ 46, 24,16,16,-10.5],[  0,-50,12,10,-10.0],[-15,-78,11,11,-7.0],
+    [ 15,-80,11,11, -7.5],[-17,-110,11,11,-6.0],[ 18,-112,11,11,-6.0],[  0,-128,11,10,-5.0]
+  ];
+  const lowerRoofM=M(0x3a3758,.88), lampGlowM=new T.MeshBasicMaterial({color:0xffd478});
+  midBuildings.forEach((b,idx)=>{
+    const [mx,mz,mw,md,mtop]=b;
+    const h=44;
+    mesh(new T.BoxGeometry(mw,h,md),facade(WALLS[(idx+2)%5],mw,h),mx,mtop-h/2,mz,false);
+    const rh=2.4+(idx%3)*0.9;
+    const cap=new T.Mesh(new T.CylinderGeometry(Math.min(mw,md)*0.34,Math.min(mw,md)*0.68,rh,4),lowerRoofM);
+    cap.position.set(mx,mtop+rh/2,mz);cap.rotation.y=Math.PI/4;world.add(cap);
+    if(idx%3===0){
+      const lamp=new T.Mesh(new T.SphereGeometry(0.28,6,6),lampGlowM);
+      lamp.position.set(mx+mw*0.35,mtop+0.6,mz+md*0.35);world.add(lamp);
+    }
+  });
+  // 3 Stone Viaduct Arches spanning deep Parisian alleyways below the ziplines!
+  const bridgeM=M(0x4a4564,.88);
+  for(const [bx,by,bz,span,ry] of [[0,-11.5,-13.5,24,0],[-20,-9.0,-46,26,0.35],[24,-8.0,-64,28,-0.25]]){
+    const bg=new T.Group(); bg.position.set(bx,by,bz); bg.rotation.y=ry; world.add(bg);
+    const deck=new T.Mesh(new T.BoxGeometry(span,1.2,4.2),bridgeM); bg.add(deck);
+    for(const sx of [-span*0.32, 0, span*0.32]){
+      const pier=new T.Mesh(new T.BoxGeometry(2.2,14,4.0),bridgeM); pier.position.set(sx,-7.5,0); bg.add(pier);
+    }
+  }
+}
+
+const targets=[]; // Populated with sculpted Crimson Sly-Model Patrolling Guards right after Sly's rig helpers!
 
 // ---------- Sly Cooper Blue-Sparkle Traversal Props (Spires, Long Ziplines, Climbable Pipes & 30 Green Clue Bottles) ----------
 const sparkleTex=(()=>{
@@ -496,6 +646,10 @@ addRail( 30.2, 23.80,-142.0,   8.2, 26.60,-146.0, 1.50); // 22.5m East Summit ->
 addRail( -6.0, 32.10,-148.5, -34.0, 20.40,-120.0, 1.40); // 41.6m GRAND RETURN ZIPLINE WEST (from `Top` Lookout!)
 addRail(-36.0, 20.40,-113.2, -36.0, 13.40, -80.2, 1.40); // 33.7m High-speed return zipline (West Overlook -> West Clock)
 addRail( -3.8, 32.10,-148.5,  37.5, 19.00, -98.0, 1.40); // 66.5m MEGA SKYLINE GRAND ZIPLINE EAST (from `Top` Lookout!)
+// 3 Cross-District Loop Connectors (weave seamlessly between Spine, West & East!)
+addRail( 46.8, 20.30, -50.0,   6.5, 15.60, -66.0, 1.40); // 43.6m East Bell Tower -> Roof 4 cross-city zipline!
+addRail(-29.5, 20.40,-120.0,  -2.0, 21.40,-112.0, 1.50); // 28.7m West Overlook -> Step 7 high tightrope!
+addRail( 36.5,  5.20,  -8.5,  26.2,  5.80, -24.5, 1.50); // 19.0m East Terrace -> Roof 2 bridge wire!
 
 // --- Place 11 Climbable Pipes ---
 addPipe(-15.95,  0.2,  9.75,  -0.5,  1, 0, -17.2,  9.65,  -0.5); // 9.6m Start West Penthouse
@@ -568,7 +722,8 @@ const bottleShoulderGeo=(()=>{
 })();
 const bottleNeckGeo=new T.CylinderGeometry(0.058,0.065,0.22,8); bottleNeckGeo.translate(0,0.78,0);
 const bottleLipGeo=new T.CylinderGeometry(0.095,0.072,0.065,8); bottleLipGeo.translate(0,0.90,0);
-const bottleScrollGeo=new T.CylinderGeometry(0.082,0.036,0.34,8); bottleScrollGeo.translate(0,1.05,0);
+// Scroll base sits cleanly INSIDE the translucent neck (-0.05..+0.29 local) and pivots at y=0.87 -> ZERO floating!
+const bottleScrollGeo=new T.CylinderGeometry(0.072,0.032,0.34,8); bottleScrollGeo.translate(0,0.12,0);
 const bottleLabelGeo=new T.PlaneGeometry(0.27,0.34);
 
 const bottles=[], shards=[];
@@ -580,7 +735,8 @@ function addBottle(x,y,z,grounded=true){
   const b3=new T.Mesh(bottleNeckGeo,bottleGlassMat);
   const b4=new T.Mesh(bottleLipGeo,bottleGlassMat);
   const sc=new T.Mesh(bottleScrollGeo,bottleScrollMat);
-  sc.rotation.z = -0.14; sc.rotation.x = 0.08;
+  sc.position.set(0, 0.87, 0);
+  sc.rotation.set(0.06, 0, -0.11);
   // Front & back cream '?' parchment labels
   const lblF=new T.Mesh(bottleLabelGeo,bottleLabelMat); lblF.position.set(0,0.29, 0.128);
   const lblB=new T.Mesh(bottleLabelGeo,bottleLabelMat); lblB.position.set(0,0.29,-0.128); lblB.rotation.y=Math.PI;
@@ -614,6 +770,17 @@ function shatterBottle(bt){
   snapBurst.material.color.setHex(0x66ff99);
   P.nav.burstT = 0.24;
   SFX.bottleBreak();
+  // Celebratory 30/30 Clue Bottle Completion Reward!
+  if(P.coins >= bottles.length){
+    $('coins').classList.add('done');
+    SFX.allClues();
+    msgT = 6.5;
+    say('All 30/30 Clue Bottles Found! Cooper Vault Unlocked!');
+    for(const vm of vaultGlowMeshes){
+      vm.color.setHex(0x66ffaa);
+      if(vm.emissive){vm.emissive.setHex(0x22cc66); vm.emissiveIntensity=1.2;}
+    }
+  }
 }
 
 // Place all 30 Green Clue Bottles across rooftops, towers, spires & zipline routes!
@@ -1721,6 +1888,194 @@ scene.add(dustRing);
 
 rig.traverse(o=>{if(o.isMesh)o.receiveShadow=false});
 
+// ---------- Sculpted Crimson Sly-Model Patrolling Rooftop Guards (2-Hit KO, Launchable, Flashlight Cones & Chase!) ----------
+const guards=[];
+const guardAssets=(()=>{
+  const gRed   = FM(0xc4222c, .72, .04); // Bold crimson guard uniform (tunic, sleeves, pelvis, cap, gloves, boots!)
+  const gRedD  = FM(0x7c121a, .78, .04); // Deep crimson shadow (cap band & boot soles)
+  const gPants = FM(0x4a4658, .86);      // Dark charcoal guard breeches
+  const gFur   = FM(0x666270, .88);      // Grizzled dark-grey guard fur
+  const gFurL  = FM(0x8c8896, .86);      // Guard muzzle/cheek fur
+  const gFlash = FM(0x222634, .42, .55); // Guard flashlight baton handle
+  const gLens  = new T.MeshBasicMaterial({color:0xfff4aa});
+
+  // Alert '!' comic billboard texture
+  const alertTex=(()=>{
+    const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d');
+    g.fillStyle='#ff2c24';g.strokeStyle='#14101e';g.lineWidth=6;g.lineJoin='round';
+    g.beginPath();g.moveTo(24,8);g.lineTo(40,8);g.lineTo(37,40);g.lineTo(27,40);g.closePath();g.fill();g.stroke();
+    g.beginPath();g.arc(32,52,7,0,Math.PI*2);g.fill();g.stroke();
+    const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t;
+  })();
+  const alertMat=new T.SpriteMaterial({map:alertTex,transparent:true,depthTest:false});
+
+  // Shared Sly-silhouette geometries (built ONCE, reused across all 14 guards for silky 60 FPS!)
+  const torsoGeo=toFaceted(buildLoft([
+    {y:0.02,rx:0.112,rz:0.092},{y:0.07,rx:0.108,rz:0.088},{y:0.18,rx:0.144,rz:0.104},
+    {y:0.31,rx:0.190,rz:0.120,oz:0.005},{y:0.44,rx:0.214,rz:0.122,oz:0.004},{y:0.51,rx:0.176,rz:0.105},{y:0.56,rx:0.086,rz:0.080}
+  ],12,true,true));
+  const pelvisGeo=toFaceted(buildLoft([{y:-0.100,rx:0.150,rz:0.118},{y:-0.025,rx:0.160,rz:0.126},{y:0.042,rx:0.128,rz:0.102}],12,true,true));
+  const beltGeo=toFaceted(buildLoft([{y:0.024,rx:0.134,rz:0.108},{y:0.056,rx:0.138,rz:0.112},{y:0.088,rx:0.130,rz:0.106}],12,true,true));
+  const collarGeo=toFaceted(buildLoft([{y:0.530,rx:0.110,rz:0.098,oz:0.005},{y:0.560,rx:0.102,rz:0.092,oz:0.004},{y:0.584,rx:0.084,rz:0.078,oz:0.002}],10,true,true));
+  const neckGeo=toFaceted(buildLoft([{y:0.57,rx:0.056,rz:0.056},{y:0.70,rx:0.050,rz:0.052}],8,false,true));
+  // Guard head (matching Sly's exact faceted silhouette!)
+  const headGeo=(()=>{
+    const g=new T.SphereGeometry(0.165,10,8);
+    const p=g.attributes.position;
+    for(let i=0;i<p.count;i++){
+      let x=p.getX(i), y=p.getY(i), z=p.getZ(i);
+      if(z>0.04 && y<0.02 && y>-0.09){z*=1.55; x*=0.82;} // raccoon snout
+      if(Math.abs(x)>0.09 && y<-0.01 && y>-0.08){x*=1.38;} // swept cheek tufts
+      p.setXYZ(i,x,y*0.92,z);
+    }
+    p.needsUpdate=true;
+    return toFaceted(g);
+  })();
+  const maskBandGeo=toFaceted(buildLoft([{y:0.002,rx:0.172,rz:0.168},{y:0.064,rx:0.168,rz:0.165}],10,false,false));
+  const capGeo=toFaceted(buildLoft([
+    {y:0.088,rx:0.162,rz:0.170,oz:0.002},{y:0.128,rx:0.170,rz:0.178},{y:0.172,rx:0.148,rz:0.156,oz:-0.004},{y:0.205,rx:0.050,rz:0.050,oz:-0.006}
+  ],10,true,true));
+  const visorGeo=toFaceted(new T.BoxGeometry(0.26,0.026,0.16));
+  const earGeo=toFaceted(buildLoft([{y:-0.02,rx:0.048,rz:0.024},{y:0.08,rx:0.036,rz:0.016},{y:0.18,rx:0.005,rz:0.005}],6,true,true));
+  const thighGeo=toFaceted(buildLoft([{y:-0.44,rx:0.102,rz:0.100},{y:-0.28,rx:0.136,rz:0.130},{y:-0.14,rx:0.146,rz:0.136},{y:0.01,rx:0.072,rz:0.072}],10,true,true));
+  const calfGeo=toFaceted(buildLoft([{y:-0.45,rx:0.032,rz:0.036},{y:-0.25,rx:0.044,rz:0.048},{y:-0.03,rx:0.058,rz:0.058}],8,true,true));
+  const bootGeo=toFaceted(new T.BoxGeometry(0.095,0.078,0.28)); bootGeo.translate(0,-0.036,0.08);
+  const sleeveGeo=toFaceted(buildLoft([{y:-0.264,rx:0.054,rz:0.052},{y:-0.120,rx:0.060,rz:0.058},{y:0.010,rx:0.068,rz:0.066},{y:0.055,rx:0.034,rz:0.034}],10,true,true));
+  const forearmGeo=toFaceted(buildLoft([{y:-0.252,rx:0.040,rz:0.040},{y:0.010,rx:0.048,rz:0.048}],8,true,true));
+  const cuffGeo=toFaceted(buildLoft([{y:-0.268,rx:0.045,rz:0.042},{y:-0.212,rx:0.056,rz:0.052}],8,true,true));
+  const gloveGeo=toFaceted(new T.SphereGeometry(0.058,8,6)); gloveGeo.scale(0.95,1.25,0.75); gloveGeo.translate(0,-0.055,0);
+  // Sleek static striped tail (sways via rotation.y -> 0 per-frame vertex cost!)
+  const gTailGeo=toFaceted(buildLoft([
+    {y:0.00,rx:0.06,rz:0.06},{y:0.28,rx:0.14,rz:0.14},{y:0.62,rx:0.17,rz:0.17},{y:0.96,rx:0.10,rz:0.10},{y:1.18,rx:0.01,rz:0.01}
+  ],10,true,true));
+  gTailGeo.rotateX(-Math.PI*0.44);
+  const batonGeo=new T.CylinderGeometry(0.036,0.026,0.44,8); batonGeo.rotateX(Math.PI/2); batonGeo.translate(0,0,0.16);
+  const lensGeo=new T.CircleGeometry(0.038,8); lensGeo.translate(0,0,0.382);
+  // Translucent Flashlight Vision Cone (6.8m long, 2.3m radius at far end!)
+  const coneGeo=new T.ConeGeometry(2.35, 6.8, 16, 1, true);
+  coneGeo.translate(0, -3.4, 0);
+  coneGeo.rotateX(-Math.PI/2);
+  const discGeo=new T.CircleGeometry(1.75, 16); discGeo.rotateX(-Math.PI/2);
+  const hpPipGeo=new T.BoxGeometry(0.22,0.075,0.04);
+
+  return {gRed,gRedD,gPants,gFur,gFurL,gFlash,gLens,alertMat,torsoGeo,pelvisGeo,beltGeo,collarGeo,neckGeo,headGeo,maskBandGeo,capGeo,visorGeo,earGeo,thighGeo,calfGeo,bootGeo,sleeveGeo,forearmGeo,cuffGeo,gloveGeo,gTailGeo,batonGeo,lensGeo,coneGeo,discGeo,hpPipGeo};
+})();
+
+function addGuard(roofTopY, wps, bounds){
+  const A=guardAssets;
+  const g=new T.Group();
+  const pos=new T.Vector3(wps[0][0], roofTopY, wps[0][1]);
+  g.position.copy(pos);
+  g.scale.setScalar(1.05);
+  world.add(g);
+
+  const gBody=G3(g,0,0.92,0);
+  addPart(gBody,A.torsoGeo,A.gRed,0.007);
+  addPart(gBody,A.pelvisGeo,A.gRed,0.006);
+  addPart(gBody,A.beltGeo,goldM,0.005);
+  addPart(gBody,A.collarGeo,goldM,0.005);
+  addPart(gBody,A.neckGeo,A.gFur,0.004);
+
+  const gHead=G3(gBody,0,0.77,0);
+  addPart(gHead,A.headGeo,A.gFurL,0.007);
+  addPart(gHead,A.maskBandGeo,maskBlackM,0);
+  addPart(gHead,A.capGeo,A.gRed,0.007);
+  const vis=addPart(gHead,A.visorGeo,A.gRedD,0.005,0,0.095,0.145); vis.rotation.x=0.14;
+  // Side-facing ears + nose + eyes
+  for(const s of [-1,1]){
+    const ear=addPart(gHead,A.earGeo,A.gFur,0.005,s*0.155,0.075,-0.01);
+    ear.rotation.set(-0.04,s*1.12,-s*0.24);
+    const eye=new T.Mesh(new T.SphereGeometry(0.032,8,6), s>0?eyeMatL:eyeMatR);
+    eye.position.set(s*0.072,0.032,0.145); eye.rotation.y=s*0.35; gHead.add(eye);
+  }
+  const nose=new T.Mesh(new T.SphereGeometry(0.025,6,6),blk); nose.position.set(0,-0.015,0.245); gHead.add(nose);
+
+  // Legs
+  const gLegs=[];
+  for(const s of [-1,1]){
+    const hip=G3(gBody,s*0.104,-0.035,0);
+    addPart(hip,A.thighGeo,A.gPants,0.007);
+    const knee=G3(hip,0,-0.44,0);
+    addPart(knee,A.calfGeo,A.gRed,0.006);
+    const foot=G3(knee,0,-0.45,0);
+    addPart(foot,A.bootGeo,A.gRed,0.006);
+    gLegs.push({hip,knee,foot,s});
+  }
+
+  // Arms + Right-Hand Flashlight Baton & Spotlight Vision Cone!
+  const gArms=[];
+  let coneMat=null, discMat=null, coneMesh=null, discMesh=null;
+  for(const s of [-1,1]){
+    const sh=G3(gBody,s*0.205,0.44,0);
+    addPart(sh,A.sleeveGeo,A.gRed,0.006);
+    const el=G3(sh,0,-0.30,0);
+    addPart(el,A.forearmGeo,A.gFur,0.005);
+    addPart(el,A.cuffGeo,goldM,0.005);
+    const hand=G3(el,0,-0.268,0);
+    addPart(hand,A.gloveGeo,A.gRed,0.005);
+    if(s<0){
+      const baton=new T.Mesh(A.batonGeo,A.gFlash); baton.position.set(0,-0.055,-0.02); hand.add(baton);
+      const lens=new T.Mesh(A.lensGeo,A.gLens); lens.position.set(0,-0.055,-0.02); hand.add(lens);
+    }
+    gArms.push({sh,el,hand,s});
+  }
+
+  // Tail
+  const gTail=new T.Mesh(A.gTailGeo,tailMat);
+  gTail.position.set(0,-0.02,-0.12);
+  gBody.add(gTail);
+
+  // Flashlight Vision Cone & Ground Light Pool (mounted to guard root so it sweeps cleanly with guard facing!)
+  coneMat=new T.MeshBasicMaterial({color:0xffe066,transparent:true,opacity:0.15,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending});
+  coneMesh=new T.Mesh(A.coneGeo,coneMat);
+  coneMesh.position.set(-0.24, 1.05, 0.35);
+  coneMesh.rotation.x = 0.16; // angles gently down onto the rooftop!
+  g.add(coneMesh);
+  discMat=new T.MeshBasicMaterial({color:0xffe066,transparent:true,opacity:0.18,depthWrite:false,blending:T.AdditiveBlending});
+  discMesh=new T.Mesh(A.discGeo,discMat);
+  discMesh.position.set(-0.15, 0.05, 4.4);
+  g.add(discMesh);
+
+  // Alert '!' Sprite + Mini 2-Pip HP Bar (appears when damaged to 1/2 HP!)
+  const alertIcon=new T.Sprite(A.alertMat.clone());
+  alertIcon.position.set(0, 2.38, 0); alertIcon.scale.setScalar(0.58); alertIcon.visible=false;
+  g.add(alertIcon);
+
+  const hpGroup=G3(g,0,2.14,0); hpGroup.visible=false;
+  const hpPip1=new T.Mesh(A.hpPipGeo, new T.MeshBasicMaterial({color:0xff4444})); hpPip1.position.x=-0.14;
+  const hpPip2=new T.Mesh(A.hpPipGeo, new T.MeshBasicMaterial({color:0x55222a})); hpPip2.position.x= 0.14;
+  hpGroup.add(hpPip1, hpPip2);
+
+  const face0 = wps.length>1 ? Math.atan2(wps[1][0]-wps[0][0], wps[1][1]-wps[0][1]) : 0;
+  g.rotation.y = face0;
+
+  guards.push({
+    g, body:gBody, head:gHead, legL:gLegs[1], legR:gLegs[0], armL:gArms[1], armR:gArms[0], tail:gTail,
+    coneMat, discMat, coneMesh, discMesh, alertIcon, hpGroup,
+    pos, spawnPos:pos.clone(), baseY:roofTopY, bounds, wps, wpIdx:1%wps.length, waitT:0,
+    face:face0, spawnFace:face0, hp:2, dead:false, koT:0, airborne:false,
+    vx:0, vy:0, vz:0, stunT:0, alertT:0, spinA:0, walkPh:Math.random()*6.28
+  });
+}
+
+// Spawn 14 Verified Patrolling Crimson Guards across Start Roof, Main Spine & Flanking Districts!
+[
+  [ 0.0, [[-14.5, 10.0], [-14.5, 19.5]], [-22.8,  22.8,  -4.8,  36.8]], // Start Roof West
+  [ 0.0, [[ 14.0,  2.0], [  6.5, 10.5]], [-22.8,  22.8,  -4.8,  36.8]], // Start Roof East
+  [ 0.0, [[  3.5,-24.0], [  3.5,-32.0]], [ -5.8,   5.8, -33.8, -22.2]], // Roof 1
+  [ 4.4, [[ 19.5,-25.5], [ 24.5,-30.5]], [ 18.2,  25.8, -31.8, -24.2]], // Roof 2
+  [ 9.2, [[ 19.5,-52.5], [ 24.5,-59.5]], [ 18.2,  25.8, -60.8, -51.2]], // Roof 3
+  [14.2, [[ -4.2,-62.0], [ -4.2,-70.0]], [ -6.2,   6.2, -71.8, -60.2]], // Roof 4
+  [25.2, [[  4.5,-141.0],[  4.5,-150.5]],[ -7.8,   7.8,-153.8,-138.2]], // Goal Roof
+  [ 3.2, [[-38.5,-23.0], [-29.5,-23.0]], [-40.8, -27.2, -34.8, -21.2]], // West Plaza
+  [12.0, [[-30.5,-78.0], [-30.5,-71.0]], [-42.8, -29.2, -79.8, -64.2]], // West Clocktower Roof
+  [19.0, [[-39.5,-116.0],[-32.5,-124.0]],[-42.2, -29.8,-126.2,-113.8]], // West Overlook
+  [ 3.8, [[ 40.0,  3.5], [ 48.5,  3.5]], [ 36.8,  51.2,  -9.2,   5.2]], // East Terrace
+  [11.2, [[ 41.5,-52.5], [ 41.5,-46.0]], [ 39.2,  52.8, -53.8, -38.2]], // East Bell Roof
+  [17.6, [[ 37.5,-94.0], [ 37.5,-102.5]],[ 35.8,  48.2,-104.2, -91.8]], // East High Loft
+  [22.4, [[ 33.0,-138.5],[ 38.0,-144.0]],[ 30.8,  41.2,-147.2,-136.8]], // East Summit
+].forEach(cfg=>addGuard(...cfg));
+
 // ---------- Input ----------
 const K={},joy={x:0,y:0};let jumpHeld=false;
 const jEl=$('joy'),stick=$('stick'),JR=64;let jPid=null;
@@ -1732,6 +2087,7 @@ jEl.addEventListener('pointermove',e=>{if(e.pointerId===jPid)jMove(e)});
 jEl.addEventListener('pointerup',jEnd);jEl.addEventListener('pointercancel',jEnd);
 const gb=$('glide');gb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pressGlide()});
 $('swing').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pressSwing()});
+$('upHit').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pressUpHit()});
 $('act').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();interact()});
 const jb=$('jump');
 jb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pressJump()});
@@ -1746,6 +2102,7 @@ const camEnd=e=>{if(e.pointerId===camPid)camPid=null};renderer.domElement.addEve
 const KM={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',KeyQ:'q',KeyE:'e'};
 addEventListener('keydown',e=>{
   if(e.code==='KeyJ'){pressSwing();return}
+  if(e.code==='KeyK'||e.code==='KeyU'){pressUpHit();return}
   if(e.code==='KeyF'){interact();return}
   if(e.code==='KeyT'){teleportTop();return}
   if(e.code==='KeyC'||e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='ControlLeft'){e.preventDefault();if(!e.repeat)pressGlide();return}
@@ -1779,7 +2136,7 @@ const P={
   phase:0,prevSinPh:0,airW:0,brakeW:0,
   // Paraglider state (faster horizontal soaring + punchier Sly 2/3 sink rate!)
   gliding:false,glideVis:0,glidePitch:0,
-  atk:0,atkDur:ATK_DUR,atkAir:false,combo:0,comboWin:0,atkBuf:0,hitDone:false,
+  atk:0,atkDur:ATK_DUR,atkAir:false,atkUp:false,combo:0,comboWin:0,atkBuf:0,hitDone:false,hitSet:new Set(),hurtCd:0,koCount:0,
   airSlamPrimed:0,slamFx:0,hitSparkT:0,hitPunch:0,dustT:0,
   idleT:0,idleAct:0,idleActT:0,idleNext:0,blinkT:3.2,
   cPitch:1.18,cYaw:-0.36,cSpin:0.34,cSlide:0.22,
@@ -2105,7 +2462,9 @@ function startGroundSwing(){
   P.atkDur = ATK_DUR;
   P.atk = P.atkDur;
   P.atkAir = false;
+  P.atkUp = false;
   P.hitDone = false;
+  P.hitSet.clear();
   P.comboWin = P.atkDur + 0.50;
   P.idleT = 0; P.idleAct = 0;
   clearTrail();
@@ -2116,13 +2475,29 @@ function startAirSwing(){
   P.atkDur = ATK_AIR_DUR;
   P.atk = P.atkDur;
   P.atkAir = true;
+  P.atkUp = false;
   P.hitDone = false;
-  P.airSlamPrimed = 0.55;
+  P.hitSet.clear();
+  // Preserve 100% of Sly's mid-air jump momentum & horizontal carry (NO forced drop or slowdown!)
+  P.airSlamPrimed = 0.40;
   P.combo = 0; P.comboWin = 0;
   P.idleT = 0; P.idleAct = 0;
   clearTrail();
-  if(P.vel.y > -4.5) P.vel.y = Math.min(P.vel.y, -3.2);
   SFX.swing(false, true);
+}
+function startUpHit(){
+  if(P.gliding) setGlide(false);
+  P.atkDur = 0.38;
+  P.atk = P.atkDur;
+  P.atkAir = (!P.grounded && P.nav.mode==='none');
+  P.atkUp = true;
+  P.hitDone = false;
+  P.hitSet.clear();
+  P.airSlamPrimed = 0;
+  P.combo = 0; P.comboWin = 0;
+  P.idleT = 0; P.idleAct = 0;
+  clearTrail();
+  SFX.upHit();
 }
 
 function pressJump(){
@@ -2187,13 +2562,18 @@ function pressJump(){
 function releaseJump(){if(!jumpHeld)return;jumpHeld=false;if(P.jumps===1&&P.vel.y>4)P.vel.y*=.5}
 
 function pressSwing(){
-  if(P.nav.mode==='pipe'||P.nav.mode==='ledge'||P.nav.mode==='mantle'||P.nav.mode==='hang'||(P.nav.mode==='rail'&&P.nav.grinding)) return;
+  // Allow swinging on ground, running, spires, tightropes, boot-slides (rail grinding!) & mid-air!
+  if(P.nav.mode==='pipe'||P.nav.mode==='ledge'||P.nav.mode==='mantle'||P.nav.mode==='hang') return;
   if(P.atk<=0){
     if(P.grounded || P.nav.mode==='spire' || P.nav.mode==='rail') startGroundSwing();
     else startAirSwing();
-  } else if(!P.atkAir && P.atk < P.atkDur * 0.48){
+  } else if(!P.atkAir && !P.atkUp && P.atk < P.atkDur * 0.48){
     P.atkBuf = 0.25;
   }
+}
+function pressUpHit(){
+  if(P.nav.mode==='pipe'||P.nav.mode==='ledge'||P.nav.mode==='mantle'||P.nav.mode==='hang') return;
+  if(P.atk<=0) startUpHit();
 }
 
 function interact(){
@@ -2211,36 +2591,73 @@ function interact(){
 
 function doHit(){
   const fx_=Math.sin(P.face),fz_=Math.cos(P.face);
-  let hitAny=false;
-  for(const g of targets){
-    const dx=g.m.position.x-P.pos.x,dz=g.m.position.z-P.pos.z,d=Math.hypot(dx,dz);
-    const yDiff=g.m.position.y-P.pos.y;
-    const hitRange = P.atkAir ? 3.30 : 3.15;
-    const yOk = P.atkAir ? (yDiff > -3.4 && yDiff < 2.2) : (Math.abs(yDiff) < 2.5);
-    if(d < hitRange && (dx*fx_ + dz*fz_) > d * 0.22 && yOk){
-      g.t=.7;
-      g.m.material.emissive.setHex(0xff5520);
-      hitSpark.position.set(g.m.position.x - fx_*0.25, g.m.position.y + 0.35, g.m.position.z - fz_*0.25);
-      P.hitSparkT = 0.18;
+  let hitSound=0; // 0=none, 1=hit, 2=launch, 3=ko
+  for(const g of guards){
+    if(g.dead || P.hitSet.has(g)) continue;
+    const dx=g.pos.x-P.pos.x, dz=g.pos.z-P.pos.z, d=Math.hypot(dx,dz);
+    const yDiff=(g.pos.y+0.85)-(P.pos.y+0.85);
+    const hitRange = P.atkUp ? 3.55 : (P.atkAir ? 3.65 : 3.45);
+    const yOk = P.atkUp ? (yDiff > -1.5 && yDiff < 3.4) : (P.atkAir ? (yDiff > -2.8 && yDiff < 2.8) : (yDiff > -1.8 && yDiff < 2.6));
+    if(d < hitRange && (d < 1.35 || (dx*fx_ + dz*fz_) > d * 0.15) && yOk){
+      P.hitSet.add(g);
+      g.hp -= 1;
+      hitSpark.position.set(g.pos.x - fx_*0.25, g.pos.y + 1.05, g.pos.z - fz_*0.25);
+      P.hitSparkT = 0.20;
       P.hitPunch = 0.14;
-      hitAny=true;
+      if(g.hp <= 0){
+        // 2nd Hit -> Instant Knockout! Guard spins out and stays defeated until Reset!
+        g.dead = true;
+        g.koT = 0.48;
+        g.airborne = true;
+        g.vx = fx_ * (P.atkUp ? 4.5 : 8.8);
+        g.vz = fz_ * (P.atkUp ? 4.5 : 8.8);
+        g.vy = P.atkUp ? 12.0 : 6.8;
+        g.coneMesh.visible = false; g.discMesh.visible = false;
+        g.alertIcon.visible = false; g.hpGroup.visible = false;
+        P.koCount++;
+        triggerDust(g.pos.x, g.pos.y, g.pos.z, 1.35);
+        hitSound = Math.max(hitSound, 3);
+      } else if(P.atkUp){
+        // 1st Hit with UP-HIT -> Launch guard high into the air for a classic Sly 2 aerial juggle KO!
+        g.airborne = true;
+        g.vy = 11.4;
+        g.vx = fx_ * 2.2;
+        g.vz = fz_ * 2.2;
+        g.stunT = 1.25;
+        g.alertT = 5.5;
+        g.hpGroup.visible = true;
+        triggerDust(g.pos.x, g.pos.y, g.pos.z, 1.1);
+        hitSound = Math.max(hitSound, 2);
+      } else {
+        // 1st Hit with normal Swing -> Stagger & knock back (or re-pop if already airborne!)
+        g.vx = fx_ * 5.2;
+        g.vz = fz_ * 5.2;
+        g.vy = g.airborne ? 6.4 : 2.8;
+        if(g.vy > 2.0) g.airborne = true;
+        g.stunT = 0.55;
+        g.alertT = 5.5;
+        g.hpGroup.visible = true;
+        hitSound = Math.max(hitSound, 1);
+      }
     }
   }
-  // Cane swings & air slams also shatter any Green Clue Bottle in strike range!
+  // Cane swings, up-hits & rail-grind hits also shatter any Green Clue Bottle in strike range!
   for(const bt of bottles){
     if(bt.got) continue;
     const dx=bt.g.position.x-P.pos.x, dz=bt.g.position.z-P.pos.z, d=Math.hypot(dx,dz);
     const yDiff=(bt.g.position.y+0.45)-P.pos.y;
-    const hitRange = P.atkAir ? 3.55 : 3.40;
-    const yOk = P.atkAir ? (yDiff > -3.5 && yDiff < 2.4) : (Math.abs(yDiff) < 2.6);
-    if(d < hitRange && (d < 1.15 || (dx*fx_ + dz*fz_) > d * 0.15) && yOk){
+    const hitRange = P.atkAir ? 3.65 : 3.50;
+    const yOk = P.atkAir ? (yDiff > -3.5 && yDiff < 2.6) : (Math.abs(yDiff) < 2.8);
+    if(d < hitRange && (d < 1.25 || (dx*fx_ + dz*fz_) > d * 0.12) && yOk){
       shatterBottle(bt);
       hitSpark.position.set(bt.g.position.x, bt.g.position.y + 0.50, bt.g.position.z);
       P.hitSparkT = 0.18;
       P.hitPunch = 0.12;
     }
   }
-  if(hitAny) SFX.hit();
+  if(hitSound===3) SFX.guardKO();
+  else if(hitSound===2) SFX.launch();
+  else if(hitSound===1) SFX.hit();
 }
 function triggerSlamShockwave(){
   const fx_=Math.sin(P.face), fz_=Math.cos(P.face);
@@ -2264,10 +2681,27 @@ function respawn(full){
   P.airSlamPrimed=0;P.slamFx=0;P.hitSparkT=0;P.hitPunch=0;P.dustT=0;P.landW=0;P.brakeW=0;
   P.idleT=0;P.idleAct=0;P.nav.useBuf=0;P.nav.ledgeCd=0;P.last=s;
   P.cPitch=1.18;P.cYaw=-0.36;P.cSpin=0.34;P.cSlide=0.22;
+  P.atkUp=false; P.hitSet.clear(); P.hurtCd=0; $('hurtFlash').classList.remove('on');
   if(full){
-    P.face=0;camYaw=0;P.t0=0;P.won=false;P.coins=0;
+    P.face=0;camYaw=0;P.t0=0;P.won=false;P.coins=0;P.koCount=0;
+    $('coins').classList.remove('done');
+    for(const vm of vaultGlowMeshes){
+      vm.color.setHex(0xffd870);
+      if(vm.emissive){vm.emissive.setHex(0x604200); vm.emissiveIntensity=0.55;}
+    }
     for(const bt of bottles){bt.got=false;bt.g.visible=true;}
     for(let i=shards.length-1;i>=0;i--){scene.remove(shards[i].m);shards.splice(i,1);}
+    // Restore all 14 Crimson Patrolling Guards cleanly on full Reset!
+    for(const g of guards){
+      g.hp=2; g.dead=false; g.koT=0; g.airborne=false; g.vx=g.vy=g.vz=0;
+      g.stunT=0; g.alertT=0; g.waitT=0; g.spinA=0; g.wpIdx=1%g.wps.length;
+      g.pos.copy(g.spawnPos); g.face=g.spawnFace;
+      g.g.position.copy(g.pos); g.g.rotation.set(0,g.face,0); g.g.scale.setScalar(1.05); g.g.visible=true;
+      g.body.rotation.set(0,0,0); g.body.position.y=0.92;
+      g.coneMesh.visible=true; g.discMesh.visible=true;
+      g.coneMat.color.setHex(0xffe066); g.discMat.color.setHex(0xffe066);
+      g.alertIcon.visible=false; g.hpGroup.visible=false;
+    }
   }
   fx=P.pos.x;fy=P.pos.y+1.35;fz=P.pos.z;camT=1;
 }
@@ -2767,14 +3201,15 @@ function update(dt,t){
  const env=P.atk>0 ? smoothstep(0.0, 0.18, at) * smoothstep(1.0, 0.72, at) : 0;
  if(P.atk>0){
    P.atk-=dt;
-   if(at>.32&&!P.hitDone){P.hitDone=true;doHit();}
+   if(at>=0.20 && at<=0.64){P.hitDone=true; doHit();}
    if(P.atk<=0){
-     P.atk=0;
+     P.atk=0; P.atkUp=false;
      if(P.atkBuf>0 && (P.grounded||onSpire||onRail)){P.atkBuf=0;startGroundSwing();}
    }
  }
- const airAtk = P.atk>0 && P.atkAir;
- const gndAtk = P.atk>0 && !P.atkAir;
+ const upAtk  = P.atk>0 && P.atkUp;
+ const airAtk = P.atk>0 && P.atkAir && !P.atkUp;
+ const gndAtk = P.atk>0 && !P.atkAir && !P.atkUp;
  const isBackhand = gndAtk && P.combo===1;
 
  let swingNorm=0;
@@ -3075,10 +3510,25 @@ function update(dt,t){
    tEarP = (-P.vel.y*0.022)*aw + (Math.sin(ph*2)*0.07*n)*(1-aw) + 0.14*alertShift - 0.14*P.landW;
  }
 
- // --- COMBAT OVERLAY (Applies cleanly over Ground Crouch, Running, Spire, Tightrope & Jumping!) ---
+ // --- COMBAT OVERLAY (Ground Crouch, Running, Spire, Tightrope, Boot-Slide & Zero-Drag Mid-Air!) ---
  if(env>0){
    poseRate = 34; // ultra-snappy combat responsiveness without 1-frame teleporting!
-   if(airAtk){
+   if(upAtk){
+     // Explosive Sly 2 UP-HIT Uppercut Launch! Rips cane from low-back straight up-forward into the sky!
+     const upArch = (0.14 - 0.34*swingNorm)*env;
+     tbX += upArch;
+     thX -= upArch*0.55;
+     const upSh = 0.42 - 3.00*swingNorm;
+     const upEl = -0.95 + 0.78*swingNorm;
+     const upZ  = -0.36 + 0.30*swingNorm;
+     tRSX = tRSX*(1-env) + (upSh - tbX)*env;
+     tRSZ = tRSZ*(1-env) + upZ*env;
+     tREX = tREX*(1-env) + upEl*env;
+     // Left arm sweeps back-down for athletic counterweight
+     tLSX = tLSX*(1-env) + (-0.10 + 0.68*swingNorm - tbX*0.4)*env;
+     tLSZ = tLSZ*(1-env) + 0.48*env;
+     tLEX = tLEX*(1-env) - 0.62*env;
+   } else if(airAtk){
      const airTorso = (-0.28 + 0.78*swingNorm)*env;
      tbX += airTorso;
      thX -= airTorso*0.50;
@@ -3122,7 +3572,7 @@ function update(dt,t){
  // Write solved transforms to 3D rig:
  //  - `body` (pelvis, legs & tail) NEVER gets swing yaw!
  //  - `upperTorso` twists smoothly at the hip via damped `J.uYaw` on ground swings (standing OR running)!
- const tgtTorsoYaw = gndAtk ? ((isBackhand ? (1.12 - 2.30*swingNorm) : (-1.12 + 2.30*swingNorm))*env) : 0;
+ const tgtTorsoYaw = upAtk ? ((-0.28 + 0.68*swingNorm)*env) : (gndAtk ? ((isBackhand ? (1.12 - 2.30*swingNorm) : (-1.12 + 2.30*swingNorm))*env) : 0);
  J.uYaw += (tgtTorsoYaw - J.uYaw)*(1 - Math.exp(-(gndAtk ? 36 : 18)*dt));
  upperTorso.rotation.y = J.uYaw;
  body.position.y = J.bY;
@@ -3197,7 +3647,156 @@ function update(dt,t){
    slamRing.material.opacity=(1-u)*0.72;
  } else slamRing.material.opacity=0;
 
- for(const g of targets){if(g.t>0){g.t-=dt;g.m.rotation.z=Math.sin(g.t*22)*g.t*.7;if(g.t<=0){g.m.rotation.z=0;g.m.material.emissive.setHex(0)}}}
+ // Animate Parisian Landmarks (Clocktower ticking hands + gently swinging Cathedral Bell!)
+ for(const ch of clockHands){ch.m.rotation.z = -t*0.18; ch.h.rotation.z = -t*0.015 - 1.1;}
+ if(belfryBell) belfryBell.rotation.z = Math.sin(t*1.4)*0.16;
+
+ // Player hurt-flash cooldown decay
+ if(P.hurtCd > 0){
+   P.hurtCd = Math.max(0, P.hurtCd - dt);
+   if(P.hurtCd < 0.85) $('hurtFlash').classList.remove('on');
+ }
+
+ // --- UPDATE ALL 14 SCULPTED CRIMSON PATROLLING GUARDS (Patrol, Vision Cones, Chase, Air Juggle & 2-Hit KO!) ---
+ for(const g of guards){
+   if(g.dead){
+     if(g.koT > 0){
+       g.koT -= dt;
+       g.vy -= 22*dt;
+       g.pos.x += g.vx*dt; g.pos.y += g.vy*dt; g.pos.z += g.vz*dt;
+       g.spinA += dt*14;
+       g.g.position.copy(g.pos);
+       g.g.rotation.set(g.spinA*0.5, g.face + g.spinA, g.spinA*0.35);
+       const sKo = Math.max(0.05, (g.koT / 0.48) * 1.05);
+       g.g.scale.setScalar(sKo);
+       if(g.koT <= 0){
+         g.g.visible = false;
+         snapBurst.position.copy(g.pos).add(new T.Vector3(0,0.8,0));
+         snapBurst.material.color.setHex(0xffcc55);
+         P.nav.burstT = 0.24;
+       }
+     }
+     continue;
+   }
+
+   const [minX, maxX, minZ, maxZ] = g.bounds;
+   let moving = 0;
+
+   if(g.airborne){
+     // Floaty Sly 2 Air-Juggle Physics (hangs cleanly ~1.2s after an Up-Hit so you can jump up and KO them!)
+     g.vy -= 18.5 * dt;
+     g.pos.x += g.vx * dt; g.pos.y += g.vy * dt; g.pos.z += g.vz * dt;
+     g.vx *= Math.exp(-1.2*dt); g.vz *= Math.exp(-1.2*dt);
+     g.spinA += dt * 7.5;
+     const onHomeRoof = (g.pos.x >= minX-0.9 && g.pos.x <= maxX+0.9 && g.pos.z >= minZ-0.9 && g.pos.z <= maxZ+0.9);
+     if(onHomeRoof && g.vy <= 0 && g.pos.y <= g.baseY){
+       g.pos.y = g.baseY; g.vy = 0; g.vx *= 0.3; g.vz *= 0.3;
+       g.airborne = false; g.spinA = 0; g.stunT = Math.max(g.stunT, 0.38);
+       triggerDust(g.pos.x, g.baseY, g.pos.z, 0.85);
+     } else if(g.pos.y < g.baseY - 12){
+       // Knocked completely off the rooftop -> ring-out KO!
+       g.dead = true; g.koT = 0; g.g.visible = false; P.koCount++;
+       SFX.guardKO();
+       continue;
+     }
+     // Flailing mid-air launch pose!
+     g.body.rotation.set(Math.sin(g.spinA)*0.45, 0, Math.cos(g.spinA)*0.32);
+     g.armL.sh.rotation.set(-2.4 + Math.sin(t*18)*0.5, 0, 0.7);
+     g.armR.sh.rotation.set(-2.4 - Math.sin(t*18)*0.5, 0,-0.7);
+     g.legL.hip.rotation.x = -0.7 + Math.sin(t*18)*0.6; g.legL.knee.rotation.x = 1.1;
+     g.legR.hip.rotation.x = -0.7 - Math.sin(t*18)*0.6; g.legR.knee.rotation.x = 1.1;
+     g.coneMesh.visible = false; g.discMesh.visible = false;
+   } else {
+     g.coneMesh.visible = true; g.discMesh.visible = true;
+     g.body.rotation.set(0, 0, 0);
+
+     if(g.stunT > 0){
+       g.stunT -= dt;
+       g.pos.x = Math.max(minX, Math.min(maxX, g.pos.x + g.vx*dt));
+       g.pos.z = Math.max(minZ, Math.min(maxZ, g.pos.z + g.vz*dt));
+       g.vx *= Math.exp(-9*dt); g.vz *= Math.exp(-9*dt);
+       g.body.rotation.x = -0.28 * Math.min(1, g.stunT*2.5);
+     } else {
+       // Vision Cone Detection Check (only spots Sly on roughly the same roof level!)
+       const dxP = P.pos.x - g.pos.x, dzP = P.pos.z - g.pos.z, distP = Math.hypot(dxP, dzP);
+       const sameLvl = Math.abs(P.pos.y - g.pos.y) < 2.2;
+       const canSpot = sameLvl && (P.nav.mode==='none' || P.nav.mode==='spire');
+       if(canSpot && distP < 7.6){
+         const fwdX = Math.sin(g.face), fwdZ = Math.cos(g.face);
+         const dot = distP > 0.01 ? (dxP*fwdX + dzP*fwdZ)/distP : 1;
+         if(dot > 0.84 || distP < 1.35){
+           if(g.alertT <= 0) SFX.alert();
+           g.alertT = 4.2;
+         }
+       }
+
+       if(g.alertT > 0){
+         g.alertT -= dt;
+         g.coneMat.color.setHex(0xff3b22); g.discMat.color.setHex(0xff3b22);
+         g.alertIcon.visible = true;
+         g.alertIcon.position.y = 2.38 + Math.sin(t*14)*0.06;
+         // Chase Sly while staying strictly clamped on home roof!
+         if(distP > 0.78 && sameLvl){
+           const wantF = Math.atan2(dxP, dzP);
+           g.face += wrap(wantF - g.face)*(1 - Math.exp(-10*dt));
+           const nx = g.pos.x + Math.sin(g.face)*5.4*dt;
+           const nz = g.pos.z + Math.cos(g.face)*5.4*dt;
+           const cx = Math.max(minX, Math.min(maxX, nx));
+           const cz = Math.max(minZ, Math.min(maxZ, nz));
+           if(Math.hypot(cx-g.pos.x, cz-g.pos.z) > 0.004) moving = 1.0;
+           g.pos.x = cx; g.pos.z = cz;
+         }
+         // Contact Knockback if guard catches Sly (fair & non-stunlocking!)
+         if(distP < 0.92 && Math.abs(P.pos.y - g.pos.y) < 1.5 && P.atk<=0 && P.hurtCd<=0 && P.nav.mode==='none'){
+           const awayX = distP>0.01 ? dxP/distP : Math.sin(g.face);
+           const awayZ = distP>0.01 ? dzP/distP : Math.cos(g.face);
+           P.vel.set(awayX*8.2, 5.6, awayZ*8.2);
+           P.grounded = false; P.jumps = 1; P.sq = 0.25; P.hurtCd = 1.15;
+           g.stunT = 0.65;
+           $('hurtFlash').classList.add('on');
+           SFX.hurt();
+         }
+       } else {
+         g.coneMat.color.setHex(0xffe066); g.discMat.color.setHex(0xffe066);
+         g.alertIcon.visible = false;
+         // Smooth Waypoint Patrol + Flashlight Sweep at Waypoints!
+         if(g.waitT > 0){
+           g.waitT -= dt;
+           g.head.rotation.y = Math.sin((1.1 - g.waitT)*3.4)*0.48;
+         } else {
+           g.head.rotation.y *= Math.exp(-8*dt);
+           const wp = g.wps[g.wpIdx];
+           const dxW = wp[0] - g.pos.x, dzW = wp[1] - g.pos.z, dW = Math.hypot(dxW, dzW);
+           if(dW < 0.35){
+             g.wpIdx = (g.wpIdx + 1) % g.wps.length;
+             g.waitT = 1.15;
+           } else {
+             const wantF = Math.atan2(dxW, dzW);
+             g.face += wrap(wantF - g.face)*(1 - Math.exp(-7*dt));
+             g.pos.x += (dxW/dW)*2.35*dt;
+             g.pos.z += (dzW/dW)*2.35*dt;
+             moving = 0.55;
+           }
+         }
+       }
+     }
+
+     // Grounded Guard Walk/Chase Limb Animation!
+     g.walkPh += dt * (moving > 0.8 ? 11.5 : (moving > 0.1 ? 6.2 : 0));
+     const sw = Math.sin(g.walkPh) * (moving > 0.8 ? 0.78 : 0.45) * (moving > 0 ? 1 : 0);
+     g.body.position.y = 0.92 + Math.abs(Math.sin(g.walkPh))*0.045*(moving>0?1:0);
+     g.body.rotation.x = 0.14 + moving*0.18;
+     g.legL.hip.rotation.x = -sw - 0.18; g.legL.knee.rotation.x = Math.max(0, Math.cos(g.walkPh))*0.75*(moving>0?1:0) + 0.24;
+     g.legR.hip.rotation.x =  sw - 0.18; g.legR.knee.rotation.x = Math.max(0,-Math.cos(g.walkPh))*0.75*(moving>0?1:0) + 0.24;
+     g.armL.sh.rotation.set( sw*0.8, 0,  0.22); g.armL.el.rotation.x = -0.45;
+     g.armR.sh.rotation.set(-0.78 - sw*0.25, 0, -0.18); g.armR.el.rotation.x = -0.42; // holds flashlight steadily forward!
+     g.tail.rotation.y = Math.sin(t*3.0 + g.walkPh*0.5)*0.24;
+   }
+
+   g.g.position.copy(g.pos);
+   g.g.rotation.set(0, g.face, 0);
+   if(g.hpGroup.visible) g.hpGroup.lookAt(camera.position);
+ }
 
  // --- SMOOTHED QUATERNION CANE SOLVER + REAL-TIME RIBBON SLASH TRAIL ---
  if(!caneOnBack){
@@ -3230,7 +3829,14 @@ function update(dt,t){
    }
 
    if(env>0){
-     if(airAtk){
+     if(upAtk){
+       // Sweeps cane from low-back (2.32) through forward (1.25) straight skyward (0.16) for a true uppercut!
+       const upPitch = 2.32 - 2.16 * swingNorm;
+       tgtP  = tgtP*(1-env) + upPitch*env;
+       tgtY  = tgtY*(1-env) + (-0.12 + 0.20*swingNorm)*env;
+       tgtS  = tgtS*(1-env);
+       tgtSl = tgtSl*(1-env) + 0.58*env;
+     } else if(airAtk){
        const downPitch = -0.35 + 2.48 * swingNorm;
        tgtP  = tgtP*(1-env) + downPitch*env;
        tgtY  = tgtY*(1-env);
@@ -3319,10 +3925,11 @@ function update(dt,t){
 
  // --- HUD ---
  const navLabel = onSpire ? 'Spire Perch' : (onRail ? (nav.grinding?'Boot Slide':'Tightrope') : (onHang ? (Math.abs(nav.obj.dir.y)>0.04?'Cane Zipline':(Math.abs(nav.pendAng)>0.16?'Wire Swing':'Cane Hang')) : (onPipe ? (nav.climbVel<-0.8?'Pipe Slide':'Climbing Pipe') : (onLedge ? 'Ledge Hang' : (onMantle ? 'Mantling' : (P.gliding ? 'Paragliding' : ''))))));
- const atkLabel = airAtk ? 'Jump Slam' : (gndAtk ? (isBackhand ? 'Backhand' : 'Swing') : '');
+ const atkLabel = upAtk ? 'Up-Hit' : (airAtk ? 'Air Slash' : (gndAtk ? (isBackhand ? 'Backhand' : 'Swing') : ''));
  $('state').textContent = atkLabel || navLabel || (!P.grounded?(P.jumps>=2?'Double jump':P.vel.y>0?'Jumping':'Falling'):(mag?(mag>.55?'Running':'Walking'):'Idle'));
  $('speed').textContent=sp.toFixed(1)+' m/s';
  $('clueNum').textContent=P.coins+'/'+bottles.length;
+ $('guardHud').textContent = P.koCount>0 ? ('⚡ '+P.koCount+'/'+guards.length) : '';
  $('pips').innerHTML=P.jumps<1?'<i></i><i></i>':P.jumps===1?'<i></i><i class="off"></i>':'<i class="off"></i><i class="off"></i>';
  if(msgT>0){msgT-=dt;if(msgT<=0)say('')}
 }
