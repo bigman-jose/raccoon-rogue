@@ -518,18 +518,18 @@ const buckleMat=(()=>{
 function makeEyeMat(side){
   const c=document.createElement('canvas');c.width=128;c.height=128;const g=c.getContext('2d');
   g.fillStyle='#f0ede6';g.fillRect(0,0,128,128);
-  const cx=64 - side*10, cy=70;
-  const ir=g.createRadialGradient(cx,cy+2,5,cx,cy,42);
+  const cx=64 - side*10, cy=76;
+  const ir=g.createRadialGradient(cx,cy+2,5,cx,cy,41);
   ir.addColorStop(0.00,'#9c6434');
   ir.addColorStop(0.58,'#603618');
   ir.addColorStop(0.88,'#2b170a');
   ir.addColorStop(1.00,'#131014');
-  g.fillStyle=ir;g.beginPath();g.arc(cx,cy,41,0,Math.PI*2);g.fill();
-  g.fillStyle='#0d0b12';g.beginPath();g.arc(cx,cy,20,0,Math.PI*2);g.fill();
+  g.fillStyle=ir;g.beginPath();g.arc(cx,cy,40,0,Math.PI*2);g.fill();
+  g.fillStyle='#0d0b12';g.beginPath();g.arc(cx,cy,19,0,Math.PI*2);g.fill();
   g.fillStyle='#ffffff';
-  g.beginPath();g.arc(cx - 11, cy - 11, 9.0, 0, Math.PI*2);g.fill();
-  g.beginPath();g.arc(cx + 12, cy + 10, 3.8, 0, Math.PI*2);g.fill();
-  const lidIn=48, lidOut=28;
+  g.beginPath();g.arc(cx - 10, cy - 10, 8.5, 0, Math.PI*2);g.fill();
+  g.beginPath();g.arc(cx + 12, cy + 10, 3.6, 0, Math.PI*2);g.fill();
+  const lidIn=62, lidOut=42;
   const yL = side > 0 ? lidIn : lidOut;
   const yR = side > 0 ? lidOut : lidIn;
   g.fillStyle='#181720';
@@ -628,20 +628,17 @@ const rig=G3(player,0,0,0),body=G3(rig,0,.98,0);
   ], 14, true, true));
   addPart(body,torsoGeo,torsoMat,0.008);
 
-  // Clean blue tunic split-hem skirt flaps below belt (exact same single shade of blue!)
-  for(const s of [-1,1]){
-    const flap=new T.Shape();
-    flap.moveTo(0, 0.045);
-    flap.lineTo(s*0.148, 0.032);
-    flap.lineTo(s*0.168, -0.072);
-    flap.lineTo(s*0.038, -0.090);
-    flap.lineTo(0, -0.020);
-    flap.closePath();
-    const fg=toFaceted(new T.ExtrudeGeometry(flap,{depth:0.018,bevelEnabled:true,bevelSegments:1,bevelSize:0.004,bevelThickness:0.004}));
-    fg.translate(0,0,-0.009);
-    const fm=addPart(body,fg,blue,0.0055,0,0.01,0.104);
-    fm.rotation.set(-0.20, s*0.24, 0);
-  }
+  // Clean flared blue tunic split-hem skirt sitting cleanly OVER the upper grey pants (same exact single blue!)
+  const skirtGeo=toFaceted(buildLoft([
+    {y:-0.108, rx:0.194, rz:0.150, mod:(a,rx,rz,y)=>{
+      // Crisp front center inverted-V slit (at a = PI/2 -> +Z front) so the pants peek cleanly between the flaps!
+      const frontSlit=Math.pow(Math.max(0, Math.sin(a)), 10);
+      return [rx, rz, y + 0.092*frontSlit];
+    }},
+    {y:-0.030, rx:0.174, rz:0.136},
+    {y: 0.032, rx:0.128, rz:0.104}
+  ], 16, false, true));
+  addPart(body,skirtGeo,blue,0.006);
 
   // Seamless wide-hipped stone-grey breeches pelvis
   const pelvisGeo=toFaceted(buildLoft([
@@ -686,14 +683,14 @@ const rig=G3(player,0,0,0),body=G3(rig,0,.98,0);
   ], 12, true, true));
   addPart(body,scarfGeo,goldM,0.0055);
   const bibShape=new T.Shape();
-  bibShape.moveTo(-0.076, 0.542);
-  bibShape.quadraticCurveTo(0, 0.532, 0.076, 0.542);
-  bibShape.lineTo(0.000, 0.452); // compact sleek V-dip flush against upper chest!
+  bibShape.moveTo(-0.088, 0.544);
+  bibShape.quadraticCurveTo(0, 0.534, 0.088, 0.544);
+  bibShape.lineTo(0.000, 0.436); // crisp Sly triangular front ascot V-point sitting cleanly ON TOP of chest!
   bibShape.closePath();
-  const bibGeo=toFaceted(new T.ExtrudeGeometry(bibShape,{depth:0.012,bevelEnabled:true,bevelSegments:1,bevelSize:0.003,bevelThickness:0.003}));
-  bibGeo.translate(0,0,-0.006);
-  const bibMesh=addPart(body,bibGeo,goldM,0.0045,0,0,0.096);
-  bibMesh.rotation.x=-0.12;
+  const bibGeo=toFaceted(new T.ExtrudeGeometry(bibShape,{depth:0.014,bevelEnabled:true,bevelSegments:1,bevelSize:0.004,bevelThickness:0.004}));
+  bibGeo.translate(0,0,-0.007);
+  const bibMesh=addPart(body,bibGeo,goldM,0.0045,0,0,0.124);
+  bibMesh.rotation.x=-0.18;
 
   // Slim medium-grey fur neck
   addPart(body,toFaceted(buildLoft([
@@ -865,19 +862,19 @@ const eyeMeshes=[], ears=[], maskTies=[]; let capRef=null;
     head.add(eyeMesh);
     eyeMeshes.push(eyeMesh);
 
-    // Upright, side-angled Sly raccoon ears nestled along the sides of the cap (rotation.y = s*0.84 faces sides!)
+    // Side-facing Sly raccoon ears mounted cleanly on the outer sides of the hat (ZERO cap clipping!)
     const earGeo=toFaceted(buildLoft([
-      {y:-0.036, rx:0.060, rz:0.034}, // firmly rooted inside head/temple
-      {y: 0.024, rx:0.056, rz:0.028},
-      {y: 0.095, rx:0.044, rz:0.022, mod:(a,rx,rz,y)=>{
+      {y:-0.026, rx:0.056, rz:0.030}, // anchored cleanly into side temple right below hat rim
+      {y: 0.026, rx:0.052, rz:0.024},
+      {y: 0.092, rx:0.042, rz:0.019, mod:(a,rx,rz,y)=>{
         const notch=Math.max(0, Math.cos(a)*s);
         return [rx*(1-0.15*notch), rz, y];
       }},
-      {y: 0.160, rx:0.024, rz:0.014},
-      {y: 0.215, rx:0.005, rz:0.005}
+      {y: 0.156, rx:0.022, rz:0.012},
+      {y: 0.208, rx:0.005, rz:0.005}
     ], 8, true, true));
-    const ear=addPart(head,earGeo,furUpperM,0.006,s*0.132,0.082,-0.014);
-    ear.rotation.set(-0.04, s*0.84, -s*0.14);
+    const ear=addPart(head,earGeo,furUpperM,0.006,s*0.168,0.072,-0.016);
+    ear.rotation.set(-0.04, s*1.18, -s*0.26);
     ears.push({m:ear, s});
     const innerRimGeo=toFaceted(buildLoft([
       {y:0.012, rx:0.036, rz:0.010},
@@ -903,23 +900,23 @@ const eyeMeshes=[], ears=[], maskTies=[]; let capRef=null;
   capRef=capGroup;
   // Slightly peaked Sly 2/3 cap crown (all blue, clears entire upper cranium & brow cleanly!)
   const capGeo=toFaceted(buildLoft([
-    {y:0.094, rx:0.164, rz:0.166, oz: 0.002}, // clean base clearing forehead & back of head
-    {y:0.128, rx:0.178, rz:0.176, oz: 0.000, mod:(a,rx,rz,y)=>{
+    {y:0.094, rx:0.158, rz:0.166, oz: 0.002}, // sleek side clearance so ears sit cleanly outside!
+    {y:0.128, rx:0.166, rz:0.174, oz: 0.000, mod:(a,rx,rz,y)=>{
       const fwd=Math.max(0, Math.sin(a));
       return [rx, rz*(1+0.05*fwd), y + 0.010*fwd];
     }},
-    {y:0.168, rx:0.158, rz:0.158, oz:-0.004, mod:(a,rx,rz,y)=>{
+    {y:0.168, rx:0.148, rz:0.156, oz:-0.004, mod:(a,rx,rz,y)=>{
       const fwd=Math.max(0, Math.sin(a));
-      return [rx, rz, y + 0.014*fwd]; // subtle iconic Sly peaked cap front!
+      return [rx, rz, y + 0.014*fwd];
     }},
-    {y:0.198, rx:0.104, rz:0.106, oz:-0.006},
+    {y:0.198, rx:0.098, rz:0.104, oz:-0.006},
     {y:0.208, rx:0.028, rz:0.028, oz:-0.006}
   ], 12, true, true));
   addPart(capGroup,capGeo,blue,0.0075);
   // Subtle all-blue cap band rim (NO yellow!)
   addPart(capGroup,toFaceted(buildLoft([
-    {y:0.088, rx:0.168, rz:0.170, oz: 0.002},
-    {y:0.108, rx:0.172, rz:0.174, oz: 0.002}
+    {y:0.088, rx:0.161, rz:0.169, oz: 0.002},
+    {y:0.108, rx:0.164, rz:0.172, oz: 0.002}
   ],12,false,false)),blueD,0.0045);
   // Crisp all-blue curved visor bill sitting cleanly ABOVE the domino brow (zero head clipping!)
   {
@@ -1026,28 +1023,29 @@ for(const s of[-1,1]){
 // ---------- 4. Faceted Arms (Single-Shade 3/4 Blue Sleeves, Compact Yellow Cuffs & Seamless Blue 5-Finger Gloves) ----------
 const arms=[];let caneHand=null;
 for(const s of[-1,1]){
-  const sh=G3(body,s*0.228,0.445,0);
-  // Sleeker 3/4 fitted single-shade Sly blue sleeve tapering neatly toward the elbow (matched to reference!)
+  const sh=G3(body,s*0.202,0.442,0);
+  // Rounded, connected single-shade Sly blue shoulder & sleek tapered 3/4 sleeve (no boxy shoulder pads!)
   const sleeveGeo=toFaceted(buildLoft([
-    {y:-0.268, rx:0.056, rz:0.054}, // fitted elbow sleeve hem
+    {y:-0.264, rx:0.053, rz:0.051}, // snug elbow sleeve hem
     {y:-0.242, rx:0.050, rz:0.048},
-    {y:-0.115, rx:0.062, rz:0.060},
-    {y: 0.015, rx:0.074, rz:0.070},
-    {y: 0.062, rx:0.050, rz:0.050}
-  ], 10, true, true));
-  addPart(sh,sleeveGeo,blue,0.007);
+    {y:-0.120, rx:0.058, rz:0.056},
+    {y:-0.010, rx:0.068, rz:0.066},
+    {y: 0.032, rx:0.062, rz:0.060},
+    {y: 0.058, rx:0.034, rz:0.034}  // softly domed shoulder cap blending smoothly into torso
+  ], 12, true, true));
+  addPart(sh,sleeveGeo,blue,0.0065);
   addPart(sh,toFaceted(buildLoft([
-    {y:-0.305, rx:0.044, rz:0.044},
-    {y:-0.250, rx:0.048, rz:0.048}
-  ],10,true,true)),furUpperM,0.0055);
+    {y:-0.305, rx:0.046, rz:0.046},
+    {y:-0.246, rx:0.049, rz:0.049}
+  ],10,true,true)),furUpperM,0.005);
 
   const el=G3(sh,0,-0.30,0);
-  // Slightly fuller, natural medium-grey tapered fur forearm (matching reference proportions!)
+  // Smooth continuous grey fur forearm tapering cleanly from elbow to wrist cuff (no skinny step!)
   addPart(el,toFaceted(buildLoft([
-    {y:-0.252, rx:0.039, rz:0.039},
-    {y:-0.125, rx:0.045, rz:0.045},
-    {y: 0.012, rx:0.047, rz:0.047}
-  ],10,true,true)),furUpperM,0.0055);
+    {y:-0.252, rx:0.040, rz:0.040},
+    {y:-0.125, rx:0.046, rz:0.046},
+    {y: 0.014, rx:0.048, rz:0.048}
+  ],10,true,true)),furUpperM,0.005);
 
   // Compact, trim yellow/gold wrist cuff
   const cuffArmGeo=toFaceted(buildLoft([
@@ -1112,7 +1110,7 @@ for(const s of[-1,1]){
 }
 
 // ---------- 5. Exact Cooper Cane: Bold Head + 100% Inline Wood Shaft + Forward Orientation! ----------
-const cane=G3(caneHand,0,-0.084,-0.040);
+const cane=G3(caneHand,0,-0.066,-0.044);
 // Inner sliding grip pivot: slides along the wooden shaft (+Y) during swings so the FULL cane whips out in front
 // with zero arm/body clipping, and parks neatly on his back while climbing pipes!
 const caneInner=G3(cane,0,0,0);
@@ -1585,7 +1583,7 @@ function setCaneBack(onBack){
     caneInner.position.set(0,0.08,0);
   } else {
     caneHand.add(cane);
-    cane.position.set(0,-0.084,-0.040);
+    cane.position.set(0,-0.066,-0.044);
   }
 }
 
@@ -1701,9 +1699,11 @@ function findLedgeGrab(){
             if(o.bottom < so.top+1.6 && o.top > so.top+0.25 && Math.abs(landX-o.x)<o.hw+0.25 && Math.abs(landZ-o.z)<o.hd+0.25){blocked=true;break;}
           }
           if(!blocked){
+            // Roofs have a +0.22m stone coping parapet lip; place hands cleanly gripping right over the top lip!
+            const lipH = so.roof ? 0.22 : 0.0;
             return {
               so, nx, nz, top:so.top,
-              hangPos:new T.Vector3(f[5] + nx*0.28, so.top - 1.95, f[6] + nz*0.28),
+              hangPos:new T.Vector3(f[5] + nx*0.20, so.top + lipH - 1.96, f[6] + nz*0.20),
               landPos:new T.Vector3(landX, so.top + 0.03, landZ)
             };
           }
@@ -2464,11 +2464,11 @@ function update(dt,t){
    tLSY = 0;
 
    const rIdleSX = (0.04 - 0.06*alertShift - 0.22*caneFlourishW) - tbX + breath*2;
-   const rIdleSZ = -0.36 - 0.06*alertShift - 0.08*caneFlourishW;
-   const rIdleEX = -0.78 - 0.18*caneFlourishW;
+   const rIdleSZ = -0.46 - 0.06*alertShift - 0.08*caneFlourishW;
+   const rIdleEX = -0.76 - 0.18*caneFlourishW;
    const rRunSX  = 0.14 + swR*0.42 - tbX;
    const rGndSX  = rRunSX*(1-idleW) + rIdleSX*idleW;
-   const rGndSZ  = rIdleSZ*idleW + (-0.20 - 0.06*n)*(1-idleW);
+   const rGndSZ  = rIdleSZ*idleW + (-0.30 - 0.06*n)*(1-idleW);
    const rGndEX  = rIdleEX*idleW + (-0.84 - 0.18*n)*(1-idleW);
    const rAirSX  = (-0.34*ascentW - 0.56*(1-ascentW))*(1-flipEnv) + (-1.12)*flipEnv;
    const rAirSZ  = (-0.38*ascentW - 0.58*(1-ascentW))*(1-flipEnv) + (-0.18)*flipEnv;
@@ -2555,7 +2555,10 @@ function update(dt,t){
    armR.fingers[fi].j2.rotation.x =  (gripR*1.12 + fi*0.04);
  }
  const leftGrab = (P.gliding || onPipe || onLedge);
- const leftCurl = leftGrab ? 1.04 : (env>0 ? 0.34 : (0.20 + 0.08*Math.sin(t*2.6 + ph)));
+ // Rotate empty left wrist naturally inward (palm facing hip/body, thumb up-forward) instead of flat pancake-down!
+ const tgtLeftHandY = leftGrab ? 0 : (onSpire||onRail ? 0.35 : 0.92);
+ armL.hand.rotation.y += (tgtLeftHandY - armL.hand.rotation.y)*(1 - Math.exp(-16*dt));
+ const leftCurl = leftGrab ? 1.04 : (env>0 ? 0.34 : (0.22 + 0.08*Math.sin(t*2.6 + ph)));
  armL.thumb.j1.rotation.x =  leftCurl * 0.56;
  armL.thumb.j1.rotation.z =  armL.thumb.baseSplay * (leftGrab ? 0.38 : 1.0);
  armL.thumb.j2.rotation.x =  leftCurl * 0.66;
@@ -2567,8 +2570,8 @@ function update(dt,t){
 
  // Secondary Motion: Ears bounce/lag, Cap tips on brim-tug, Mask Ties flutter in wind, Eyes blink!
  for(const e of ears){
-   e.m.rotation.x = -0.04 + J.earP*0.55;
-   e.m.rotation.z = -e.s*(0.14 - J.earP*0.14);
+   e.m.rotation.x = -0.04 + J.earP*0.45;
+   e.m.rotation.z = -e.s*(0.26 - J.earP*0.12);
  }
  if(capRef){capRef.rotation.x=J.capX; capRef.rotation.z=J.capZ;}
  const windSp = Math.min(1.4, (sp/MAXRUN) + (P.gliding?0.55:0) + (aw?Math.abs(P.vel.y)*0.04:0));
@@ -2602,10 +2605,10 @@ function update(dt,t){
      tgtP = 1.28; tgtY = -0.68; tgtS = 0.32; tgtSl = 0.22;
    } else {
      const flourishTwirl = caneFlourishW * Math.sin(P.idleActT*7.2)*0.45;
-     const idleP = 1.18 + 0.06*alertShift - 0.22*caneFlourishW, idleY = -0.36, idleS = 0.34 + flourishTwirl, idleSl = 0.22;
-     const runP  = 1.26*(1-n) + 1.38*n;
-     const runY  = -0.26*(1-n) - 0.22*n;
-     const runS  = 0.28*(1-n) + 0.24*n;
+     const idleP = 1.22 + 0.06*alertShift - 0.22*caneFlourishW, idleY = 0.08, idleS = 0.28 + flourishTwirl, idleSl = 0.24;
+     const runP  = 1.28*(1-n) + 1.40*n;
+     const runY  = 0.06*(1-n) + 0.08*n;
+     const runS  = 0.26*(1-n) + 0.22*n;
      const gndP  = runP*(1-idleW) + idleP*idleW;
      const gndY  = runY*(1-idleW) + idleY*idleW;
      const gndS  = runS*(1-idleW) + idleS*idleW;
