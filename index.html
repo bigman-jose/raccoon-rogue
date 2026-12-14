@@ -15,10 +15,16 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #pips i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ffd25a;margin-right:4px;vertical-align:-1px}
 #pips i.off{background:#ffffff40}
 #reset{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));border:0;border-radius:12px;padding:11px 16px;font:600 14px inherit;background:#f4efe4;color:#2a1d4a}
-#joy{position:absolute;left:calc(26px + env(safe-area-inset-left));bottom:calc(30px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;border:2px solid #ffffff80;background:#ffffff22;touch-action:none}
-#stick{position:absolute;left:41px;top:41px;width:50px;height:50px;border-radius:50%;background:#f4efe4e6;box-shadow:0 3px 12px #0006;pointer-events:none}
-#jump{position:absolute;right:calc(30px + env(safe-area-inset-right));bottom:calc(40px + env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;border:3px solid #ffffffaa;background:#e8a825;color:#2a1d4a;font:700 17px inherit;touch-action:none}
-#jump:active{background:#ffc94d}
+#joy{position:absolute;left:calc(30px + env(safe-area-inset-left));bottom:calc(36px + env(safe-area-inset-bottom));width:184px;height:184px;border-radius:50%;border:2px solid #ffffff80;background:#ffffff22;touch-action:none}
+#stick{position:absolute;left:58px;top:58px;width:68px;height:68px;border-radius:50%;background:#f4efe4e6;box-shadow:0 3px 12px #0006;pointer-events:none}
+#pad{position:absolute;right:calc(26px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:238px;height:238px;pointer-events:none}
+#pad button{position:absolute;width:84px;height:84px;padding:0;border-radius:50%;border:3px solid #ffffffaa;font-weight:700;font-size:13px;color:#fff;touch-action:none;pointer-events:auto}
+#pad button:active{filter:brightness(1.3)}
+#jump{left:77px;top:154px;background:#e8a825;color:#2a1d4a;font-size:16px}
+#swing{left:0;top:77px;background:#c8433c}
+#act{left:154px;top:77px;background:#3c8c5a}
+#crouch{left:77px;top:0;background:#4a3a86}
+#crouch.on{background:#7a62e0}
 #hint{position:absolute;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));text-align:center;font-size:12px;opacity:.8;pointer-events:none;transition:opacity 1.5s}
 #msg{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);max-width:80%;text-align:center;background:#1a1233e0;padding:14px 18px;border-radius:14px;font-size:15px;line-height:1.4}
 #msg:empty{display:none}
@@ -29,8 +35,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   <div id="hud"><b id="state">Loading</b><span id="pips"></span><br><span id="speed"></span></div>
   <button id="reset">Reset</button>
   <div id="joy"><div id="stick"></div></div>
-  <button id="jump">JUMP</button>
-  <div id="hint">Left stick moves · Jump twice for a double jump · Drag the screen to turn the camera</div>
+  <div id="pad"><button id="crouch">SNEAK</button><button id="swing">SWING</button><button id="act">USE</button><button id="jump">JUMP</button></div>
+  <div id="hint">Jump twice for a double jump · Swing: J · Sneak: C · Use: F · Drag to turn the camera</div>
   <div id="msg">Loading 3D engine…</div>
 </div>
 <script>
@@ -81,10 +87,10 @@ function roof(x,z,w,d,top,ci){
  solids.push({x,z,hw:w/2+.25,hd:d/2+.25,top,bottom:top-60,roof:true});}
 function block(x,z,w,d,h,base,col){mesh(new T.BoxGeometry(w,h,d),M(col,.75),x,base+h/2,z);solids.push({x,z,hw:w/2,hd:d/2,top:base+h,bottom:base});}
 // [x, z, width, depth, top height, colour]
-[[0,0,14,14,0,0],[0,-16,10,10,0,1],[11,-16,6,6,1.5,2],[11,-27,6,8,3.5,3],[0,-33,10,10,5,4],
- [0,-43,3,3,5.8,0],[-4,-49,3,3,6.6,1],[0,-55,3,3,7.4,2],[4,-61,3,3,8.2,3],[0,-70,12,12,9,4]].forEach(a=>roof(...a));
-block(-4,3,2.4,2,1.3,0,0x4d8c96);block(4.5,-3,1.4,1.4,2.6,0,0xa5584a);block(-5,-3,1.6,1.6,1.0,0,0xc9a05a);
-block(-3,-16,1.8,1.8,.8,0,0xc9a05a);block(-1.4,-16,1.8,1.8,1.6,0,0xb88a46);block(3,-34,2,2,1.1,5,0x4d8c96);
+[[0,11,36,36,0,0],[0,-16,10,10,0,1],[11,-16,6,6,2.5,2],[11,-27,6,8,5,3],[0,-33,10,10,7.5,4],
+ [0,-43,3,3,8.6,0],[-4,-49,3,3,9.9,1],[0,-55,3,3,11.3,2],[4,-61,3,3,12.7,3],[0,-70,12,12,14.2,4]].forEach(a=>roof(...a));
+block(-4,3,2.4,2,1.3,0,0x4d8c96);block(4.5,-3,1.4,1.4,2.6,0,0xa5584a);block(-5,-3,1.6,1.6,1.0,0,0xc9a05a);block(9,14,3,3,1.5,0,0xb4577a);block(-10,18,2,7,1,0,0x4d8c96);block(11,22,2.4,2.4,2.6,0,0xc9a05a);block(-3,24,5,2,.7,0,0xa5584a);
+block(-3,-16,1.8,1.8,.8,0,0xc9a05a);block(-1.4,-16,1.8,1.8,1.6,0,0xb88a46);block(3,-34,2,2,1.1,7.5,0x4d8c96);
 // distant skyline
 for(let i=0;i<34;i++){const a=Math.random()*6.283,r=48+Math.random()*60,w=6+Math.random()*10,h=14+Math.random()*50,d=6+Math.random()*10;
  mesh(new T.BoxGeometry(w,h,d),facade(WALLS[i%5],w,h),3+Math.cos(a)*r,-24+h/2+Math.random()*10,-33+Math.sin(a)*r,false);}
@@ -93,62 +99,78 @@ const sp=[];for(let i=0;i<220;i++){const a=Math.random()*6.283,e=.15+Math.random
 const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(sp,3));
 const stars=new T.Points(sg,new T.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false}));scene.add(stars);
 // goal ring
-const goalPos=new T.Vector3(0,10.6,-70);
+const goalPos=new T.Vector3(0,15.8,-70);
 const goal=new T.Mesh(new T.TorusGeometry(1.1,.13,12,32),new T.MeshStandardMaterial({color:0xffc83c,emissive:0xffa000,emissiveIntensity:.8,roughness:.3,metalness:.6}));goal.position.copy(goalPos);scene.add(goal);
 const beam=new T.Mesh(new T.CylinderGeometry(.9,.9,40,16,1,true),new T.MeshBasicMaterial({color:0xffd870,transparent:true,opacity:.18,side:T.DoubleSide,depthWrite:false,fog:false}));beam.position.set(0,30,-70);scene.add(beam);
 
+const targets=[[-12,8],[-12,15],[12,8],[0,22],[13,17]].map(p=>{const m=new T.Mesh(new T.CylinderGeometry(.35,.4,1.6,14),new T.MeshStandardMaterial({color:0xe8742c,roughness:.6}));m.position.set(p[0],.8,p[1]);m.castShadow=true;world.add(m);return{m,t:0}});
 // ---------- Raccoon character ----------
-const fur=M(0x8d959c,.95),furD=M(0x474d55,.95),furL=M(0xd8dcdc,.95),blk=M(0x121318,.5),blue=M(0x2166c9,.6),blueD=M(0x153f86,.7),goldM=M(0xe8b030,.22,.85),boot=M(0x1f222c,.6),pink=M(0xb98089,.8),white=M(0xf4f0e6,.4);
+const fur=M(0x8f889c,.95),furD=M(0x4d4959,.95),furL=M(0xcac6d2,.95),blk=M(0x121318,.5),blue=M(0x2358d6,.6),blueD=M(0x1a3ea4,.7),goldM=new T.MeshStandardMaterial({color:0xffc22e,roughness:.35,metalness:.15,emissive:0x6b4700}),orange=M(0xf29a1a,.6),red=M(0xc22d2d,.7),strap=M(0x2a2420,.8),pack=M(0x6a3b22,.8),pink=M(0x9c6b8e,.9),eyeO=M(0xf0791a,.4),white=M(0xf4f0e6,.4);
 const S=(p,m,x,y,z,sx,sy,sz)=>{const o=new T.Mesh(new T.SphereGeometry(1,20,14),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;p.add(o);return o};
 const C=(p,m,len,r1,r2)=>{const o=new T.Mesh(new T.CylinderGeometry(r1,r2,len,12),m);o.position.y=-len/2;o.castShadow=true;p.add(o);return o};
+const B=(p,m,x,y,z,w,h,d)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o};
+const CN=(p,m,x,y,z,r,h)=>{const o=new T.Mesh(new T.ConeGeometry(r,h,10),m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o};
 const G3=(p,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
 const player=new T.Group();scene.add(player);
 const rig=G3(player,0,0,0),body=G3(rig,0,.98,0);
-// torso
-S(body,blueD,0,0,0,.16,.12,.12);S(body,blue,0,.3,0,.2,.28,.14);S(body,blue,0,.14,0,.15,.2,.12);
-{const b=new T.Mesh(new T.CylinderGeometry(.15,.15,.05,16),goldM);b.position.y=.05;b.scale.z=.8;body.add(b);}
-S(body,furL,0,.54,.01,.15,.06,.12);
-// head
-const head=G3(body,0,.74,0);
-S(head,fur,0,0,0,.2,.19,.19);S(head,fur,-.15,-.05,.05,.07,.08,.08);S(head,fur,.15,-.05,.05,.07,.08,.08);
-S(head,furL,0,-.06,.15,.09,.07,.1);S(head,blk,0,-.03,.255,.035,.028,.03);S(head,white,0,-.1,.21,.05,.025,.04);
-S(head,blk,0,.03,.012,.208,.07,.198);
-for(const s of[-1,1]){const p=S(head,blk,s*.085,.01,.165,.08,.06,.035);p.rotation.z=s*.35;
- S(head,white,s*.075,.025,.19,.05,.055,.02);S(head,blk,s*.075,.02,.205,.022,.032,.012);S(head,white,s*.068,.04,.213,.008,.01,.006);
- const e=S(head,fur,s*.2,.14,-.03,.07,.1,.045);e.rotation.z=-s*.55;const ei=S(head,pink,s*.205,.14,.0,.04,.065,.02);ei.rotation.z=-s*.55;
- const br=S(head,furD,s*.07,.095,.175,.055,.014,.02);br.rotation.z=-s*.25;}
-{const cap=new T.Mesh(new T.SphereGeometry(1,24,12,0,6.283,0,1.571),blue);cap.scale.set(.215,.15,.215);cap.position.set(0,.1,-.005);cap.castShadow=true;head.add(cap);
- const br=new T.Mesh(new T.CylinderGeometry(.12,.12,.025,20),blueD);br.scale.set(1.2,1,1.1);br.position.set(0,.115,.19);br.rotation.x=.12;br.castShadow=true;head.add(br);
- S(head,blueD,0,.255,-.005,.03,.03,.03);}
-// legs
+// torso: slim blue jacket, gold belt, orange scarf, pack straps
+S(body,fur,0,-.03,0,.16,.12,.12);S(body,blue,0,.3,0,.18,.27,.125);S(body,blue,0,.12,0,.135,.17,.1);
+B(body,blue,-.07,-.07,.085,.1,.2,.03).rotation.x=-.12;B(body,blue,.07,-.07,.085,.1,.2,.03).rotation.x=-.12;
+{const b=new T.Mesh(new T.CylinderGeometry(.14,.14,.05,18),orange);b.position.y=.05;b.scale.z=.8;body.add(b);}
+B(body,goldM,0,.05,.115,.07,.05,.02);
+S(body,orange,0,.53,.01,.14,.05,.11);{const v=S(body,orange,0,.47,.1,.075,.07,.02);v.rotation.z=.8;}
+B(body,strap,-.075,.33,.105,.03,.3,.015);B(body,strap,.075,.33,.105,.03,.3,.015);B(body,pack,0,.3,-.13,.2,.3,.09);
+S(body,blue,-.2,.5,0,.085,.06,.08);S(body,blue,.2,.5,0,.085,.06,.08);S(body,fur,0,.62,0,.06,.09,.06);
+// head: narrow face, long snout, slanted mask, tall ears, peaked cap
+const head=G3(body,0,.76,0);
+S(head,fur,0,0,0,.17,.17,.17);S(head,fur,0,-.075,.16,.075,.065,.12);S(head,furL,0,-.115,.15,.055,.035,.085);S(head,blk,0,-.05,.285,.028,.024,.03);
+S(head,fur,-.12,-.06,.05,.06,.075,.075);S(head,fur,.12,-.06,.05,.06,.075,.075);S(head,blk,0,.03,.015,.178,.062,.172);
+for(const s of[-1,1]){S(head,blk,s*.085,.015,.145,.09,.062,.04).rotation.z=s*.42;
+ S(head,eyeO,s*.075,.02,.172,.042,.042,.018);S(head,blk,s*.075,.02,.185,.02,.028,.01);S(head,white,s*.068,.034,.192,.008,.008,.006);S(head,blk,s*.075,.058,.176,.058,.02,.025).rotation.z=s*.4;
+ CN(head,fur,s*.19,.22,-.02,.085,.34).rotation.z=-s*.3;CN(head,pink,s*.193,.215,.02,.05,.26).rotation.z=-s*.3;}
+S(head,blue,0,.135,-.01,.185,.08,.18);
+{const b=new T.Mesh(new T.CylinderGeometry(.185,.19,.05,20),blueD);b.position.set(0,.095,-.01);head.add(b);}
+S(head,blueD,0,.1,.18,.12,.012,.1).rotation.x=.15;
+// legs: baggy lavender knickers, red pouch, thin tall blue boots
 const legs=[];
-for(const s of[-1,1]){const hip=G3(body,s*.1,-.02,0);C(hip,blueD,.46,.085,.066);const knee=G3(hip,0,-.46,0);S(knee,blueD,0,0,0,.066,.066,.066);C(knee,blueD,.44,.064,.048);
- const foot=G3(knee,0,-.44,0);S(foot,furD,0,.0,0,.05,.05,.05);S(foot,boot,0,-.03,.05,.075,.06,.15);S(foot,boot,0,-.04,.13,.065,.05,.08);S(foot,furL,0,.02,0,.055,.035,.055);legs.push({hip,knee,foot,s});}
-// arms
+for(const s of[-1,1]){const hip=G3(body,s*.095,-.04,0);C(hip,fur,.46,.095,.085);if(s>0)B(hip,red,.1,-.2,.01,.06,.13,.085);
+ const knee=G3(hip,0,-.46,0);S(knee,fur,0,-.02,0,.088,.09,.088);S(knee,fur,0,-.1,0,.085,.085,.085);
+ for(const f of[-1,0,1])CN(knee,fur,f*.05,-.19,0,.025,.09).rotation.x=Math.PI;
+ C(knee,blue,.44,.05,.042);const foot=G3(knee,0,-.44,0);
+ S(foot,blue,0,-.03,.06,.065,.05,.12);S(foot,blue,0,-.035,.13,.058,.042,.065);S(foot,blueD,0,-.07,.07,.062,.012,.12);legs.push({hip,knee,foot,s});}
+// arms: short blue sleeves, lavender forearms, gold cuffs, blue gloves
 const arms=[];let caneHand=null;
-for(const s of[-1,1]){const sh=G3(body,s*.25,.43,0);S(sh,blue,0,0,0,.075,.075,.075);C(sh,blue,.3,.062,.055);const el=G3(sh,0,-.3,0);S(el,blue,0,0,0,.056,.056,.056);C(el,fur,.27,.05,.04);
- const hand=G3(el,0,-.27,0);S(hand,furL,0,-.04,.01,.045,.052,.04);for(let f=-1;f<=1;f++)S(hand,furD,f*.025,-.085,.02,.014,.028,.014);S(hand,furL,s*-.045,-.04,.03,.016,.03,.016);
- arms.push({sh,el,hand,s});if(s>0)caneHand=hand;}
-// cane (gold, hooked)
-const cane=G3(caneHand,0,-.05,.03);
-{const sh=new T.Mesh(new T.CylinderGeometry(.03,.03,1.25,10),goldM);sh.position.y=-.12;sh.castShadow=true;cane.add(sh);
- const pts=[];for(let i=0;i<=10;i++){const t=i/10*Math.PI;pts.push(new T.Vector3(0,.5+Math.sin(t)*.14,.14-Math.cos(t)*.14))}
- cane.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),20,.032,8,false),goldM));S(cane,goldM,0,-.75,0,.04,.04,.04);S(cane,goldM,0,.5,.28,.04,.04,.04);}
-// tail: chain of banded segments
+for(const s of[-1,1]){const sh=G3(body,s*.24,.43,0);S(sh,blue,0,0,0,.075,.075,.075);C(sh,blue,.2,.062,.058);C(sh,fur,.1,.056,.05).position.y=-.25;
+ const el=G3(sh,0,-.3,0);S(el,fur,0,0,0,.05,.05,.05);C(el,fur,.27,.048,.04);
+ const cf=new T.Mesh(new T.CylinderGeometry(.053,.053,.05,12),orange);cf.position.y=-.235;el.add(cf);
+ const hand=G3(el,0,-.27,0);S(hand,blue,0,-.045,.01,.045,.055,.04);for(let f=-1;f<=1;f++)S(hand,blue,f*.02,-.1,.02,.014,.03,.014);
+ arms.push({sh,el,hand,s});if(s<0)caneHand=hand;}
+// cane: long thin gold shaft with a big crook; gripped at its balance point
+const cane=G3(caneHand,0,-.06,.03);
+{const sh=new T.Mesh(new T.CylinderGeometry(.027,.031,1.7,12),goldM);sh.position.y=-.3;sh.castShadow=true;cane.add(sh);
+ const pts=[];for(let i=0;i<=18;i++){const t=i/18*Math.PI*1.1;pts.push(new T.Vector3(0,.55+Math.sin(t)*.21,.21-Math.cos(t)*.21))}
+ cane.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),30,.031,8,false),goldM));
+ const e=pts[pts.length-1];S(cane,goldM,0,e.y,e.z,.04,.04,.04);S(cane,goldM,0,-1.15,0,.036,.036,.036);
+ const gr=new T.Mesh(new T.CylinderGeometry(.04,.04,.16,12),M(0x5a2f1a,.8));gr.castShadow=true;cane.add(gr);}
+// tail: big banded tail, each segment lags behind the one before it
 const tail=G3(body,0,-.02,-.12),tailSeg=[],NT=9,rest=[1.05,.25,.12,-.05,-.12,-.16,-.12,-.05,0];
-{let p=tail;for(let i=0;i<NT;i++){const g=G3(p,0,0,i?-.15:-.05);const r=.115-i*.006;S(g,i%2?furD:fur,0,0,-.07,r,r,.1);
-  if(i===NT-1)S(g,blk,0,0,-.15,r*.85,r*.85,.09);tailSeg.push(g);p=g;}}
+{let p=tail;for(let i=0;i<NT;i++){const g=G3(p,0,0,i?-.17:-.05);const r=.19-i*.008;S(g,i%2?furD:furL,0,0,-.08,r,r,.11);
+  if(i===NT-1)S(g,furD,0,0,-.17,r*.85,r*.85,.1);tailSeg.push(g);p=g;}}
+const slash=new T.Mesh(new T.RingGeometry(.9,1.7,28,1,-Math.PI/2-1.25,2.5),new T.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}));slash.rotation.x=-Math.PI/2;slash.position.y=1.0;rig.add(slash);
 rig.traverse(o=>{if(o.isMesh)o.receiveShadow=false});
 
 // ---------- Input ----------
 const K={},joy={x:0,y:0};let jumpHeld=false;
-const jEl=$('joy'),stick=$('stick'),JR=46;let jPid=null;
+const jEl=$('joy'),stick=$('stick'),JR=64;let jPid=null;
 function jMove(e){const q=jEl.getBoundingClientRect();let dx=e.clientX-(q.left+q.width/2),dy=e.clientY-(q.top+q.height/2);const d=Math.hypot(dx,dy),k=Math.min(1,JR/(d||1));dx*=k;dy*=k;
  stick.style.transform='translate('+dx+'px,'+dy+'px)';joy.x=dx/JR;joy.y=-dy/JR}
 function jEnd(e){if(e.pointerId!==jPid)return;jPid=null;joy.x=joy.y=0;stick.style.transform='translate(0,0)'}
 jEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();jPid=e.pointerId;try{jEl.setPointerCapture(e.pointerId)}catch(_){}jMove(e)});
 jEl.addEventListener('pointermove',e=>{if(e.pointerId===jPid)jMove(e)});
 jEl.addEventListener('pointerup',jEnd);jEl.addEventListener('pointercancel',jEnd);
+let crTouch=false;const cb=$('crouch');cb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();crTouch=!crTouch;cb.classList.toggle('on',crTouch)});
+$('swing').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pressSwing()});
+$('act').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();interact()});
 const jb=$('jump');
 jb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pressJump()});
 jb.addEventListener('pointerup',releaseJump);jb.addEventListener('pointercancel',releaseJump);jb.addEventListener('pointerleave',releaseJump);
@@ -158,21 +180,25 @@ let camYaw=0,camPitch=.36,camPid=null,camX=0,camY=0,camManual=0;
 renderer.domElement.addEventListener('pointerdown',e=>{if(camPid!==null)return;camPid=e.pointerId;camX=e.clientX;camY=e.clientY;try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}});
 renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==camPid)return;camYaw-=(e.clientX-camX)*.0065;camPitch=Math.max(.08,Math.min(.95,camPitch+(e.clientY-camY)*.0045));camX=e.clientX;camY=e.clientY;camManual=1.6});
 const camEnd=e=>{if(e.pointerId===camPid)camPid=null};renderer.domElement.addEventListener('pointerup',camEnd);renderer.domElement.addEventListener('pointercancel',camEnd);
-const KM={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',ShiftLeft:'shift',ShiftRight:'shift',KeyQ:'q',KeyE:'e'};
-addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat)pressJump();return}const k=KM[e.code];if(k){K[k]=true;e.preventDefault()}});
+const KM={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',ShiftLeft:'shift',ShiftRight:'shift',KeyQ:'q',KeyE:'e',KeyC:'c',ControlLeft:'c'};
+addEventListener('keydown',e=>{if(e.code==='KeyJ'){pressSwing();return}if(e.code==='KeyF'){interact();return}if(e.code==='Space'){e.preventDefault();if(!e.repeat)pressJump();return}const k=KM[e.code];if(k){K[k]=true;e.preventDefault()}});
 addEventListener('keyup',e=>{if(e.code==='Space'){releaseJump();return}const k=KM[e.code];if(k)K[k]=false});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;releaseJump()});
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 
 // ---------- Player physics ----------
-const R=.32,HGT=1.7,STEP=.32,GRAV=30,JV=11,JV2=10,MAXRUN=8;
-const P={pos:new T.Vector3(0,0,0),vel:new T.Vector3(),face:0,prevFace:0,grounded:false,wasG:false,coyote:0,buf:0,jumps:0,flip:0,sq:0,phase:0,airW:0,last:solids[0],t0:0,won:false};
-function pressJump(){jumpHeld=true;
+const R=.32,HGT=1.7,STEP=.32,GRAV=36,JV=13.5,JV2=12.5,MAXRUN=9.5,ATK=.42;
+const P={pos:new T.Vector3(0,0,0),vel:new T.Vector3(),face:0,prevFace:0,grounded:false,wasG:false,coyote:0,buf:0,jumps:0,flip:0,sq:0,phase:0,airW:0,crW:0,atk:0,hitDone:false,last:solids[0],t0:0,won:false};
+function pressJump(){jumpHeld=true;if(crTouch){crTouch=false;cb.classList.remove('on')}
  if(P.grounded||P.coyote>0){P.vel.y=JV;P.grounded=false;P.coyote=0;P.jumps=1;P.sq=-.1}
  else if(P.jumps<2){P.vel.y=JV2;P.jumps=2;P.flip=1;P.sq=-.15}
  else P.buf=.12}
 function releaseJump(){if(!jumpHeld)return;jumpHeld=false;if(P.jumps===1&&P.vel.y>4)P.vel.y*=.5}
+function pressSwing(){if(P.atk<=0){P.atk=ATK;P.hitDone=false}}
+function interact(){msgT=1.4;say('Nothing to interact with yet')}
+function doHit(){const fx_=Math.sin(P.face),fz_=Math.cos(P.face);for(const g of targets){const dx=g.m.position.x-P.pos.x,dz=g.m.position.z-P.pos.z,d=Math.hypot(dx,dz);
+ if(d<2.8&&(dx*fx_+dz*fz_)>d*.2&&Math.abs(g.m.position.y-P.pos.y)<2.5){g.t=.7;g.m.material.emissive.setHex(0xff5520)}}}
 function groundAt(x,z,maxY){let b=null;const rr=R*.6;for(const s of solids)if(s.top<=maxY&&(!b||s.top>b.top)&&Math.abs(x-s.x)<s.hw+rr&&Math.abs(z-s.z)<s.hd+rr)b=s;return b}
 function pushOut(axis){const p=P.pos;for(const s of solids){if(s.top<=p.y+STEP||s.bottom>=p.y+HGT)continue;
  const dx=p.x-s.x,dz=p.z-s.z,ox=s.hw+R-Math.abs(dx),oz=s.hd+R-Math.abs(dz);
@@ -183,17 +209,18 @@ let fx=0,fy=1.35,fz=0,camT=1,fov=52,msgT=0;
 const wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI};
 
 function update(dt,t){
+ P.crW+=((P.grounded&&(K.c||crTouch)?1:0)-P.crW)*(1-Math.exp(-12*dt));
  // --- input to world-space direction (relative to the camera) ---
  let ix=joy.x,iy=joy.y;const kx=(K.d?1:0)-(K.a?1:0),ky=(K.w?1:0)-(K.s?1:0);if(kx||ky){ix=kx;iy=ky}
  if(K.q)camYaw-=2*dt;if(K.e)camYaw+=2*dt;
- let mag=Math.min(1,Math.hypot(ix,iy));if(mag<.12)mag=0;else mag=Math.min(1,(mag-.12)/.8);if(K.shift)mag*=.45;
+ let mag=Math.min(1,Math.hypot(ix,iy));if(mag<.12)mag=0;else mag=Math.min(1,(mag-.12)/.8);if(K.shift)mag*=.45;mag*=1-.62*P.crW;mag*=P.atk>0?.65:1;
  const fxd=-Math.sin(camYaw),fzd=-Math.cos(camYaw),rxd=Math.cos(camYaw),rzd=-Math.sin(camYaw);
  let wx=fxd*iy+rxd*ix,wz=fzd*iy+rzd*ix;const wl=Math.hypot(wx,wz)||1;wx/=wl;wz/=wl;
  const tx=mag?wx*mag*MAXRUN:0,tz=mag?wz*mag*MAXRUN:0,g=P.grounded;
  if(mag&&!P.t0)P.t0=t;
  // --- acceleration / deceleration ---
  const dx=tx-P.vel.x,dz=tz-P.vel.z,dl=Math.hypot(dx,dz);
- let a=mag?(g?50:26):(g?44:3);if(mag&&g&&P.vel.x*tx+P.vel.z*tz<0)a=80;
+ let a=mag?(g?62:30):(g?54:3.5);if(mag&&g&&P.vel.x*tx+P.vel.z*tz<0)a=80;
  const m=Math.min(1,a*dt/(dl||1));P.vel.x+=dx*m;P.vel.z+=dz*m;
  P.vel.y-=(P.vel.y<0?GRAV*1.25:GRAV)*dt;if(P.vel.y<-30)P.vel.y=-30;
  // --- move + collide ---
@@ -215,7 +242,7 @@ function update(dt,t){
  // --- camera ---
  camManual-=dt;
  if(camManual<=0&&sp>2.5&&mag>.2){const d=wrap(Math.atan2(-P.vel.x,-P.vel.z)-camYaw);if(Math.abs(d)<2.2)camYaw+=d*.9*dt}
- fx+=(p.x-fx)*(1-Math.exp(-14*dt));fz+=(p.z-fz)*(1-Math.exp(-14*dt));fy+=(p.y+1.35-fy)*(1-Math.exp(-(P.grounded?8:3.5)*dt));
+ fx+=(p.x-fx)*(1-Math.exp(-14*dt));fz+=(p.z-fz)*(1-Math.exp(-14*dt));fy+=(p.y+1.35-.3*P.crW-fy)*(1-Math.exp(-(P.grounded?8:3.5)*dt));
  const dist=7.4,cp=Math.cos(camPitch),ox=Math.sin(camYaw)*cp*dist,oy=Math.sin(camPitch)*dist,oz=Math.cos(camYaw)*cp*dist;
  let hit=1;for(let k=1;k<=14&&hit===1;k++){const s=k/14,qx=fx+ox*s,qy=fy+oy*s,qz=fz+oz*s;
   for(const so of solids)if(Math.abs(qx-so.x)<so.hw+.35&&Math.abs(qz-so.z)<so.hd+.35&&qy<so.top+.35&&qy>so.bottom){hit=Math.max((k-1)/14,.2);break}}
@@ -231,18 +258,24 @@ function update(dt,t){
  const tgtSq=g?0:(P.vel.y>0?-.09*P.vel.y/JV:-.03);P.sq+=(tgtSq-P.sq)*(1-Math.exp(-(g?10:14)*dt));
  rig.scale.set(1+P.sq*.45,1-P.sq*.6,1+P.sq*.45);
  const idle=Math.sin(t*2)*.012;
- legs.forEach(l=>{const q=ph+(l.s>0?0:Math.PI),amp=.3+.85*k;
-  const hr=-Math.sin(q)*amp,kr=Math.max(0,Math.cos(q))*(.25+1.15*k)+.05*k;
+ const at=P.atk>0?1-P.atk/ATK:0,env=P.atk>0?Math.min(1,at*8,(1-at)*8):0;if(P.atk>0){P.atk-=dt;if(at>.35&&!P.hitDone){P.hitDone=true;doHit()}}
+ const cw=P.crW,gait=Math.min(sp/3,1),n=Math.min(1,Math.max(0,(sp-1.5)/5.5));
+ const L=.04+.62*n*(1-aw*.5)+.5*cw+(g?0:-P.vel.y*.01);
+ legs.forEach(l=>{const q=ph+(l.s>0?0:Math.PI),amp=(.3+.65*k)*gait*(1-.3*cw);
+  const hr=-Math.sin(q)*amp-.7*n-1.05*cw-L,kr=Math.max(0,Math.cos(q))*(.25+1.1*k)*gait+1.25*n+1.9*cw;
   const fa=l.s>0?-.75:.3,fk=l.s>0?1.0:.55*(P.vel.y<0?.6:1);
-  l.hip.rotation.x=hr*(1-aw)+fa*aw;l.knee.rotation.x=kr*(1-aw)+fk*aw;l.foot.rotation.x=-(l.hip.rotation.x+l.knee.rotation.x)*.45;});
- arms.forEach(r=>{const q=ph+(r.s>0?0:Math.PI),amp=(r.s>0?.45:.8)*(.2+k);
-  const sw=Math.sin(q)*amp,el=-(.35+.7*k)-(r.s>0?.35:0);
-  r.sh.rotation.x=sw*(1-aw)+(-.7-Math.min(P.vel.y*.03,.3))*aw+idle*2;r.sh.rotation.z=r.s*(.1+.55*aw);r.el.rotation.x=el*(1-aw)+(-.5)*aw;});
- cane.rotation.x=-.55+Math.sin(ph)*.14*k+(P.vel.y*.012)*aw;cane.rotation.z=.04+Math.sin(ph+1)*.06*k;
+  l.hip.rotation.x=hr*(1-aw)+fa*aw;l.knee.rotation.x=kr*(1-aw)+fk*aw;l.foot.rotation.x=-(L+l.hip.rotation.x+l.knee.rotation.x)*.75;});
+ arms.forEach(r=>{const q=ph+(r.s>0?0:Math.PI),sw=Math.sin(q)*.3*k*gait,cs=r.s<0;
+  const gnd=cs?(-.25+sw*.35-L)*(1-cw)+(-.6-L)*cw+idle*2:(.2*n+sw)*(1-cw)+(-.4-L)*cw+idle*2,el=cs?-1.2:-(.25+.35*n)-.55*cw;
+  r.sh.rotation.x=gnd*(1-aw)+(-.55-Math.min(P.vel.y*.03,.3))*aw;r.sh.rotation.z=r.s*(.08+.1*n+.5*aw);r.el.rotation.x=el*(1-aw)+(cs?-1.1:-.5)*aw;if(cs&&env>0){r.sh.rotation.x=r.sh.rotation.x*(1-env)+(-1.35-L)*env;r.el.rotation.x=r.el.rotation.x*(1-env)-.25*env}});
+ const ca=arms.find(r=>r.s<0);
+ const want=((-.6)*(1-n)+(-1.5)*n)*(1-cw)+(-1.35)*cw,wantA=(want*(1-aw)+(-1.3)*aw)*(1-env)+(-1.45)*env;
+ cane.rotation.x=wantA-L-(ca.sh.rotation.x+ca.el.rotation.x)+Math.sin(ph)*.05*k;cane.rotation.z=.03;
  const flipA=P.flip>0?(1-Math.pow(P.flip,2))*Math.PI*2:0;if(P.flip>0){P.flip-=dt*2.6;if(P.flip<=0)P.flip=0}
- body.position.y=.98+Math.abs(Math.sin(ph))*.06*k*(1-aw)+idle-(g?P.sq*.2:0);
- body.rotation.x=.04+.24*k+(g?0:-P.vel.y*.01)+flipA;body.rotation.z=-Math.max(-.25,Math.min(.25,turn*.012))*k*(1-aw*.5);
- head.rotation.x=-body.rotation.x*.7+(mag?0:Math.sin(t*.8)*.04);head.rotation.y=(mag?0:Math.sin(t*.55)*.12);
+ body.position.y=.98-(.17*n+.42*cw)*(1-aw)+Math.abs(Math.sin(ph))*.04*k*gait*(1-aw)+idle-(g?P.sq*.2:0);
+ body.rotation.x=L+flipA;body.rotation.y=P.atk>0?(-.95+1.9*(at*at*(3-2*at)))*env:0;slash.material.opacity=P.atk>0?.6*Math.sin(Math.PI*at):0;
+ for(const g of targets){if(g.t>0){g.t-=dt;g.m.rotation.z=Math.sin(g.t*22)*g.t*.7;if(g.t<=0){g.m.rotation.z=0;g.m.material.emissive.setHex(0)}}}body.rotation.z=-Math.max(-.25,Math.min(.25,turn*.012))*k*(1-aw*.5);
+ head.rotation.x=-L*.85+.08+(mag?0:Math.sin(t*.8)*.04);head.rotation.y=(mag?0:Math.sin(t*.55)*.12);
  // tail: each segment lags behind the one before it
  const inY=Math.max(-.8,Math.min(.8,-turn*.07))+Math.sin(t*1.7)*(.06+.1*(1-k))+Math.sin(ph*.5)*.14*k,inP=-P.vel.y*.03-k*.3+Math.sin(t*2.3)*.04;
  for(let i=0;i<NT;i++){const T0=tailSeg[i];T0.u=(T0.u||0);T0.w=(T0.w||0);
