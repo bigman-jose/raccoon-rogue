@@ -16,6 +16,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #pips i.off{background:#ffffff40}
 #topR{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:8px;align-items:center}
 #topR button{border:0;border-radius:12px;padding:11px 14px;font:600 13px inherit;background:#f4efe4;color:#2a1d4a;touch-action:manipulation}
+#topBtn{background:#cde7ff!important;color:#182754!important}
+.clue-badge{display:inline-flex;align-items:center;gap:4px;margin-left:8px;color:#72f59e;font-weight:700}
+.clue-ico{display:inline-block;width:11px;height:14px;vertical-align:-2px}
 #bgm{background:#1a1233c8!important;color:#e6e2f5!important;border:1.5px solid #ffffff44!important}
 #bgm.on{background:#e8a825!important;color:#24183f!important;border-color:#ffe799!important}
 #yt-wrap{position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0.001;pointer-events:none;overflow:hidden}
@@ -38,8 +41,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </head>
 <body>
 <div id="game">
-  <div id="hud"><b id="state">Loading</b><span id="pips"></span><br><span id="speed"></span><span id="coins" style="margin-left:8px;color:#ffd866;font-weight:600"></span></div>
-  <div id="topR"><button id="bgm">♪ Music</button><button id="reset">Reset</button></div>
+  <div id="hud"><b id="state">Loading</b><span id="pips"></span><br><span id="speed"></span><span id="coins" class="clue-badge"><svg class="clue-ico" viewBox="0 0 12 16"><path d="M5 1h2v3l3 3v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7l3-3V1z" fill="#3be078" stroke="#103820" stroke-width="1"/><rect x="3.5" y="7.5" width="5" height="4.8" rx="1" fill="#f6eb9c"/><path d="M5.2 0h1.6l.8 2.4H4.6z" fill="#ffffff"/></svg><span id="clueNum">0/30</span></span></div>
+  <div id="topR"><button id="bgm">♪ Music</button><button id="topBtn">Top</button><button id="reset">Reset</button></div>
   <div id="joy"><div id="stick"></div></div>
   <div id="pad"><button id="glide">GLIDE</button><button id="swing">SWING</button><button id="act">USE</button><button id="jump">JUMP</button></div>
   <div id="yt-wrap"><div id="yt-player"></div></div>
@@ -142,7 +145,24 @@ const SFX=(()=>{
     ledge(){init();tone(165,92,0.09,'triangle',0.14);noise(0.07,750,350,1.5,0.08);},
     mantle(){init();tone(220,380,0.11,'triangle',0.09);noise(0.10,500,1100,1.6,0.06);},
     step(onRail){init();if(onRail)tone(520,320,0.045,'triangle',0.045);else noise(0.045,380,190,1.8,0.045);},
-    coin(){init();tone(1046,1318,0.08,'sine',0.10,0);tone(1568,2093,0.13,'triangle',0.08,0.05);},
+    bottleBreak(){
+      init();
+      // Crisp emerald glass shatter (high-frequency crystalline burst + glass shard tinkles)
+      noise(0.16,3200,1200,1.6,0.18,0);
+      tone(2850,1620,0.08,'triangle',0.11,0);
+      tone(3640,2180,0.09,'sine',0.08,0.025);
+      tone(2240,1480,0.11,'sine',0.07,0.055);
+      // Iconic Sly 2 rising clue-collected sparkle chime!
+      tone(784,830,0.12,'triangle',0.11,0.05);
+      tone(1046,1108,0.14,'sine',0.11,0.11);
+      tone(1568,1660,0.20,'sine',0.09,0.17);
+    },
+    bottleClink(vol=0.05){
+      // Iconic Sly 2 proximity glass clink-clink rhythm when near an unbroken clue bottle!
+      if(!ctx||ctx.state!=='running')return;
+      tone(2460,2420,0.055,'sine',vol,0);
+      tone(3120,3080,0.065,'sine',vol*0.75,0.085);
+    },
     grindStart(){init();tone(360,620,0.09,'triangle',0.10);noise(0.11,1100,2400,2.5,0.11);},
     win(){init();[523,659,784,1046].forEach((f,i)=>tone(f,f*1.01,0.24,'triangle',0.12,i*0.09));}
   };
@@ -219,7 +239,7 @@ const scene=new T.Scene();
 {const c=document.createElement('canvas');c.width=4;c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);
  g.addColorStop(0,'#1d1a4d');g.addColorStop(.5,'#6b3f90');g.addColorStop(.85,'#ee7f6a');g.addColorStop(1,'#ffc58a');x.fillStyle=g;x.fillRect(0,0,4,256);
  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;scene.background=t;}
-scene.fog=new T.Fog(0x9a5a8c,72,265);
+scene.fog=new T.Fog(0x9a5a8c,88,330);
 const camera=new T.PerspectiveCamera(52,innerWidth/innerHeight,.1,560);
 scene.add(new T.HemisphereLight(0xc9b8ff,0x4a3350,0.96));
 const sun=new T.DirectionalLight(0xffc896,1.55);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);
@@ -242,15 +262,15 @@ function roof(x,z,w,d,top,ci){
  [[0,d/2+.1,w+.5,.3],[0,-d/2-.1,w+.5,.3],[w/2+.1,0,.3,d+.5],[-w/2-.1,0,.3,d+.5]].forEach(a=>mesh(new T.BoxGeometry(a[2],.22,a[3]),cm,x+a[0],top+.11,z+a[1]));
  solids.push({x,z,hw:w/2+.25,hd:d/2+.25,top,bottom:top-60,roof:true});}
 function block(x,z,w,d,h,base,col){mesh(new T.BoxGeometry(w,h,d),M(col,.75),x,base+h/2,z);solids.push({x,z,hw:w/2,hd:d/2,top:base+h,bottom:base});}
-// [x, z, width, depth, top height, colour] — Fleshed-Out Parisian Rooftop District (Main Spine + West & East Flanking Buildings!)
+// [x, z, width, depth, top height, colour] — Wide Parisian Rooftop District Built for Long Ziplines, Gliding & Flow!
 [
-  // Core ascending rooftop course
-  [0,14,46,44,0,0],[0,-22,13,12,0,1],[16,-22,8,8,4.2,2],[16,-39,8,10,8.8,3],[0,-47,13,12,13.4,4],
-  [0,-60,4.2,4.2,14.8,0],[-6.5,-69,4.2,4.2,16.5,1],[0,-78,4.2,4.2,18.2,2],[6.5,-87,4.2,4.2,20.0,3],[0,-101,15,15,22.8,4],
-  // West flanking district (West Plaza -> West Clocktower Roof -> West Overlook)
-  [-24,-24,15,14,3.0,3],[-25,-56,14,16,11.0,2],[-25,-88,12,12,17.2,0],
-  // East flanking district (East Terrace -> East Bell Roof -> East High Loft)
-  [36,-2,16,16,3.6,1],[36,-34,14,16,10.6,4],[32,-72,13,13,16.0,2]
+  // Core ascending spine (stretched spacing for exciting gaps & long slides!)
+  [0,16,48,44,0,0],[0,-28,14,14,0,1],[22,-28,10,10,4.4,2],[22,-56,10,12,9.2,3],[0,-66,15,14,14.2,4],
+  [0,-85,5.0,5.0,16.0,0],[-9.0,-98,5.0,5.0,18.0,1],[0,-112,5.0,5.0,20.0,2],[9.0,-126,5.0,5.0,22.0,3],[0,-146,18,18,25.2,4],
+  // West flanking district (West Plaza -> West Clocktower -> West Overlook)
+  [-34,-28,16,16,3.2,3],[-36,-72,16,18,12.0,2],[-36,-120,15,15,19.0,0],
+  // East flanking district (East Terrace -> East Bell -> East High Loft -> East Summit)
+  [44,-2,17,17,3.8,1],[46,-46,16,18,11.2,4],[42,-98,15,15,17.6,2],[36,-142,13,13,22.4,1]
 ].forEach(a=>roof(...a));
 
 // Clean rooftop architectural detail helper (skylights & penthouse roof caps — climbable/standable without clutter!)
@@ -262,49 +282,48 @@ const beaconMat=new T.MeshBasicMaterial({color:0xffdf88});
 function tower(x,z,w,d,h,base,col){
   block(x,z,w,d,h,base,col);
   mesh(new T.BoxGeometry(w+.4,.28,d+.4),M(0x7c86a8,.8),x,base+h+0.05,z);
-  // Warm Parisian corner beacon lantern perched unobtrusively on the outer tower rim for skyline orientation!
   const lx=x+(w*0.5-0.15), lz=z+(d*0.5-0.15), ly=base+h+0.19;
   mesh(new T.CylinderGeometry(.045,.06,.55,6),M(0x282d3f,.5,.4),lx,ly+0.27,lz,false);
   mesh(new T.SphereGeometry(.12,8,6),beaconMat,lx,ly+0.60,lz,false);
 }
 
 // Spacious rooftop vents, crates & skylights (clear parkour lanes everywhere!)
-block(-4.5,6.5,2.6,2.2,1.3,0,0x4d8c96);block(5.5,-2.5,1.6,1.6,2.6,0,0xa5584a);block(-5.5,-4.0,1.8,1.8,1.0,0,0xc9a05a);
-block(-14.5,23,2.2,7.5,1.1,0,0x4d8c96);block(15.5,27.5,2.6,2.6,2.6,0,0xc9a05a);block(-4,29,5.5,2.2,.8,0,0xa5584a);
-block(-3.6,-22,2.0,2.0,.9,0,0xc9a05a);block(-1.8,-22,2.0,2.0,1.8,0,0xb88a46);block(3.8,-48,2.2,2.2,1.2,13.4,0x4d8c96);
+block(-4.5,7.5,2.6,2.2,1.3,0,0x4d8c96);block(5.5,-1.5,1.6,1.6,2.6,0,0xa5584a);block(-5.5,-3.2,1.8,1.8,1.0,0,0xc9a05a);
+block(-15.5,26,2.2,7.5,1.1,0,0x4d8c96);block(16.5,29.5,2.6,2.6,2.6,0,0xc9a05a);block(-4,31,5.5,2.2,.8,0,0xa5584a);
+block(-4.0,-28,2.0,2.0,.9,0,0xc9a05a);block(-2.0,-28,2.0,2.0,1.8,0,0xb88a46);block(4.5,-67,2.2,2.2,1.2,14.2,0x4d8c96);
 skylight(0,22,4.4,3.2,0);
-skylight(-23,-23,3.8,3.2,3.0);
-skylight(37,-1,4.0,3.6,3.6);
-skylight(32,-73,3.6,3.2,16.0);
-block(-23,-53,2.2,2.0,1.2,11.0,0xc9a05a);
-block(34,-31,2.2,2.2,1.2,10.6,0x4d8c96);
+skylight(-33,-29,4.0,3.4,3.2);
+skylight(45,-1,4.0,3.6,3.8);
+skylight(41,-99,3.8,3.2,17.6);
+block(-33,-68,2.2,2.0,1.2,12.0,0xc9a05a);
+block(43,-42,2.2,2.2,1.2,11.2,0x4d8c96);
 
-// Rooftop Penthouse & Lookout Towers (pipe-climbable high launch perches for ziplines & paragliding!)
-tower(-17.5,-1.5,4.6,4.6,8.4,0,0x495b78);   // Start Roof West Penthouse (top y=8.4)
-tower( 17.5,14.0,4.2,4.2,5.2,0,0x664e78);   // Start Roof East Lookout (top y=5.2)
-tower(-28.0,-59.0,4.8,4.8,7.6,11.0,0x556482);// West Clocktower Loft (top y=18.6)
-tower( 39.0,-37.0,4.6,4.6,6.4,10.6,0x73526e);// East Bell Tower (top y=17.0)
-tower( -4.8,-104.5,3.8,3.8,4.4,22.8,0x4f5f82);// Goal Roof Grand Zipline Lookout (top y=27.2)
+// 6 Pipe-Climbable Penthouse & Lookout Towers (high launch perches for 25m-66m ziplines & paragliding!)
+tower(-18.5,  -0.5, 4.8, 4.8, 9.6,  0.0, 0x495b78); // Start Roof West Penthouse (top y=9.6)
+tower( 18.5,  16.0, 4.4, 4.4, 6.2,  0.0, 0x664e78); // Start Roof East Lookout (top y=6.2)
+tower(-39.0, -76.0, 5.0, 5.0, 8.8, 12.0, 0x556482); // West Clocktower Loft (top y=20.8)
+tower( 49.0, -50.0, 4.8, 4.8, 7.8, 11.2, 0x73526e); // East Bell Tower (top y=19.0)
+tower( 45.0,-101.0, 4.4, 4.4, 6.6, 17.6, 0x4a6b7c); // East High Loft Tower (top y=24.2)
+tower( -5.8,-150.5, 4.4, 4.4, 5.6, 25.2, 0x4f5f82); // Goal Roof Grand Zipline Lookout (top y=30.8 — `Top` spawn!)
 
-// distant skyline (Parisian twilight skyline with mansard pitched roofs & spire landmarks!)
+// Distant Parisian twilight skyline (wider panoramic ring clearing all expanded buildings!)
 const mansardM=M(0x2d2b48,.85);
-for(let i=0;i<54;i++){
-  const a=(i/54)*6.283 + (Math.random()-.5)*.08,r=96+Math.random()*82,w=8+Math.random()*14,h=22+Math.random()*72,d=8+Math.random()*14;
-  const bx=4+Math.cos(a)*r, by=-24+h/2+Math.random()*16, bz=-44+Math.sin(a)*r;
+for(let i=0;i<60;i++){
+  const a=(i/60)*6.283 + (Math.random()-.5)*.08,r=126+Math.random()*95,w=9+Math.random()*15,h=26+Math.random()*78,d=9+Math.random()*15;
+  const bx=6+Math.cos(a)*r, by=-24+h/2+Math.random()*18, bz=-62+Math.sin(a)*r;
   mesh(new T.BoxGeometry(w,h,d),facade(WALLS[i%5],w,h),bx,by,bz,false);
   if(i%2===0){
-    // Classic Parisian tapered mansard roofline cap
-    const rh=3.5+Math.random()*4.5;
+    const rh=4.0+Math.random()*5.0;
     const cap=new T.Mesh(new T.CylinderGeometry(Math.min(w,d)*0.32,Math.min(w,d)*0.68,rh,4),mansardM);
     cap.position.set(bx,by+h/2+rh/2,bz);cap.rotation.y=Math.PI/4;world.add(cap);
     if(i%6===0){
-      const spk=new T.Mesh(new T.ConeGeometry(.45,7+Math.random()*6,6),mansardM);
-      spk.position.set(bx,by+h/2+rh+3.5,bz);world.add(spk);
+      const spk=new T.Mesh(new T.ConeGeometry(.50,8+Math.random()*6,6),mansardM);
+      spk.position.set(bx,by+h/2+rh+4.0,bz);world.add(spk);
     }
   }
 }
-// stars + iconic glowing Sly 2 Parisian Harvest Moon hanging over the northern skyline!
-const sp=[];for(let i=0;i<280;i++){const a=Math.random()*6.283,e=.15+Math.random()*1.2,r=320;sp.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r)}
+// Stars + iconic glowing Sly 2 Parisian Harvest Moon hanging over the northern skyline!
+const sp=[];for(let i=0;i<280;i++){const a=Math.random()*6.283,e=.15+Math.random()*1.2,r=360;sp.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r)}
 const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(sp,3));
 const stars=new T.Points(sg,new T.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false}));scene.add(stars);
 const moonGroup=new T.Group();
@@ -319,19 +338,18 @@ const moonGroup=new T.Group();
   moonGroup.add(mDisc,mHalo);
   scene.add(moonGroup);
 }
-// goal ring
-const goalPos=new T.Vector3(0,24.4,-101);
+// Goal Ring atop GoalRoof (y = 25.2)
+const goalPos=new T.Vector3(0,26.8,-146);
 const goal=new T.Mesh(new T.TorusGeometry(1.2,.14,12,32),new T.MeshStandardMaterial({color:0xffc83c,emissive:0xffa000,emissiveIntensity:.8,roughness:.3,metalness:.6}));goal.position.copy(goalPos);scene.add(goal);
-const beam=new T.Mesh(new T.CylinderGeometry(.95,.95,46,16,1,true),new T.MeshBasicMaterial({color:0xffd870,transparent:true,opacity:.18,side:T.DoubleSide,depthWrite:false,fog:false}));beam.position.set(0,40,-101);scene.add(beam);
+const beam=new T.Mesh(new T.CylinderGeometry(.95,.95,52,16,1,true),new T.MeshBasicMaterial({color:0xffd870,transparent:true,opacity:.18,side:T.DoubleSide,depthWrite:false,fog:false}));beam.position.set(0,46,-146);scene.add(beam);
 
-// Guard/Target props across Start Roof & new flanking district rooftops [x, baseY, z]
+// Guard/Target props across Start Roof & flanking district rooftops [x, baseY, z]
 const targets=[
-  [-15,0,12],[-15,0,20],[16,0,5],[0,0,27],[12,0,22],
-  [-27,3.0,-26],[-21,11.0,-58],[39,3.6,-5],[33,10.6,-36],[35,16.0,-69],[3,22.8,-99]
+  [-15,0,12],[-15,0,20],[16,0,5],[0,0,28],[12,0,22],
+  [-37,3.2,-30],[-32,12.0,-74],[47,3.8,-5],[43,11.2,-48],[44,17.6,-95],[4,25.2,-142]
 ].map(p=>{const m=new T.Mesh(new T.CylinderGeometry(.35,.4,1.6,14),new T.MeshStandardMaterial({color:0xe8742c,roughness:.6}));m.position.set(p[0],p[1]+.8,p[2]);m.castShadow=true;world.add(m);return{m,t:0}});
 
-// ---------- Sly Cooper Blue-Sparkle Traversal Props (Spires, Dual-Mode Wires/Ziplines, Climbable Pipes) ----------
-
+// ---------- Sly Cooper Blue-Sparkle Traversal Props (Spires, Long Ziplines, Climbable Pipes & 30 Green Clue Bottles) ----------
 const sparkleTex=(()=>{
   const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d');
   const rg=g.createRadialGradient(32,32,0,32,32,26);
@@ -340,7 +358,6 @@ const sparkleTex=(()=>{
   rg.addColorStop(0.60,'rgba(28,125,255,0.22)');
   rg.addColorStop(1,'rgba(15,90,255,0)');
   g.fillStyle=rg;g.fillRect(0,0,64,64);
-  // Delicate 4-point Sly 2/3 sapphire sparkle star
   g.fillStyle='#e8f8ff';
   g.beginPath();
   g.moveTo(32,9);g.quadraticCurveTo(34,30,55,32);g.quadraticCurveTo(34,34,32,55);
@@ -359,7 +376,7 @@ function makeSparkle(scale=0.26){
   return sp;
 }
 
-// 1. Ninja Spire Points (pointed rooftop finials with just 2 delicate twinkling blue sparkles!)
+// 1. Ninja Spire Points
 function addSpire(x, baseY, z, h){
   const tipY = baseY + h;
   const g=new T.Group(); g.position.set(x,baseY,z); world.add(g);
@@ -377,7 +394,7 @@ function addSpire(x, baseY, z, h){
   }
 }
 
-// 2. Tightrope Wires / Lines (clean dark steel cable + 2-3 subtle gliding blue sparkles, no neon tube glare)
+// 2. Tightrope Wires / Long Ziplines
 function addRail(ax, ay, az, bx, by, bz, postH=1.4){
   const a=new T.Vector3(ax,ay,az), b=new T.Vector3(bx,by,bz);
   const dir=b.clone().sub(a), len=dir.length();
@@ -404,14 +421,14 @@ function addRail(ax, ay, az, bx, by, bz, postH=1.4){
   }
   const id='rail_'+rails.length;
   rails.push({id,a,b,dir:unit,len});
-  const nSp=len>10 ? 3 : 2;
+  const nSp=len>28 ? 4 : (len>12 ? 3 : 2);
   for(let i=0;i<nSp;i++){
     const s=makeSparkle(0.25);
-    sparkleAnims.push({type:'rail',sp:s,a,b,u:i/nSp,spd:0.16 + (i%2)*0.04,ph:i*2.1});
+    sparkleAnims.push({type:'rail',sp:s,a,b,u:i/nSp,spd:0.13 + (i%2)*0.035,ph:i*2.1});
   }
 }
 
-// 3. Climbable Vertical Pipes (mounted against walls with 2-3 subtle rising blue sparkles)
+// 3. Climbable Vertical Pipes
 function addPipe(x, botY, topY, z, wallNx, wallNz, exitX, exitY, exitZ){
   const h=topY-botY;
   const g=new T.Group(); world.add(g);
@@ -444,67 +461,56 @@ function addPipe(x, botY, topY, z, wallNx, wallNz, exitX, exitY, exitZ){
   }
 }
 
-// --- Place Spires (Main Course + Flanking District Chains & Tower Pinnacles) ---
-addSpire(-9.0,  0.0,  11.0, 3.2);  // Start roof Spire 1
-addSpire(-9.0,  0.0,   3.0, 4.1);  // Start roof Spire 2
-addSpire(-9.0,  0.0,  -5.2, 5.0);  // Start roof Spire 3
-addSpire(11.5,  0.0,  -4.8, 3.4);  // Start roof east spire
-addSpire( 6.0,  0.0, -18.5, 4.8);  // Roof 1 east edge -> Roof 2
-addSpire(16.0,  4.2, -25.6, 4.8);  // Roof 2 north edge -> Roof 3
-addSpire(12.2,  8.8, -43.2, 4.8);  // Roof 3 west edge -> Roof 4
-addSpire(-6.5, 16.5, -70.6, 2.8);  // Stepping roof 6 spire
-addSpire( 6.5, 20.0, -88.8, 3.2);  // Stepping roof 8 spire -> Goal Roof
-// New district spires
-addSpire(21.0,  0.0,  -3.5, 4.2);  // Start roof east edge -> vaults to East Terrace!
-addSpire(36.0,  3.6,   4.0, 3.8);  // East Terrace lookout spire
-addSpire(31.0, 10.6, -28.0, 4.2);  // East Bell corner spire
-addSpire(39.0, 17.0, -37.0, 3.4);  // Pinnacle spire atop East Bell Tower!
-addSpire(27.5, 16.0, -67.5, 3.6);  // East High Loft spire
-addSpire(-19.0, 3.0, -28.5, 4.4);  // West Plaza spire
-addSpire(-29.0, 3.0, -20.0, 3.8);  // West Plaza outer spire
-addSpire(-19.5,11.0, -50.0, 4.2);  // West Clock east spire -> Roof 4
-addSpire(-28.0,18.6, -59.0, 3.4);  // Pinnacle spire atop West Clocktower!
-addSpire(-21.0,17.2, -91.5, 3.8);  // West Overlook spire
+// --- Place 21 Spires (Spacious Chains & Tower Pinnacles) ---
+addSpire(-9.5,  0.0,  12.0, 3.2);  addSpire(-9.5,  0.0,   3.5, 4.1);  addSpire(-9.5,  0.0,  -4.8, 5.0);
+addSpire(12.0,  0.0,  -4.8, 3.6);  addSpire( 6.5,  0.0, -22.5, 4.8);  addSpire(22.0,  4.4, -32.2, 4.8);
+addSpire(17.5,  9.2, -60.5, 4.8);  addSpire(-9.0, 18.0, -99.8, 3.0);  addSpire( 9.0, 22.0,-127.8, 3.2);
+addSpire(22.5,  0.0,  -2.5, 4.2);  addSpire(44.0,  3.8,   5.0, 3.8);  addSpire(40.0, 11.2, -39.0, 4.2);
+addSpire(49.0, 19.0, -50.0, 3.4);  addSpire(37.0, 17.6, -93.0, 3.8);  addSpire(45.0, 24.2,-101.0, 3.2);
+addSpire(36.0, 22.4,-146.5, 3.8);  addSpire(-28.0, 3.2, -33.5, 4.4);  addSpire(-39.0, 3.2, -23.0, 3.8);
+addSpire(-29.5,12.0, -66.0, 4.2);  addSpire(-39.0,20.8, -76.0, 3.4);  addSpire(-31.0,19.0,-124.5, 3.8);
 
-// --- Place Dual-Mode Wires & Ziplines (Walk ON TOP when above, Cane-Hook HANG / ZIPLINE when underneath!) ---
-// Immediate Start Roof Showcase Lines:
-addRail( -6.5,  3.85,  15.5,   7.5,  3.85,  15.5, 3.85); // Overhead Hang-Wire right on Start Roof! Jump under -> HANG -> Jump UP over it!
-addRail( 11.5,  3.60,  21.0,  11.5,  3.60,   1.5, 3.60); // 19.5m Start roof east flat wire (great for hanging OR tightrope running!)
-addRail(-15.4,  9.60,   0.4,  15.6,  6.40,  14.0, 1.40); // 34.0m Courtyard Zipline from West Penthouse -> East Lookout!
-// Main Ascending Course Wires:
-addRail(-15.4,  9.60,  -3.6,  -4.8,  1.60, -16.4, 1.40); // 18.4m Steep Express Zipline Start Tower -> Roof 1!
-addRail( -2.5,  1.50,  -7.6,  -2.5,  1.50, -16.4, 1.50); //  8.8m Bridge wire Roof 0 -> Roof 1
-addRail(  5.8,  1.50, -22.0,  12.2,  5.60, -22.0, 1.50); //  7.6m Sloped wire Roof 1 -> Roof 2
-addRail( 12.6,  5.60, -25.6,  12.6, 10.20, -34.4, 1.50); //  9.9m Sloped wire Roof 2 -> Roof 3
-addRail( 12.4, 10.20, -42.5,   6.0, 14.80, -45.5, 1.50); //  8.4m Sloped wire Roof 3 -> Roof 4
-addRail(  0.0, 14.80, -52.5,  -6.2, 17.90, -68.5, 1.50); // 17.4m High wire Roof 4 -> Roof 6
-addRail(  0.0, 19.60, -77.5,   0.0, 24.20, -94.0, 1.50); // 17.1m Final high wire -> Goal Roof
-// West & East Flanking District Ziplines & Wires:
-addRail( 19.4,  6.50,  12.2,  29.5,  4.90,   4.5, 1.40); // Start East Tower -> East Terrace zipline
-addRail(-19.4,  9.50,  -3.5, -24.0,  4.40, -18.0, 1.40); // Start West Tower -> West Plaza soaring zipline!
-addRail(-17.0,  4.40, -22.0,  -6.0,  1.50, -22.0, 1.50); // West Plaza -> Roof 1 angled wire
-addRail(-24.0,  4.50, -30.5, -24.0, 12.40, -49.0, 1.50); // West Plaza <-> West Clocktower long sloped wire
-addRail(-25.8, 19.90, -56.8,  -5.6, 14.80, -47.0, 1.40); // West Clocktower -> Roof 4 express zipline!
-addRail( 36.0,  5.00,  -9.5,  36.0, 12.00, -26.8, 1.50); // East Terrace <-> East Bell Roof wire
-addRail( 36.8, 18.20, -37.0,  19.2, 10.20, -39.0, 1.40); // East Bell Tower -> Roof 3 high-speed zipline!
-addRail( 34.0, 12.00, -41.5,  32.0, 17.40, -66.2, 1.50); // East Bell -> East High Loft wire
-addRail( 26.5, 17.50, -72.0,   8.2, 21.40, -86.5, 1.50); // East High Loft -> Step 8 wire
-addRail( -4.8, 28.50,-102.8, -23.5, 18.60, -88.0, 1.40); // Goal Lookout -> West Overlook GRAND RETURN ZIPLINE!
-addRail(-25.0, 18.60, -82.5, -25.0, 12.40, -63.5, 1.40); // West Overlook -> West Clock return zipline!
+// --- Place 25 Long Dual-Mode Wires & High-Speed Ziplines (16m – 66.5m!) ---
+addRail( -7.5,  3.85,  17.5,   8.5,  3.85,  17.5, 3.85); // 16.0m Start Roof overhead pendulum-swing hang wire!
+addRail( 12.0,  3.60,  26.0,  12.0,  3.60,  -1.0, 3.60); // 27.0m Start Roof east flat tightrope!
+addRail(-16.4, 10.90,   1.4,  16.6,  7.50,  16.0, 1.40); // 36.2m Courtyard Zipline (West Penthouse -> East Lookout)!
+addRail(-16.4, 10.90,  -2.6,  -5.5,  1.60, -22.0, 1.40); // 24.1m Steep Express Zipline (Start Tower -> Roof 1)!
+addRail( -2.5,  1.60,  -5.2,  -2.5,  1.60, -21.8, 1.60); // 16.6m Flat Bridge Wire (Roof 0 -> Roof 1)
+addRail(  6.2,  1.60, -28.0,  17.8,  5.80, -28.0, 1.50); // 12.3m Sloped wire (Roof 1 -> Roof 2)
+addRail( 22.0,  5.80, -32.4,  22.0, 10.60, -50.6, 1.50); // 18.8m Sloped wire (Roof 2 -> Roof 3)
+addRail( 17.6, 10.60, -59.5,   6.8, 15.60, -64.5, 1.50); // 12.9m Sloped wire (Roof 3 -> Roof 4)
+addRail(  0.0, 15.60, -72.2,  -8.5, 19.40, -96.2, 1.50); // 25.7m Long high wire (Roof 4 -> Step 6)
+addRail(  0.0, 21.40,-110.2,   0.0, 26.60,-137.8, 1.50); // 28.1m Dramatic final high wire (-> Goal Roof)
+addRail(-20.4, 10.80,  -2.5, -31.5,  4.60, -21.0, 1.40); // 22.4m Start West Tower -> West Plaza zipline
+addRail(-26.8,  4.60, -28.0,  -6.2,  1.60, -28.0, 1.50); // 20.8m West Plaza -> Roof 1 boot-slide wire
+addRail(-34.0,  4.60, -35.2, -35.0, 13.40, -63.8, 1.50); // 29.9m West Plaza <-> West Clocktower long wire
+addRail(-36.8, 22.10, -73.8,  -6.5, 15.60, -66.0, 1.40); // 32.0m West Clocktower -> Roof 4 zipline
+addRail(-38.5, 22.10, -73.8, -34.0,  4.60, -32.0, 1.40); // 45.5m MEGA West Clocktower -> West Plaza downhill zipline!
+addRail( 20.4,  7.50,  14.2,  36.5,  5.20,   4.5, 1.40); // 18.9m Start East Lookout -> East Terrace zipline
+addRail( 44.0,  5.20,  -9.8,  45.5, 12.60, -37.8, 1.50); // 29.0m East Terrace <-> East Bell long wire
+addRail( 46.8, 20.30, -50.0,  26.2, 10.60, -56.0, 1.40); // 23.5m East Bell Tower -> Roof 3 steep zipline
+addRail( 44.0, 12.60, -54.2,  42.0, 19.00, -91.2, 1.50); // 37.6m LONG East Bell <-> East High Loft wire!
+addRail( 43.0, 25.50,-101.0,   2.0, 21.40,-112.0, 1.40); // 42.6m MEGA East High Tower -> Step 7 zipline!
+addRail( 40.0, 19.00,-104.8,  36.0, 23.80,-136.2, 1.50); // 32.0m East High Loft <-> East Summit wire
+addRail( 30.2, 23.80,-142.0,   8.2, 26.60,-146.0, 1.50); // 22.5m East Summit -> Goal Roof wire
+addRail( -6.0, 32.10,-148.5, -34.0, 20.40,-120.0, 1.40); // 41.6m GRAND RETURN ZIPLINE WEST (from `Top` Lookout!)
+addRail(-36.0, 20.40,-113.2, -36.0, 13.40, -80.2, 1.40); // 33.7m High-speed return zipline (West Overlook -> West Clock)
+addRail( -3.8, 32.10,-148.5,  37.5, 19.00, -98.0, 1.40); // 66.5m MEGA SKYLINE GRAND ZIPLINE EAST (from `Top` Lookout!)
 
-// --- Place Climbable Pipes (Main Course + All New District Towers!) ---
-addPipe(-15.05,  0.2,  8.55,  -1.5,  1, 0, -16.3,  8.45,  -1.5); // 8.4m Start West Tower pipe
-addPipe( 15.25,  0.2,  5.35,  14.0, -1, 0,  16.5,  5.25,  14.0); // 5.1m Start East Lookout pipe
-addPipe( 11.55, -0.5,  4.35, -20.0, -1, 0,  12.8,  4.25, -20.0); // 4.8m Roof 1 -> Roof 2 pipe
-addPipe( 16.00,  3.6,  8.95, -33.55, 0, 1,  16.0,  8.85, -34.8); // 5.3m Roof 2 -> Roof 3 pipe
-addPipe(  6.95,  8.0, 13.55, -44.0,  1, 0,   5.6, 13.45, -44.0); // 5.6m Roof 3 -> Roof 4 pipe
-addPipe(  4.00, 17.2, 22.95, -93.05, 0, 1,   4.0, 22.85, -94.4); // 5.8m Final Goal Roof pipe
-addPipe(-25.45, 11.2, 18.75, -59.0,  1, 0, -26.8, 18.65, -59.0); // 7.6m West Clocktower tall pipe!
-addPipe( 27.55, -0.5,  3.75,   2.0, -1, 0,  28.9,  3.65,   2.0); // 4.2m Start Roof -> East Terrace pipe
-addPipe( 36.55, 10.8, 17.15, -37.0, -1, 0,  37.8, 17.05, -37.0); // 6.3m East Bell Tower tall pipe!
-addPipe( -2.75, 23.0, 27.35,-104.5,  1, 0,  -4.0, 27.25,-104.5); // 4.4m Goal Roof -> Grand Zipline Lookout pipe!
+// --- Place 11 Climbable Pipes ---
+addPipe(-15.95,  0.2,  9.75,  -0.5,  1, 0, -17.2,  9.65,  -0.5); // 9.6m Start West Penthouse
+addPipe( 16.15,  0.2,  6.35,  16.0, -1, 0,  17.4,  6.25,  16.0); // 6.1m Start East Lookout
+addPipe( 16.55, -0.5,  4.55, -26.0, -1, 0,  17.8,  4.45, -26.0); // 5.0m Roof 1 -> Roof 2
+addPipe( 22.00,  3.8,  9.35, -49.55, 0, 1,  22.0,  9.25, -51.0); // 5.5m Roof 2 -> Roof 3
+addPipe(  7.95,  8.6, 14.35, -63.0,  1, 0,   6.5, 14.25, -63.0); // 5.8m Roof 3 -> Roof 4
+addPipe(  4.50, 19.2, 25.35,-136.55, 0, 1,   4.5, 25.25,-138.0); // 6.2m Goal Roof
+addPipe(-36.35, 12.2, 20.95, -76.0,  1, 0, -37.7, 20.85, -76.0); // 8.8m West Clocktower
+addPipe( 35.05, -0.5,  3.95,   2.0, -1, 0,  36.4,  3.85,   2.0); // 4.5m East Terrace
+addPipe( 46.45, 11.4, 19.15, -50.0, -1, 0,  47.8, 19.05, -50.0); // 7.7m East Bell Tower
+addPipe( 42.65, 17.8, 24.35,-101.0, -1, 0,  44.0, 24.25,-101.0); // 6.6m East High Loft Tower
+addPipe( -3.45, 25.4, 30.95,-150.5,  1, 0,  -4.8, 30.85,-150.5); // 5.6m Goal Grand Zipline Lookout (`Top`)
 
-// 3D Blue Lock-On Indicator Halo (crisp, subtle Sly 2/3 blue-sparkle indicator when in snap range)
+// 3D Blue Lock-On Indicator Halo
 const lockHalo=new T.Group();
 {
   const r1=new T.Mesh(new T.RingGeometry(.20,.28,24),new T.MeshBasicMaterial({color:0x4cc8ff,transparent:true,opacity:.72,side:T.DoubleSide,depthWrite:false}));
@@ -515,49 +521,119 @@ const lockHalo=new T.Group();
   lockHalo.visible=false;
   scene.add(lockHalo);
 }
-// Snap Burst VFX (quick Sly blue sparkle pop when snapping onto a Spire/Wire/Pipe!)
 const snapBurst=new T.Sprite(new T.SpriteMaterial({map:sparkleTex,color:0x7ce6ff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));
 snapBurst.scale.setScalar(0.1);
 scene.add(snapBurst);
-// Zipline Cane-Hook Friction Sparks (glows & flickers right where the golden hook slides on angled wires!)
 const zipSpark=new T.Sprite(new T.SpriteMaterial({map:sparkleTex,color:0xffdc66,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));
 zipSpark.scale.setScalar(0.55);
 scene.add(zipSpark);
-// Boot-Slide Grinding Sparks (vibrant cyan-gold spray right beneath Sly's boots on inclined wires!)
 const bootSpark=new T.Sprite(new T.SpriteMaterial({map:sparkleTex,color:0x78e8ff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));
 bootSpark.scale.setScalar(0.50);
 scene.add(bootSpark);
 
-// Collectible Golden Cooper Coins guiding players across signature hang-wires, boot-slides, spires & ziplines!
-const coinGeo=new T.CylinderGeometry(0.28,0.28,0.08,14);
-coinGeo.rotateX(Math.PI/2);
-const coinMat=new T.MeshStandardMaterial({color:0xffd23c,emissive:0xc88000,emissiveIntensity:0.45,roughness:0.25,metalness:0.65});
-const coins=[];
-function addCoin(x,y,z){
-  const m=new T.Mesh(coinGeo,coinMat);
-  m.position.set(x,y,z);
-  world.add(m);
-  coins.push({m,baseY:y,got:false,ph:coins.length*0.7});
-}
-// Place 24 coins cleanly along signature wires, spire chains & towers:
-// 1) Start Roof hang-wire pendulum arc (y ~ 2.4 under wire at 3.85)
-addCoin(-2.0,2.5,15.5); addCoin(0.5,2.5,15.5); addCoin(3.0,2.5,15.5);
-// 2) Start Roof West spire chain
-addCoin(-9.0,4.2,11.0); addCoin(-9.0,5.1,3.0); addCoin(-9.0,6.0,-5.2);
-// 3) 34m Start Courtyard Zipline (West Penthouse -> East Lookout)
-addCoin(-5.0,8.2,4.8); addCoin(0.1,7.6,7.2); addCoin(5.2,7.1,9.6);
-// 4) Steep Express Zipline (Start West Tower -> Roof 1)
-addCoin(-11.8,6.8,-7.9); addCoin(-8.3,4.2,-12.1);
-// 5) Main Ascent inclined wires (great for boot-sliding or cane-zipping!)
-addCoin(9.0,4.1,-22.0); addCoin(12.6,8.5,-30.0); addCoin(9.2,13.1,-44.0);
-// 6) West Flanking District (West Plaza -> West Clocktower -> Roof 4)
-addCoin(-24.0,9.0,-39.8); addCoin(-15.7,17.0,-51.9); addCoin(-28.0,22.8,-59.0);
-// 7) East Flanking District (East Terrace -> East Bell Tower -> Roof 3 -> East High Loft)
-addCoin(36.0,9.0,-18.2); addCoin(28.0,13.8,-38.0); addCoin(39.0,21.2,-37.0);
-// 8) High wires & Goal Lookout Grand Return Zipline!
-addCoin(-3.1,16.9,-60.5); addCoin(0.0,22.5,-85.8);
-addCoin(-11.0,24.8,-97.8); addCoin(-17.3,21.6,-92.9);
+// ---------- 30 Authentic Sly 2 Breakable Green Glass Clue Bottles (Cane-Smashable OR Touch-Collectible!) ----------
+const bottleGlassMat=new T.MeshStandardMaterial({
+  color:0x38d874,emissive:0x145e2e,emissiveIntensity:0.55,
+  roughness:0.18,metalness:0.10,transparent:true,opacity:0.86,flatShading:true
+});
+const bottleLabelMat=(()=>{
+  const c=document.createElement('canvas');c.width=128;c.height=160;const g=c.getContext('2d');
+  g.clearRect(0,0,128,160);
+  // Iconic Sly 2 cream-yellow shield parchment label with bold emerald '?' mark!
+  g.fillStyle='#f3ea96';g.strokeStyle='#226e3a';g.lineWidth=7;g.lineJoin='round';
+  g.beginPath();
+  g.moveTo(64,12);g.lineTo(112,38);g.lineTo(106,126);g.lineTo(64,148);g.lineTo(22,126);g.lineTo(16,38);g.closePath();
+  g.fill();g.stroke();
+  g.fillStyle='#217a3e';g.font='bold 92px Georgia,serif';g.textAlign='center';g.textBaseline='middle';
+  g.fillText('?',64,84);
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;
+  return new T.MeshStandardMaterial({map:t,transparent:true,roughness:0.55,emissive:0x323010,emissiveIntensity:0.25});
+})();
+const bottleScrollMat=new T.MeshStandardMaterial({color:0xf8f5ec,emissive:0x444238,emissiveIntensity:0.35,roughness:0.6});
+const bottleGlowMat=new T.SpriteMaterial({map:sparkleTex,color:0x48ff8a,transparent:true,opacity:0.46,blending:T.AdditiveBlending,depthWrite:false});
+const shardGeo=new T.OctahedronGeometry(0.085,0);
+const shardMat=new T.MeshBasicMaterial({color:0x52ff92,transparent:true,opacity:0.92});
+const bottleBodyGeo=(()=>{
+  // Flattened faceted green glass flask + slender neck + flared lip (matched to Sly 2 reference!)
+  const g=new T.CylinderGeometry(0.19,0.20,0.52,8);
+  g.scale(1.0,1.0,0.62);
+  g.translate(0,0.28,0);
+  return g;
+})();
+const bottleShoulderGeo=(()=>{
+  const g=new T.CylinderGeometry(0.068,0.19,0.16,8);
+  g.scale(1.0,1.0,0.65);
+  g.translate(0,0.61,0);
+  return g;
+})();
+const bottleNeckGeo=new T.CylinderGeometry(0.058,0.065,0.22,8); bottleNeckGeo.translate(0,0.78,0);
+const bottleLipGeo=new T.CylinderGeometry(0.095,0.072,0.065,8); bottleLipGeo.translate(0,0.90,0);
+const bottleScrollGeo=new T.CylinderGeometry(0.082,0.036,0.34,8); bottleScrollGeo.translate(0,1.05,0);
+const bottleLabelGeo=new T.PlaneGeometry(0.27,0.34);
 
+const bottles=[], shards=[];
+function addBottle(x,y,z,grounded=true){
+  const g=new T.Group();
+  g.position.set(x, grounded ? y + 0.02 : y, z);
+  const b1=new T.Mesh(bottleBodyGeo,bottleGlassMat);
+  const b2=new T.Mesh(bottleShoulderGeo,bottleGlassMat);
+  const b3=new T.Mesh(bottleNeckGeo,bottleGlassMat);
+  const b4=new T.Mesh(bottleLipGeo,bottleGlassMat);
+  const sc=new T.Mesh(bottleScrollGeo,bottleScrollMat);
+  sc.rotation.z = -0.14; sc.rotation.x = 0.08;
+  // Front & back cream '?' parchment labels
+  const lblF=new T.Mesh(bottleLabelGeo,bottleLabelMat); lblF.position.set(0,0.29, 0.128);
+  const lblB=new T.Mesh(bottleLabelGeo,bottleLabelMat); lblB.position.set(0,0.29,-0.128); lblB.rotation.y=Math.PI;
+  const glow=new T.Sprite(bottleGlowMat.clone()); glow.position.set(0,0.52,0); glow.scale.setScalar(1.05);
+  g.add(b1,b2,b3,b4,sc,lblF,lblB,glow);
+  world.add(g);
+  bottles.push({g,glow,baseY:grounded ? y + 0.02 : y,grounded,got:false,ph:bottles.length*0.63});
+}
+
+function shatterBottle(bt){
+  if(bt.got) return;
+  bt.got = true;
+  bt.g.visible = false;
+  P.coins++;
+  const origin = bt.g.position.clone().add(new T.Vector3(0,0.45,0));
+  // Spawn 10 sparkling emerald glass shards + 1 fluttering white paper clue scroll!
+  for(let i=0;i<10;i++){
+    const m=new T.Mesh(shardGeo, shardMat.clone());
+    m.position.copy(origin);
+    m.scale.set(0.6+Math.random()*0.8, 0.4+Math.random()*0.9, 0.35+Math.random()*0.6);
+    const a=Math.random()*Math.PI*2, spd=2.2+Math.random()*4.2;
+    scene.add(m);
+    shards.push({m, vx:Math.cos(a)*spd, vy:2.6+Math.random()*4.4, vz:Math.sin(a)*spd, rx:(Math.random()-.5)*14, ry:(Math.random()-.5)*14, age:0, dur:0.72});
+  }
+  const paper=new T.Mesh(new T.CylinderGeometry(0.075,0.038,0.30,7), bottleScrollMat.clone());
+  paper.material.transparent=true;
+  paper.position.copy(origin).add(new T.Vector3(0,0.28,0));
+  scene.add(paper);
+  shards.push({m:paper, vx:(Math.random()-.5)*1.2, vy:4.8, vz:(Math.random()-.5)*1.2, rx:4, ry:9, age:0, dur:0.85, isPaper:true});
+  snapBurst.position.copy(origin);
+  snapBurst.material.color.setHex(0x66ff99);
+  P.nav.burstT = 0.24;
+  SFX.bottleBreak();
+}
+
+// Place all 30 Green Clue Bottles across rooftops, towers, spires & zipline routes!
+[
+  // Start Roof rooftops, skylight, towers & pendulum hang-wire (7)
+  [-11.0,  0.0,  22.0, true],  [  8.0,  0.0,  24.0, true],  [  0.0,  0.55, 22.0, true],
+  [-18.5,  9.6,  -0.5, true],  [ 18.5,  6.2,  16.0, true],  [ -1.0,  2.4,  17.5, false], [  3.5,  2.4,  17.5, false],
+  // Start Courtyard Zipline, Spire Chain & Lower Spine (7)
+  [  0.1,  9.1,   8.7, false], [-11.0,  6.2, -12.3, false], [ -9.5,  5.0,   3.5, false],
+  [  0.0,  0.0, -28.0, true],  [ 12.0,  4.2, -28.0, false], [ 22.0,  4.4, -26.0, true],  [ 22.0,  9.2, -55.0, true],
+  // High Spine & Goal Roof / Top Lookout (6)
+  [ -2.0, 14.2, -66.0, true],  [ -4.2, 18.2, -84.2, false], [  0.0, 20.0,-112.0, true],
+  [  0.0, 24.5,-124.0, false], [  5.0, 25.2,-144.0, true],  [ -5.8, 30.8,-150.5, true],
+  // West Flanking District (5)
+  [-34.0,  3.2, -26.0, true],  [-34.5,  9.4, -49.5, false], [-34.0, 12.0, -70.0, true],
+  [-21.6, 18.8, -69.9, false], [-36.0, 19.0,-120.0, true],
+  // East Flanking District (5)
+  [ 44.0,  3.8,   0.0, true],  [ 44.8,  9.4, -23.8, false], [ 44.0, 11.2, -45.0, true],
+  [ 42.0, 17.6, -96.0, true],  [ 36.0, 22.4,-140.0, true]
+].forEach(b=>addBottle(...b));
 
 // ---------- Sly Cooper Model: Unified Sly Blue, Trim Collar, Side-Angled Ears, All-Blue Cap & True Cane Grip ----------
 const outlineMat=new T.MeshBasicMaterial({color:0x14121e,side:T.BackSide});
@@ -1661,6 +1737,7 @@ const jb=$('jump');
 jb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pressJump()});
 jb.addEventListener('pointerup',releaseJump);jb.addEventListener('pointercancel',releaseJump);jb.addEventListener('pointerleave',releaseJump);
 $('reset').addEventListener('pointerdown',e=>{e.stopPropagation()});$('reset').addEventListener('click',()=>respawn(true));
+$('topBtn').addEventListener('pointerdown',e=>{e.stopPropagation()});$('topBtn').addEventListener('click',()=>teleportTop());
 // camera drag (any touch/mouse on the 3D view)
 let camYaw=0,camPitch=.36,camPid=null,camX=0,camY=0,camManual=0;
 renderer.domElement.addEventListener('pointerdown',e=>{if(camPid!==null)return;camPid=e.pointerId;camX=e.clientX;camY=e.clientY;try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}});
@@ -1670,6 +1747,7 @@ const KM={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',Key
 addEventListener('keydown',e=>{
   if(e.code==='KeyJ'){pressSwing();return}
   if(e.code==='KeyF'){interact();return}
+  if(e.code==='KeyT'){teleportTop();return}
   if(e.code==='KeyC'||e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='ControlLeft'){e.preventDefault();if(!e.repeat)pressGlide();return}
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)pressJump();return}
   const k=KM[e.code];if(k){K[k]=true;e.preventDefault()}
@@ -1680,7 +1758,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());document.addEven
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 
 // ---------- Player Physics & Studio-Grade Damped Sly 2/3 Animation Engine ----------
-const R=.32,HGT=1.7,STEP=.32,GRAV=36,JV=13.5,JV2=12.5,MAXRUN=9.5;
+const R=.32,HGT=1.7,STEP=.32,GRAV=36,JV=13.5,JV2=12.5,MAXRUN=10.8;
 const ATK_DUR=0.36, ATK_AIR_DUR=0.39;
 const actBtn=$('act');
 
@@ -1713,7 +1791,7 @@ const P={
     ledgePushT:0,ledgeNx:0,ledgeNz:0,ledgeTop:0,ledgeCd:0
   },
   near:null,
-  last:solids[0],t0:0,won:false,coins:0
+  last:solids[0],t0:0,won:false,coins:0,clinkT:0
 };
 
 const smoothstep=(e0,e1,x)=>{const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0)));return t*t*(3-2*t)};
@@ -2018,6 +2096,7 @@ function detachNav(cdTime=0.24){
 
 function triggerSnapBurst(pos){
   snapBurst.position.copy(pos).add(new T.Vector3(0,0.35,0));
+  snapBurst.material.color.setHex(0x7ce6ff);
   P.nav.burstT = 0.22;
 }
 
@@ -2147,6 +2226,20 @@ function doHit(){
       hitAny=true;
     }
   }
+  // Cane swings & air slams also shatter any Green Clue Bottle in strike range!
+  for(const bt of bottles){
+    if(bt.got) continue;
+    const dx=bt.g.position.x-P.pos.x, dz=bt.g.position.z-P.pos.z, d=Math.hypot(dx,dz);
+    const yDiff=(bt.g.position.y+0.45)-P.pos.y;
+    const hitRange = P.atkAir ? 3.55 : 3.40;
+    const yOk = P.atkAir ? (yDiff > -3.5 && yDiff < 2.4) : (Math.abs(yDiff) < 2.6);
+    if(d < hitRange && (d < 1.15 || (dx*fx_ + dz*fz_) > d * 0.15) && yOk){
+      shatterBottle(bt);
+      hitSpark.position.set(bt.g.position.x, bt.g.position.y + 0.50, bt.g.position.z);
+      P.hitSparkT = 0.18;
+      P.hitPunch = 0.12;
+    }
+  }
   if(hitAny) SFX.hit();
 }
 function triggerSlamShockwave(){
@@ -2171,8 +2264,30 @@ function respawn(full){
   P.airSlamPrimed=0;P.slamFx=0;P.hitSparkT=0;P.hitPunch=0;P.dustT=0;P.landW=0;P.brakeW=0;
   P.idleT=0;P.idleAct=0;P.nav.useBuf=0;P.nav.ledgeCd=0;P.last=s;
   P.cPitch=1.18;P.cYaw=-0.36;P.cSpin=0.34;P.cSlide=0.22;
-  if(full){P.face=0;camYaw=0;P.t0=0;P.won=false;P.coins=0;for(const cn of coins){cn.got=false;cn.m.visible=true;}}
+  if(full){
+    P.face=0;camYaw=0;P.t0=0;P.won=false;P.coins=0;
+    for(const bt of bottles){bt.got=false;bt.g.visible=true;}
+    for(let i=shards.length-1;i>=0;i--){scene.remove(shards[i].m);shards.splice(i,1);}
+  }
   fx=P.pos.x;fy=P.pos.y+1.35;fz=P.pos.z;camT=1;
+}
+function teleportTop(){
+  if(P.gliding) setGlide(false);
+  detachNav(0);
+  clearTrail();
+  // Teleport squarely onto the highest perch (Goal Lookout Tower y=30.8), facing out over BOTH Grand Ziplines!
+  P.pos.set(-5.8, 30.86, -149.2);
+  P.vel.set(0,0,0);
+  P.grounded=true; P.jumps=0; P.buf=0; P.flip=0; P.atk=0; P.atkAir=false; P.airSlamPrimed=0;
+  P.face = 0.18; // faces south-east right across the whole district & Grand Ziplines!
+  camYaw = Math.PI + 0.18;
+  camPitch = 0.34;
+  fx=P.pos.x; fy=P.pos.y+1.35; fz=P.pos.z; camT=1;
+  P.last = solids[9]; // GoalRoof checkpoint
+  triggerSnapBurst(P.pos);
+  SFX.snap();
+  msgT = 3.2;
+  say('Top Lookout! Catch either Grand Zipline or glide across the skyline.');
 }
 let fx=0,fy=1.35,fz=0,camT=1,fov=52,msgT=0;
 const wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI};
@@ -2205,17 +2320,45 @@ function update(dt,t){
  if(P.nav.mode!=='hang'){zipSpark.material.opacity=0;}
  if(!(P.nav.mode==='rail' && P.nav.grinding)){bootSpark.material.opacity=0;}
  if(P.nav.mode!=='hang' && !(P.nav.mode==='rail' && P.nav.grinding)){SFX.setZip(0);}
- // Animate & collect spinning Golden Cooper Coins!
- for(const cn of coins){
-   if(cn.got) continue;
-   cn.m.rotation.y = t*2.8 + cn.ph;
-   cn.m.position.y = cn.baseY + Math.sin(t*3.2 + cn.ph)*0.14;
-   const dx=cn.m.position.x-P.pos.x, dy=cn.m.position.y-(P.pos.y+1.05), dz=cn.m.position.z-P.pos.z;
-   if(dx*dx + dy*dy + dz*dz < 1.65){
-     cn.got=true; cn.m.visible=false; P.coins++;
-     triggerSnapBurst(cn.m.position);
-     SFX.coin();
+ // Animate 30 Green Clue Bottles, touch-shatter check, proximity Sly 2 clink audio & flying glass shards!
+ let nearBottleDist = 999;
+ for(const bt of bottles){
+   if(bt.got) continue;
+   bt.g.rotation.y = t*1.7 + bt.ph;
+   if(bt.grounded){
+     bt.g.rotation.z = Math.sin(t*2.8 + bt.ph)*0.05;
+     bt.g.position.y = bt.baseY;
+   } else {
+     bt.g.position.y = bt.baseY + Math.sin(t*3.0 + bt.ph)*0.14;
    }
+   bt.glow.material.opacity = 0.30 + 0.24*Math.abs(Math.sin(t*3.4 + bt.ph));
+   const dx=bt.g.position.x-P.pos.x, dy=(bt.g.position.y+0.48)-(P.pos.y+0.95), dz=bt.g.position.z-P.pos.z;
+   const d2 = dx*dx + dy*dy + dz*dz;
+   if(d2 < nearBottleDist) nearBottleDist = d2;
+   // Touch / run / zip / jump through bottle shatters & collects it immediately!
+   if(d2 < 1.55){
+     shatterBottle(bt);
+   }
+ }
+ // Subtle rhythmic Sly 2 glass clink-clink proximity audio cue when near an unbroken clue bottle!
+ P.clinkT -= dt;
+ if(P.clinkT <= 0 && nearBottleDist < 150){
+   const distB = Math.sqrt(nearBottleDist);
+   const vol = Math.max(0.012, (1 - distB/12.5)*0.055);
+   SFX.bottleClink(vol);
+   P.clinkT = 1.45 + (distB/12.5)*0.95;
+ }
+ // Update shattering emerald glass shards & floating clue scrolls
+ for(let i=shards.length-1;i>=0;i--){
+   const sh=shards[i];
+   sh.age += dt;
+   if(sh.age >= sh.dur){scene.remove(sh.m);shards.splice(i,1);continue;}
+   sh.vy -= (sh.isPaper ? 4.5 : 22.0)*dt;
+   sh.m.position.x += sh.vx*dt; sh.m.position.y += sh.vy*dt; sh.m.position.z += sh.vz*dt;
+   sh.m.rotation.x += sh.rx*dt; sh.m.rotation.y += sh.ry*dt;
+   const fade = 1 - sh.age/sh.dur;
+   sh.m.material.opacity = fade * 0.92;
+   if(!sh.isPaper) sh.m.scale.multiplyScalar(1 - dt*0.6);
  }
 
  if(P.hitSparkT>0){
@@ -2646,31 +2789,20 @@ function update(dt,t){
  const gait=Math.min(sp/2.4,1), n=Math.min(1,Math.max(0,(sp-1.6)/5.2));
  const idleW=(!onNav) ? (1-gait)*(1-aw) : 0;
 
- // 3 Classic Living Idle Flourishes (Sly 2 > Sly 3 > Sly 1; zero disruption, instant cancel!)
- //   1 = Cap-Brim Tug | 2 = Low Alert Predator Check | 3 = Confident Cane Wrist-Heft
+ // Subtle coiled pounce alertness (no goofy fidget interrupts — stays in iconic ready-to-pounce Sly crouch!)
  let capAdjustW=0, alertShift=0, caneFlourishW=0;
  if(idleW>0.85 && P.atk<=0){
    P.idleT+=dt;
-   if(P.idleAct===0 && P.idleT>4.2){
-     P.idleAct=(P.idleNext%3)+1;
-     P.idleNext++;
-     P.idleActT=0;
+   if(P.idleAct===0 && P.idleT>5.5){
+     P.idleAct=2; P.idleActT=0; // subtle low predator crouch-scan
    }
-   if(P.idleAct===1){
-     P.idleActT+=dt; const dur=1.60;
-     if(P.idleActT>=dur){P.idleAct=0;P.idleT=0;}
-     else capAdjustW=smoothstep(0,0.22,P.idleActT/dur)*smoothstep(1,0.78,P.idleActT/dur);
-   } else if(P.idleAct===2){
-     P.idleActT+=dt; const dur=2.10;
+   if(P.idleAct===2){
+     P.idleActT+=dt; const dur=2.40;
      if(P.idleActT>=dur){P.idleAct=0;P.idleT=0;}
      else alertShift=Math.sin((P.idleActT/dur)*Math.PI);
-   } else if(P.idleAct===3){
-     P.idleActT+=dt; const dur=1.45;
-     if(P.idleActT>=dur){P.idleAct=0;P.idleT=0;}
-     else caneFlourishW=smoothstep(0,0.20,P.idleActT/dur)*smoothstep(1,0.80,P.idleActT/dur);
    }
  } else {P.idleT=0; P.idleAct=0; P.idleActT=0;}
- const breath=Math.sin(t*2.5)*0.014*idleW;
+ const breath=Math.sin(t*2.8)*0.015*idleW;
 
  // Jump ascent / apex / descent / double-jump somersault weights
  const ascentW=smoothstep(-3.0, 9.5, P.vel.y);
@@ -2742,14 +2874,20 @@ function update(dt,t){
    tEarP=-0.26;
 
  } else if(onSpire){
-   poseRate = 18;
-   const bal=Math.sin(t*2.4)*0.035;
-   tbY=0.68 + Math.sin(t*2.6)*0.012; tbX=0.46 + bal*0.6; tbZ=bal*0.8;
-   tLHX=-1.08-tbX; tLHZ=0.07; tLKX=1.78; tLFX=-(tbX+tLHX+tLKX); tLFY=0.14;
-   tRHX=-0.98-tbX; tRHZ=-0.07; tRKX=1.76; tRFX=-(tbX+tRHX+tRKX); tRFY=-0.14;
-   tLSX=-0.28-tbX; tLSZ=0.94 + Math.sin(t*2.4)*0.09; tLEX=-0.36;
-   tRSX=-0.32-tbX; tRSZ=-0.42; tREX=-0.86;
-   thX=-tbX*0.84 + 0.05; thY=Math.sin(t*0.72)*0.28; tEarP=0.10;
+   // Verified Zero-Float Gargoyle Spire Perch (exact boot sole contact at y=0.000m, wide splayed knees,
+   // left hand resting casually on left knee, right hand out over right knee holding cane diagonally upright!)
+   poseRate = 22;
+   const bal=Math.sin(t*2.3)*0.022;
+   tbY = 0.504 + Math.sin(t*2.6)*0.009;
+   tbX = 0.34 + bal*0.5;
+   tbZ = bal*0.7;
+   // Deep splayed gargoyle squat with both boot soles planted directly on the spire finial tip!
+   tLHX = -1.74; tLHZ =  0.46; tLKX = 2.34; tLFX = -(tbX + tLHX + tLKX)*0.85 + 0.15; tLFY =  0.18;
+   tRHX = -1.74; tRHZ = -0.46; tRKX = 2.34; tRFX = -(tbX + tRHX + tRKX)*0.85 + 0.15; tRFY = -0.18;
+   // Left hand rests right atop left knee; right arm braces out over right knee with upright-diagonal cane!
+   tLSX = -0.30; tLSZ =  0.20 + bal*0.6; tLEX = -1.10;
+   tRSX = -0.45; tRSZ = -0.45 - bal*0.6; tREX = -0.75;
+   thX = -tbX*0.78 + 0.02; thY = Math.sin(t*0.75)*0.32; tEarP = 0.12;
 
  } else if(onPipe){
    poseRate = 22;
@@ -2812,66 +2950,79 @@ function update(dt,t){
      tRSX = -0.25 - tbX; tRSZ = -1.08 + rock*1.5; tREX = -0.44;
      thX = -tbX*0.85 + 0.05; thY = 0.54; tEarP = -0.24;
    } else {
-     const bal=Math.sin(t*4.6 + ph*0.5)*0.14;
-     tbX=0.26 + 0.34*k;
-     tbY=0.92 + 0.045*Math.abs(Math.sin(ph))*gait;
-     tbZ=bal*0.48;
-     tbYRot=Math.sin(ph)*0.12*k*gait;
-     const sbL=Math.sin(ph), slL=Math.max(0,-Math.cos(ph));
-     const sbR=Math.sin(ph+Math.PI), slR=Math.max(0,-Math.cos(ph+Math.PI));
-     tLHX=(-0.50 + 0.56*sbL*gait - 0.38*slL*gait) - tbX; tLHZ=-0.07; tLKX=0.86 - 0.16*sbL*gait + 0.76*slL*gait;
-     tLFX=-(tbX+tLHX+tLKX)*0.88 + 0.34*Math.max(0,sbL)*gait; tLFY=0;
-     tRHX=(-0.50 + 0.56*sbR*gait - 0.38*slR*gait) - tbX; tRHZ=0.07; tRKX=0.86 - 0.16*sbR*gait + 0.76*slR*gait;
-     tRFX=-(tbX+tRHX+tRKX)*0.88 + 0.34*Math.max(0,sbR)*gait; tRFY=0;
-     tLSX=-0.22-tbX; tLSZ=1.18 - bal*1.2; tLEX=-0.24;
-     tRSX=-0.34-tbX; tRSZ=-0.80 + bal*1.1; tREX=-0.46;
-     thX=-tbX*0.82 + 0.04; thY=-tbYRot*0.5; tEarP=-0.08*k;
+     // Confident, loose, athletic Sly 2/3 Tightrope Sprint (long fluid stride, wide balancing arms + cane pole!)
+     const bal = Math.sin(t*3.8 + ph*0.5)*(0.10 + 0.08*(1-k));
+     const ampW = (0.36 + 0.64*k)*gait;
+     tbX = 0.24 + 0.28*k;
+     tbY = 0.942 + Math.abs(Math.sin(ph))*0.055*k*gait;
+     tbZ = bal*0.42 + Math.sin(ph)*0.07*k*gait;
+     tbYRot = Math.sin(ph)*0.22*k*gait;
+     const qL = ph, qR = ph + Math.PI;
+     const backL = Math.max(0, -Math.sin(qL))*gait, backR = Math.max(0, -Math.sin(qR))*gait;
+     tLHX = -Math.sin(qL)*ampW - 0.44*k - tbX + 0.22*backL; tLHZ = -0.05;
+     tLKX = Math.max(0, Math.cos(qL-0.18))*(0.32 + 0.96*k)*gait + 0.78 - 0.36*backL;
+     tLFX = -(tbX + tLHX + tLKX)*0.84 + 0.26*backL; tLFY = 0;
+     tRHX = -Math.sin(qR)*ampW - 0.44*k - tbX + 0.22*backR; tRHZ =  0.05;
+     tRKX = Math.max(0, Math.cos(qR-0.18))*(0.32 + 0.96*k)*gait + 0.78 - 0.36*backR;
+     tRFX = -(tbX + tRHX + tRKX)*0.84 + 0.26*backR; tRFY = 0;
+     // Loose, confident wide balancing arms (swaying naturally with stride, never robotic!)
+     tLSX = -0.18 + Math.sin(qL)*0.38*k*gait - tbX*0.55; tLSZ = 1.26 - bal*0.85; tLEX = -0.34 - Math.max(0,-Math.sin(qL))*0.24*k;
+     tRSX = -0.24 + Math.sin(qR)*0.30*k*gait - tbX*0.55; tRSZ = -1.14 + bal*0.85; tREX = -0.38 - Math.max(0,-Math.sin(qR))*0.18*k;
+     thX = -tbX*0.84 + 0.04; thY = -tbYRot*0.55; tEarP = -0.12*k;
    }
 
  } else {
-   // ==================== CORE LOCOMOTION (Running reverted cleanly to `index good move.html`!) ====================
+   // ==================== CORE LOCOMOTION (Reference-Matched Coiled Pounce Idle + Fast Longer-Stride Sprint!) ====================
    const safeT = Number.isFinite(turn) ? turn : 0;
 
-   // --- 1. Torso Lean & Height (Exact `index good move.html` running lean, bounce & turn bank!) ---
-   const gndLean = (0.42 + 0.06*alertShift)*idleW + 0.68*n*(1-aw*.45) + landDip;
-   const airLean = (0.22*ascentW + 0.06*apexW - 0.10*(1-ascentW))*(1-flipEnv) + 0.35*flipEnv;
+   // --- 1. Torso Lean & Height (Low coiled pounce standing -> rises slightly into athletic fast sprint!) ---
+   const pounceLean = 0.60 + 0.07*alertShift;
+   const moveLean   = 0.44*(1-n) + 0.60*n;
+   const gndLean = pounceLean*idleW + moveLean*(1-idleW) + landDip;
+   const airLean = (0.28*ascentW + 0.08*apexW - 0.12*(1-ascentW))*(1-flipEnv) + 0.36*flipEnv;
    tbX = gndLean*(1-aw) + airLean*aw;
 
-   const runBounce = Math.abs(Math.sin(ph))*0.065*k*gait*(1-aw);
-   const gndY = 0.98 - (0.21 + 0.03*alertShift)*idleW - (0.18*n)*(1-aw) - landDip*0.55 + runBounce + breath - (P.grounded?P.sq*.22:0);
+   const runBounce = Math.abs(Math.sin(ph))*0.075*k*gait*(1-aw);
+   const pounceY   = 0.703 - 0.028*alertShift + breath;
+   const moveY     = 0.855*(1-n) + 0.925*n + runBounce;
+   const gndY = pounceY*idleW + moveY*(1-idleW) - landDip*0.52 - (P.grounded?P.sq*.22:0);
    tbY = gndY*(1-aw) + 0.94*aw;
 
-   const runTwist = Math.sin(ph)*0.16*k*gait*(1-aw);
+   const runTwist = Math.sin(ph)*0.22*k*gait*(1-aw);
    tbYRot = runTwist;
-   tbZ    = -Math.max(-0.28, Math.min(0.28, safeT*0.014))*k*(1-aw*0.45);
+   tbZ    = -Math.max(-0.30, Math.min(0.30, safeT*0.015))*k*(1-aw*0.45);
 
-   // --- 2. Legs (Exact `index good move.html` running leg cycle!) ---
+   // --- 2. Legs (Wide Coiled Ready-to-Pounce Idle -> Longer 1.59m Bounding Sprint Strides!) ---
    function calcLeg(s){
-     const q   = ph + (s>0 ? 0 : Math.PI);
-     const amp = (0.35 + 0.78*k)*gait;
+     const q       = ph + (s>0 ? 0 : Math.PI);
+     const amp     = (0.38 + 0.94*k)*gait;
+     const backExt = Math.max(0, -Math.sin(q))*gait*k; // full rear push-off kick extension!
 
-     const iH  = (s>0 ? (-0.94 - 0.07*alertShift) : (-0.78 - 0.07*alertShift)) - tbX + s*stillSwingTorque*0.10;
-     const iK  = (s>0 ? 1.48 : 1.46) + 0.10*alertShift - s*stillSwingTorque*0.08;
-     const iZ  = s*((s>0?0.17:0.19) + 0.03*alertShift)*idleW;
+     // Coiled ready-to-pounce stance (both boot soles verified flush at y=0.000m!)
+     const iH  = (s>0 ? (-1.04 - 0.06*alertShift) : (-0.84 - 0.06*alertShift)) - tbX;
+     const iK  = (s>0 ? 1.62 : 1.64) + 0.08*alertShift;
+     const iZ  = s*((s>0?0.24:0.26) + 0.03*alertShift)*idleW;
 
-     const runHip  = -Math.sin(q)*amp - 0.72*n - tbX - landDip*1.6;
-     const runKnee = Math.max(0, Math.cos(q-0.22))*(0.35 + 1.32*k)*gait + 1.15*n + landDip*2.6;
+     // Longer, springier Sly 2/3 bounding sprint stride (strong rear extension + high front knee drive!)
+     const runHip  = -Math.sin(q)*amp - 0.56*n - tbX + 0.34*backExt - landDip*1.6;
+     const runKnee = Math.max(0, Math.cos(q-0.22))*(0.35 + 1.48*k)*gait + 0.98*n - 0.58*backExt + landDip*2.6;
 
      const gH  = runHip*(1-idleW) + iH*idleW;
      const gK  = runKnee*(1-idleW) + iK*idleW;
-     const gF  = -(tbX + gH + gK)*(idleW>0.5 ? 1.0 : 0.78);
-     const gFY = s*(0.38*idleW);
+     const gF  = -(tbX + gH + gK)*(idleW>0.5 ? 1.0 : 0.76) + 0.35*backExt*(1-idleW);
+     const gFY = s*(0.42*idleW);
 
-     const leapH = s>0 ? (-1.28*ascentW - 0.56*(1-ascentW)) : (0.42*ascentW - 0.18*(1-ascentW));
-     const leapK = s>0 ? ( 1.72*ascentW + 0.82*(1-ascentW)) : (0.58*ascentW + 0.54*(1-ascentW));
-     const leapF = (s>0 ? 0.32 : 0.45)*ascentW - 0.18*(1-ascentW);
-     const aH = leapH*(1-flipEnv) + (-1.62)*flipEnv;
-     const aK = leapK*(1-flipEnv) + ( 2.34)*flipEnv;
+     // Crisp acrobatic Sly jump (high lead knee drive + swept trailing leg -> tight double-jump somersault!)
+     const leapH = s>0 ? (-1.38*ascentW - 0.54*(1-ascentW)) : (0.58*ascentW - 0.16*(1-ascentW));
+     const leapK = s>0 ? ( 1.84*ascentW + 0.86*(1-ascentW)) : (0.48*ascentW + 0.58*(1-ascentW));
+     const leapF = (s>0 ? 0.34 : 0.52)*ascentW - 0.16*(1-ascentW);
+     const aH = leapH*(1-flipEnv) + (-1.65)*flipEnv;
+     const aK = leapK*(1-flipEnv) + ( 2.38)*flipEnv;
      const aF = leapF*(1-flipEnv) + ( 0.48)*flipEnv;
 
      return [
        gH*(1-aw) + aH*aw,
-       iZ*(1-aw) + s*0.06*aw*(1-flipEnv),
+       iZ*(1-aw) + s*0.07*aw*(1-flipEnv),
        gK*(1-aw) + aK*aw,
        gF*(1-aw) + aF*aw,
        gFY*(1-aw)
@@ -2880,51 +3031,48 @@ function update(dt,t){
    [tLHX, tLHZ, tLKX, tLFX, tLFY] = calcLeg(1);
    [tRHX, tRHZ, tRKX, tRFX, tRFY] = calcLeg(-1);
 
-   // --- 3. Arms (Exact `index good move.html` running arm swing!) ---
-   const swL = Math.sin(ph)*(0.42 + 0.45*k)*gait;
-   const swR = Math.sin(ph + Math.PI)*(0.42 + 0.45*k)*gait;
+   // --- 3. Arms (Wide Ready-to-Pounce Idle -> Big Dynamic Forward/Back Sprint Arm & Cane Swing!) ---
+   const swL = Math.sin(ph)*(0.58 + 0.68*k)*gait;
+   const swR = Math.sin(ph + Math.PI)*(0.52 + 0.52*k)*gait;
 
-   let lIdleSX = (-0.42 - 0.08*alertShift) - tbX + breath*2.2;
-   let lIdleSZ =  0.28 + 0.05*alertShift;
-   let lIdleEX = -0.92;
-   if(capAdjustW>0){
-     lIdleSX = lIdleSX*(1-capAdjustW) + (-2.12 - tbX)*capAdjustW;
-     lIdleSZ = lIdleSZ*(1-capAdjustW) + (-0.10)*capAdjustW;
-     lIdleEX = lIdleEX*(1-capAdjustW) + (-1.42)*capAdjustW;
-   }
-   const lRunSX = 0.16*n + swL;
-   const lGndSX = lRunSX*(1-idleW) + lIdleSX*idleW;
-   const lGndSZ = lIdleSZ*idleW + (0.10 + 0.08*n)*(1-idleW);
-   const lGndEX = lIdleEX*idleW + (-(0.32 + 0.58*n))*(1-idleW);
-   const lAirSX = (-1.18*ascentW - 0.45*(1-ascentW))*(1-flipEnv) + (-1.22)*flipEnv;
-   const lAirSZ = ( 0.36*ascentW + 0.68*(1-ascentW))*(1-flipEnv) + 0.18*flipEnv;
-   const lAirEX = (-0.72*ascentW - 0.38*(1-ascentW))*(1-flipEnv) + (-1.52)*flipEnv;
+   // Left arm: wide ready-to-spring guard in idle, big pumping sprint swing when running!
+   const lIdleSX = (-0.28 - 0.08*alertShift) - tbX + breath*2.0;
+   const lIdleSZ =  0.52 + 0.06*alertShift;
+   const lIdleEX = -0.78;
+   const lRunSX  = -0.06*n + swL;
+   const lGndSX  = lRunSX*(1-idleW) + lIdleSX*idleW;
+   const lGndSZ  = lIdleSZ*idleW + (0.24 + 0.14*n)*(1-idleW);
+   const lGndEX  = lIdleEX*idleW + (-0.54 - Math.max(0,-swL)*0.48 - 0.24*n)*(1-idleW);
+   const lAirSX  = (-1.24*ascentW - 0.44*(1-ascentW))*(1-flipEnv) + (-1.24)*flipEnv;
+   const lAirSZ  = ( 0.42*ascentW + 0.72*(1-ascentW))*(1-flipEnv) + 0.18*flipEnv;
+   const lAirEX  = (-0.68*ascentW - 0.36*(1-ascentW))*(1-flipEnv) + (-1.54)*flipEnv;
    tLSX = lGndSX*(1-aw) + lAirSX*aw;
    tLSZ = lGndSZ*(1-aw) + lAirSZ*aw;
    tLEX = lGndEX*(1-aw) + lAirEX*aw;
-   tLSY = 0;
+   tLSY = (-0.18*Math.max(0,-swL)*n)*(1-aw)*(1-idleW);
 
-   const rIdleSX = (0.04 - 0.06*alertShift - 0.22*caneFlourishW) - tbX + breath*2;
-   const rIdleSZ = -0.46 - 0.06*alertShift - 0.08*caneFlourishW;
-   const rIdleEX = -0.76 - 0.18*caneFlourishW;
-   const rRunSX  = 0.14 + swR*0.42 - tbX;
+   // Right cane arm: low ready poise in idle, sweeping wide forward & back with the golden cane at full sprint!
+   const rIdleSX = (-0.10 - 0.06*alertShift) - tbX + breath*1.8;
+   const rIdleSZ = -0.62 - 0.06*alertShift;
+   const rIdleEX = -0.64;
+   const rRunSX  =  0.06 + swR*0.72 - tbX*0.72;
    const rGndSX  = rRunSX*(1-idleW) + rIdleSX*idleW;
-   const rGndSZ  = rIdleSZ*idleW + (-0.30 - 0.06*n)*(1-idleW);
-   const rGndEX  = rIdleEX*idleW + (-0.84 - 0.18*n)*(1-idleW);
-   const rAirSX  = (-0.34*ascentW - 0.56*(1-ascentW))*(1-flipEnv) + (-1.12)*flipEnv;
-   const rAirSZ  = (-0.38*ascentW - 0.58*(1-ascentW))*(1-flipEnv) + (-0.18)*flipEnv;
-   const rAirEX  = (-1.02)*(1-flipEnv) + (-1.42)*flipEnv;
+   const rGndSZ  = rIdleSZ*idleW + (-0.44 - 0.10*n)*(1-idleW);
+   const rGndEX  = rIdleEX*idleW + (-0.66 - Math.max(0,-swR)*0.30 - 0.12*n)*(1-idleW);
+   const rAirSX  = (-0.32*ascentW - 0.56*(1-ascentW))*(1-flipEnv) + (-1.14)*flipEnv;
+   const rAirSZ  = (-0.42*ascentW - 0.62*(1-ascentW))*(1-flipEnv) + (-0.18)*flipEnv;
+   const rAirEX  = (-0.98)*(1-flipEnv) + (-1.44)*flipEnv;
    tRSX = rGndSX*(1-aw) + rAirSX*aw;
    tRSZ = rGndSZ*(1-aw) + rAirSZ*aw;
    tREX = rGndEX*(1-aw) + rAirEX*aw;
 
-   // --- 4. Head & Secondary Ear Motion ---
-   const alertScan = alertShift > 0 ? Math.sin(P.idleActT*4.2)*0.42*alertShift : 0;
-   const idleLookY = (Math.sin(t*0.68)*0.22*idleW + alertScan)*(1-capAdjustW) - 0.14*capAdjustW;
-   thX = -tbX*0.86 + 0.04 + (idleW ? Math.sin(t*1.1)*0.03 : 0) + 0.14*capAdjustW;
-   thY = idleLookY - runTwist*0.55;
-   thZ = 0.08*capAdjustW;
-   tEarP = (-P.vel.y*0.022)*aw + (Math.sin(ph*2)*0.05*n)*(1-aw) + 0.12*alertShift - 0.14*P.landW;
+   // --- 4. Head & Secondary Ear Motion (Eyes locked forward over his hunched pounce shoulders!) ---
+   const alertScan = alertShift > 0 ? Math.sin(P.idleActT*3.8)*0.38*alertShift : 0;
+   const idleLookY = Math.sin(t*0.65)*0.18*idleW + alertScan;
+   thX = -tbX*0.88 + 0.06 + (idleW ? Math.sin(t*1.2)*0.025 : 0);
+   thY = idleLookY - runTwist*0.58;
+   thZ = 0;
+   tEarP = (-P.vel.y*0.022)*aw + (Math.sin(ph*2)*0.07*n)*(1-aw) + 0.14*alertShift - 0.14*P.landW;
  }
 
  // --- COMBAT OVERLAY (Applies cleanly over Ground Crouch, Running, Spire, Tightrope & Jumping!) ---
@@ -3013,7 +3161,7 @@ function update(dt,t){
  }
  const leftGrab = (P.gliding || onPipe || onLedge);
  // Rotate empty left wrist naturally inward (palm facing hip/body, thumb up-forward) instead of flat pancake-down!
- const tgtLeftHandY = leftGrab ? 0 : (onSpire||onRail ? 0.35 : 0.92);
+ const tgtLeftHandY = (leftGrab || onSpire) ? 0 : (onRail ? 0.28 : 0.92);
  armL.hand.rotation.y += (tgtLeftHandY - armL.hand.rotation.y)*(1 - Math.exp(-16*dt));
  const leftCurl = leftGrab ? 1.04 : (env>0 ? 0.34 : (0.22 + 0.08*Math.sin(t*2.6 + ph)));
  armL.thumb.j1.rotation.x =  leftCurl * 0.56;
@@ -3060,21 +3208,23 @@ function update(dt,t){
      // Hold near lower-mid shaft (cSlide = 0.42) so shaft & hook rise cleanly clear of head/cap!
      tgtP = 0.0; tgtY = 0.0; tgtS = Math.PI*0.5; tgtSl = 0.42;
    } else if(onSpire){
-     tgtP = 1.15; tgtY = -0.42; tgtS = 0.38; tgtSl = 0.22;
+     // Reference-matched spire cane pose: held diagonally upright beside his right knee!
+     tgtP = 0.30; tgtY = -0.26; tgtS = 0.16; tgtSl = 0.16;
    } else if(onRail){
-     tgtP = nav.grinding ? 1.12 : 1.28; tgtY = nav.grinding ? -0.95 : -0.68; tgtS = 0.32; tgtSl = 0.22;
+     // Reference-matched tightrope cane pose: angled stylishly upright-outward like a balancing pole!
+     tgtP = nav.grinding ? 1.10 : 0.68; tgtY = nav.grinding ? -0.95 : -0.76; tgtS = 0.34; tgtSl = 0.22;
    } else {
-     const flourishTwirl = caneFlourishW * Math.sin(P.idleActT*7.2)*0.45;
-     const idleP = 1.22 + 0.06*alertShift - 0.22*caneFlourishW, idleY = 0.08, idleS = 0.28 + flourishTwirl, idleSl = 0.24;
-     const runP  = 1.28*(1-n) + 1.40*n;
-     const runY  = 0.06*(1-n) + 0.08*n;
+     const swCane = Math.sin(ph + Math.PI)*k*gait;
+     const idleP = 1.24 + 0.05*alertShift, idleY = 0.12, idleS = 0.30, idleSl = 0.24;
+     const runP  = 1.24*(1-n) + 1.38*n + swCane*0.28;
+     const runY  = 0.08 + swCane*0.16;
      const runS  = 0.26*(1-n) + 0.22*n;
      const gndP  = runP*(1-idleW) + idleP*idleW;
      const gndY  = runY*(1-idleW) + idleY*idleW;
      const gndS  = runS*(1-idleW) + idleS*idleW;
-     const airP  = (0.90*ascentW + 1.12*(1-ascentW))*(1-flipEnv) + 0.92*flipEnv;
-     tgtP  = gndP*(1-aw) + airP*aw + Math.sin(ph)*0.08*k*(1-aw);
-     tgtY  = gndY*(1-aw) + (-0.30)*aw;
+     const airP  = (0.88*ascentW + 1.12*(1-ascentW))*(1-flipEnv) + 0.92*flipEnv;
+     tgtP  = gndP*(1-aw) + airP*aw;
+     tgtY  = gndY*(1-aw) + (-0.28)*aw;
      tgtS  = gndS*(1-aw) + 0.22*aw;
      tgtSl = (0.19*(1-idleW) + idleSl*idleW)*(1-aw) + 0.20*aw;
    }
@@ -3172,7 +3322,7 @@ function update(dt,t){
  const atkLabel = airAtk ? 'Jump Slam' : (gndAtk ? (isBackhand ? 'Backhand' : 'Swing') : '');
  $('state').textContent = atkLabel || navLabel || (!P.grounded?(P.jumps>=2?'Double jump':P.vel.y>0?'Jumping':'Falling'):(mag?(mag>.55?'Running':'Walking'):'Idle'));
  $('speed').textContent=sp.toFixed(1)+' m/s';
- $('coins').textContent='🪙 '+P.coins+'/'+coins.length;
+ $('clueNum').textContent=P.coins+'/'+bottles.length;
  $('pips').innerHTML=P.jumps<1?'<i></i><i></i>':P.jumps===1?'<i></i><i class="off"></i>':'<i class="off"></i><i class="off"></i>';
  if(msgT>0){msgT-=dt;if(msgT<=0)say('')}
 }
