@@ -14,6 +14,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #pips{display:inline-block;margin-left:6px}
 #pips i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ffd25a;margin-right:4px;vertical-align:-1px}
 #pips i.off{background:#ffffff40}
+#pips i.tri{background:#52ff98;box-shadow:0 0 7px #52ff98cc}
+#pips i.tri.off{background:#52ff9836;box-shadow:none}
 #topR{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:8px;align-items:center}
 #topR button{border:0;border-radius:12px;padding:11px 14px;font:600 13px inherit;background:#f4efe4;color:#2a1d4a;touch-action:manipulation}
 #topBtn{background:#cde7ff!important;color:#182754!important}
@@ -175,7 +177,20 @@ const SFX=(()=>{
     guardKO(){init();tone(190,62,0.18,'triangle',0.24);tone(580,1180,0.18,'sine',0.11,0.04);noise(0.16,1800,420,1.1,0.18);},
     alert(){init();tone(540,860,0.09,'sawtooth',0.08,0);tone(860,1140,0.13,'triangle',0.10,0.07);},
     hurt(){init();tone(170,58,0.20,'sawtooth',0.14);noise(0.12,720,220,1.2,0.16);},
-    allClues(){init();[523,659,784,1046,1318,1568].forEach((f,i)=>tone(f,f*1.01,0.28,'triangle',0.12,i*0.075));},
+    allClues(){
+      init();
+      // Heavy Cooper Vault stone-and-iron door rumble + triumphant emerald-gold fanfare!
+      tone(98,64,0.42,'sawtooth',0.09,0);
+      noise(0.38,260,120,1.2,0.13,0);
+      [523,659,784,1046,1318,1568,2093].forEach((f,i)=>tone(f,f*1.015,0.30,'triangle',0.12,0.14+i*0.07));
+    },
+    tripleJump(){
+      init();
+      tone(440,880,0.15,'triangle',0.13,0);
+      tone(659,1318,0.18,'sine',0.11,0.025);
+      tone(988,1975,0.22,'sine',0.09,0.055);
+      noise(0.18,1100,3200,1.8,0.10,0);
+    },
     bottleClink(vol=0.05){
       // Iconic Sly 2 proximity glass clink-clink rhythm when near an unbroken clue bottle!
       if(!ctx||ctx.state!=='running')return;
@@ -258,8 +273,8 @@ const scene=new T.Scene();
 {const c=document.createElement('canvas');c.width=4;c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);
  g.addColorStop(0,'#1d1a4d');g.addColorStop(.5,'#6b3f90');g.addColorStop(.85,'#ee7f6a');g.addColorStop(1,'#ffc58a');x.fillStyle=g;x.fillRect(0,0,4,256);
  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;scene.background=t;}
-scene.fog=new T.Fog(0x9a5a8c,88,330);
-const camera=new T.PerspectiveCamera(52,innerWidth/innerHeight,.1,560);
+scene.fog=new T.Fog(0x9a5a8c,118,430);
+const camera=new T.PerspectiveCamera(52,innerWidth/innerHeight,.1,720);
 scene.add(new T.HemisphereLight(0xc9b8ff,0x4a3350,0.96));
 const sun=new T.DirectionalLight(0xffc896,1.55);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);
 Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:80});sun.shadow.bias=-.0006;scene.add(sun,sun.target);
@@ -281,21 +296,29 @@ function roof(x,z,w,d,top,ci){
  [[0,d/2+.1,w+.5,.3],[0,-d/2-.1,w+.5,.3],[w/2+.1,0,.3,d+.5],[-w/2-.1,0,.3,d+.5]].forEach(a=>mesh(new T.BoxGeometry(a[2],.22,a[3]),cm,x+a[0],top+.11,z+a[1]));
  solids.push({x,z,hw:w/2+.25,hd:d/2+.25,top,bottom:top-60,roof:true});}
 function block(x,z,w,d,h,base,col){mesh(new T.BoxGeometry(w,h,d),M(col,.75),x,base+h/2,z);solids.push({x,z,hw:w/2,hd:d/2,top:base+h,bottom:base});}
-// [x, z, width, depth, top height, colour] — Wide Parisian Rooftop District Built for Long Ziplines, Gliding & Flow!
+// [x, z, width, depth, top height, colour] — Grand Expanded Parisian Rooftop Skyline (23 Playable Rooftops!)
 [
-  // Core ascending spine (stretched spacing for exciting gaps & long slides!)
+  // Core ascending spine (0..9)
   [0,16,48,44,0,0],[0,-28,14,14,0,1],[22,-28,10,10,4.4,2],[22,-56,10,12,9.2,3],[0,-66,15,14,14.2,4],
   [0,-85,5.0,5.0,16.0,0],[-9.0,-98,5.0,5.0,18.0,1],[0,-112,5.0,5.0,20.0,2],[9.0,-126,5.0,5.0,22.0,3],[0,-146,18,18,25.2,4],
   // West flanking district (West Plaza -> West Clocktower -> West Overlook)
   [-34,-28,16,16,3.2,3],[-36,-72,16,18,12.0,2],[-36,-120,15,15,19.0,0],
   // East flanking district (East Terrace -> East Bell -> East High Loft -> East Summit)
-  [44,-2,17,17,3.8,1],[46,-46,16,18,11.2,4],[42,-98,15,15,17.6,2],[36,-142,13,13,22.4,1]
+  [44,-2,17,17,3.8,1],[46,-46,16,18,11.2,4],[42,-98,15,15,17.6,2],[36,-142,13,13,22.4,1],
+  // NEW DISTRICT 1: South-West "Le Château Noir" Neon Nightclub (17)
+  [-46,20,20,22,4.2,4],
+  // NEW DISTRICT 2: South-East "Parisienne Opera House" (18)
+  [45,32,20,20,6.4,3],
+  // NEW DISTRICT 3: Far-West "Montmartre Windmill" (19)
+  [-66,-52,18,18,14.8,0],
+  // NEW DISTRICT 4: Northern Sky-Bridges & "Tour d'Or" Grand Citadel (20..22)
+  [-32,-166,14,14,24.8,2],[32,-166,14,14,24.8,0],[0,-186,22,20,29.0,1]
 ].forEach(a=>roof(...a));
 
-// Clean rooftop architectural detail helper (skylights & penthouse roof caps — climbable/standable without clutter!)
-function skylight(x,z,w,d,base){
+// Clean rooftop architectural detail helpers (skylights & penthouse towers — climbable without clutter!)
+function skylight(x,z,w,d,base,tint=0x76b8e8,em=0x1b3a66){
   block(x,z,w,d,0.55,base,0x646c88);
-  mesh(new T.BoxGeometry(w-.35,0.28,d-.35),new T.MeshStandardMaterial({color:0x76b8e8,emissive:0x1b3a66,emissiveIntensity:.35,roughness:.25,metalness:.2}),x,base+0.64,z);
+  mesh(new T.BoxGeometry(w-.35,0.28,d-.35),new T.MeshStandardMaterial({color:tint,emissive:em,emissiveIntensity:.42,roughness:.25,metalness:.2}),x,base+0.64,z);
 }
 const beaconMat=new T.MeshBasicMaterial({color:0xffdf88});
 function tower(x,z,w,d,h,base,col){
@@ -306,7 +329,7 @@ function tower(x,z,w,d,h,base,col){
   mesh(new T.SphereGeometry(.12,8,6),beaconMat,lx,ly+0.60,lz,false);
 }
 
-// Spacious rooftop vents, crates & skylights (clear parkour lanes everywhere!)
+// Spacious rooftop vents, crates & skylights across all 23 rooftops (clear parkour & guard lanes everywhere!)
 block(-4.5,7.5,2.6,2.2,1.3,0,0x4d8c96);block(5.5,-1.5,1.6,1.6,2.6,0,0xa5584a);block(-5.5,-3.2,1.8,1.8,1.0,0,0xc9a05a);
 block(-15.5,26,2.2,7.5,1.1,0,0x4d8c96);block(16.5,29.5,2.6,2.6,2.6,0,0xc9a05a);block(-4,31,5.5,2.2,.8,0,0xa5584a);
 block(-4.0,-28,2.0,2.0,.9,0,0xc9a05a);block(-2.0,-28,2.0,2.0,1.8,0,0xb88a46);block(4.5,-67,2.2,2.2,1.2,14.2,0x4d8c96);
@@ -316,44 +339,86 @@ skylight(45,-1,4.0,3.6,3.8);
 skylight(41,-99,3.8,3.2,17.6);
 block(-33,-68,2.2,2.0,1.2,12.0,0xc9a05a);
 block(43,-42,2.2,2.2,1.2,11.2,0x4d8c96);
+// Skylights & stepping crates on the 6 new rooftops!
+skylight(-42.5,24.5,4.2,3.4,4.2,0xdf72ff,0x58146e); // Neon magenta nightclub skylight!
+skylight( 40.5,27.5,4.2,3.6,6.4,0x7ee6c4,0x145044); // Opera patina skylight!
+skylight(-62.5,-47.5,3.6,3.2,14.8,0xffca7a,0x5a3210); // Warm Montmartre loft skylight!
+skylight(  0.0,-181.6,4.0,2.6,29.0,0xffe488,0x5a4010); // Golden Citadel skylight!
+block(-35.5,-169.5,2.2,2.0,1.2,24.8,0xc9a05a);
+block( 35.5,-169.5,2.2,2.0,1.2,24.8,0x4d8c96);
 
-// 6 Pipe-Climbable Penthouse & Lookout Towers (high launch perches for 25m-66m ziplines & paragliding!)
-tower(-18.5,  -0.5, 4.8, 4.8, 9.6,  0.0, 0x495b78); // Start Roof West Penthouse (top y=9.6)
-tower( 18.5,  16.0, 4.4, 4.4, 6.2,  0.0, 0x664e78); // Start Roof East Lookout (top y=6.2)
-tower(-39.0, -76.0, 5.0, 5.0, 8.8, 12.0, 0x556482); // West Clocktower Loft (top y=20.8)
-tower( 49.0, -50.0, 4.8, 4.8, 7.8, 11.2, 0x73526e); // East Bell Tower (top y=19.0)
-tower( 45.0,-101.0, 4.4, 4.4, 6.6, 17.6, 0x4a6b7c); // East High Loft Tower (top y=24.2)
-tower( -5.8,-150.5, 4.4, 4.4, 5.6, 25.2, 0x4f5f82); // Goal Roof Grand Zipline Lookout (top y=30.8 — `Top` spawn!)
+// 10 Pipe-Climbable Penthouse & Landmark Towers (high launch perches for 22m-98m ziplines & paragliding!)
+tower(-18.5,  -0.5, 4.8, 4.8,  9.6,  0.0, 0x495b78); // Start Roof West Penthouse (top y=9.6)
+tower( 18.5,  16.0, 4.4, 4.4,  6.2,  0.0, 0x664e78); // Start Roof East Lookout (top y=6.2)
+tower(-39.0, -76.0, 5.0, 5.0,  8.8, 12.0, 0x556482); // West Clocktower Loft (top y=20.8)
+tower( 49.0, -50.0, 4.8, 4.8,  7.8, 11.2, 0x73526e); // East Bell Tower (top y=19.0)
+tower( 45.0,-101.0, 4.4, 4.4,  6.6, 17.6, 0x4a6b7c); // East High Loft Tower (top y=24.2)
+tower( -5.8,-150.5, 4.4, 4.4,  5.6, 25.2, 0x4f5f82); // Goal Roof Lookout (top y=30.8)
+tower(-50.5,  25.5, 4.8, 4.8,  8.2,  4.2, 0x562b6a); // NEW Le Château DJ Loft (top y=12.4)
+tower( 48.5,  35.5, 5.2, 5.2,  7.2,  6.4, 0x466d6c); // NEW Opera House Balcony Tower (top y=13.6)
+tower(-69.5, -55.5, 5.0, 5.0, 10.2, 14.8, 0x863644); // NEW Montmartre Windmill Tower (top y=25.0)
+tower(  0.0,-189.0, 6.4, 6.4, 10.2, 29.0, 0x3e4866); // NEW Tour d'Or Summit Deck (top y=39.2 — `Top` spawn!)
 
-// Distant Parisian twilight skyline (wider panoramic ring clearing all expanded buildings!)
+// Distant Parisian twilight skyline (huge panoramic ring clearing all 23 expanded rooftops!)
 const mansardM=M(0x2d2b48,.85);
-for(let i=0;i<60;i++){
-  const a=(i/60)*6.283 + (Math.random()-.5)*.08,r=126+Math.random()*95,w=9+Math.random()*15,h=26+Math.random()*78,d=9+Math.random()*15;
-  const bx=6+Math.cos(a)*r, by=-24+h/2+Math.random()*18, bz=-62+Math.sin(a)*r;
+for(let i=0;i<74;i++){
+  const a=(i/74)*6.283 + (Math.random()-.5)*.07,r=165+Math.random()*105,w=10+Math.random()*16,h=28+Math.random()*86,d=10+Math.random()*16;
+  const bx=-4+Math.cos(a)*r, by=-24+h/2+Math.random()*20, bz=-76+Math.sin(a)*r;
   mesh(new T.BoxGeometry(w,h,d),facade(WALLS[i%5],w,h),bx,by,bz,false);
   if(i%2===0){
-    const rh=4.0+Math.random()*5.0;
+    const rh=4.2+Math.random()*5.5;
     const cap=new T.Mesh(new T.CylinderGeometry(Math.min(w,d)*0.32,Math.min(w,d)*0.68,rh,4),mansardM);
     cap.position.set(bx,by+h/2+rh/2,bz);cap.rotation.y=Math.PI/4;world.add(cap);
-    if(i%6===0){
-      const spk=new T.Mesh(new T.ConeGeometry(.50,8+Math.random()*6,6),mansardM);
-      spk.position.set(bx,by+h/2+rh+4.0,bz);world.add(spk);
+    if(i%5===0){
+      const spk=new T.Mesh(new T.ConeGeometry(.55,9+Math.random()*7,6),mansardM);
+      spk.position.set(bx,by+h/2+rh+4.5,bz);world.add(spk);
     }
   }
 }
+
+// Distant Parisian Eiffel Tower Horizon Silhouette rising softly in the northern twilight mist!
+{
+  const ef=new T.Group(); ef.position.set(-46, -24, -335); world.add(ef);
+  const efM=new T.MeshBasicMaterial({color:0x3c2c58,fog:true});
+  const legG=new T.CylinderGeometry(1.1, 3.6, 56, 6);
+  for(const [sx,sz] of [[-12,-12],[12,-12],[-12,12],[12,12]]){
+    const l=new T.Mesh(legG,efM); l.position.set(sx*0.65, 28, sz*0.65);
+    l.rotation.z = sx>0 ? 0.16 : -0.16; l.rotation.x = sz>0 ? -0.16 : 0.16; ef.add(l);
+  }
+  const d1=new T.Mesh(new T.BoxGeometry(20,3.2,20),efM); d1.position.y=32; ef.add(d1);
+  const d2=new T.Mesh(new T.BoxGeometry(12,2.8,12),efM); d2.position.y=60; ef.add(d2);
+  const mid=new T.Mesh(new T.CylinderGeometry(4.2,9.5,32,4),efM); mid.position.y=46; mid.rotation.y=Math.PI/4; ef.add(mid);
+  const top=new T.Mesh(new T.ConeGeometry(4.5,64,4),efM); top.position.y=94; top.rotation.y=Math.PI/4; ef.add(top);
+  const tipLight=new T.Mesh(new T.SphereGeometry(1.5,8,6),new T.MeshBasicMaterial({color:0xffe498,fog:false}));
+  tipLight.position.y=127; ef.add(tipLight);
+}
+
+// Shimmering Midnight Parisian Seine Canal Water Plane far below the rooftops (y = -22)!
+{
+  const wc=document.createElement('canvas');wc.width=256;wc.height=256;const wg=wc.getContext('2d');
+  wg.fillStyle='#19183a';wg.fillRect(0,0,256,256);
+  for(let i=0;i<90;i++){
+    wg.fillStyle=i%3===0?'rgba(255,214,126,0.14)':(i%3===1?'rgba(140,115,215,0.12)':'rgba(85,155,220,0.10)');
+    wg.fillRect(Math.random()*240, Math.random()*252, 10+Math.random()*36, 2+Math.random()*3);
+  }
+  const wt=new T.CanvasTexture(wc);wt.wrapS=wt.wrapT=T.RepeatWrapping;wt.repeat.set(22,22);wt.encoding=T.sRGBEncoding;
+  const water=new T.Mesh(new T.PlaneGeometry(660,660),new T.MeshStandardMaterial({map:wt,color:0x2a2958,roughness:0.26,metalness:0.35}));
+  water.rotation.x=-Math.PI/2; water.position.set(0,-22,-75); world.add(water);
+}
+
 // Stars + iconic glowing Sly 2 Parisian Harvest Moon hanging over the northern skyline!
-const sp=[];for(let i=0;i<280;i++){const a=Math.random()*6.283,e=.15+Math.random()*1.2,r=360;sp.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r)}
+const sp=[];for(let i=0;i<320;i++){const a=Math.random()*6.283,e=.15+Math.random()*1.2,r=440;sp.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r)}
 const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(sp,3));
 const stars=new T.Points(sg,new T.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false}));scene.add(stars);
 const moonGroup=new T.Group();
 {
-  const mDisc=new T.Mesh(new T.SphereGeometry(18,24,18),new T.MeshBasicMaterial({color:0xfff4cc,fog:false}));
+  const mDisc=new T.Mesh(new T.SphereGeometry(20,24,18),new T.MeshBasicMaterial({color:0xfff4cc,fog:false}));
   const mc=document.createElement('canvas');mc.width=mc.height=128;const mg=mc.getContext('2d');
   const mrg=mg.createRadialGradient(64,64,14,64,64,64);
   mrg.addColorStop(0,'rgba(255,238,180,0.45)');mrg.addColorStop(0.45,'rgba(200,175,255,0.16)');mrg.addColorStop(1,'rgba(160,120,255,0)');
   mg.fillStyle=mrg;mg.fillRect(0,0,128,128);
   const mHalo=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(mc),transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));
-  mHalo.scale.setScalar(95);
+  mHalo.scale.setScalar(105);
   moonGroup.add(mDisc,mHalo);
   scene.add(moonGroup);
 }
@@ -362,31 +427,49 @@ const goalPos=new T.Vector3(0,26.8,-146);
 const goal=new T.Mesh(new T.TorusGeometry(1.2,.14,12,32),new T.MeshStandardMaterial({color:0xffc83c,emissive:0xffa000,emissiveIntensity:.8,roughness:.3,metalness:.6}));goal.position.copy(goalPos);scene.add(goal);
 const beam=new T.Mesh(new T.CylinderGeometry(.95,.95,52,16,1,true),new T.MeshBasicMaterial({color:0xffd870,transparent:true,opacity:.18,side:T.DoubleSide,depthWrite:false,fog:false}));beam.position.set(0,46,-146);scene.add(beam);
 
-// ---------- Parisian Rooftop Landmarks, Chimneys, Awnings & Mid-Level Street Depth ----------
-// 1. Climbable Parisian Terracotta Chimney Stacks along outer rooftop corners (clear of sprint & guard lanes!)
-const potM=M(0x9a4834,.82), brickM=M(0x6e484a,.86);
-function chimney(x,z,h,base){
+// ---------- Parisian Rooftop Landmarks, Chimneys, Smoke Wisps, Bistro Lanterns, Awnings & Mid-Level Street Depth ----------
+// 1. Climbable Parisian Terracotta Chimney Stacks (16 stacks + gentle drifting smoke puffs!)
+const potM=M(0x9a4834,.82);
+const smokeTex=(()=>{
+  const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d');
+  const rg=g.createRadialGradient(32,32,4,32,32,30);
+  rg.addColorStop(0,'rgba(235,220,245,0.34)');rg.addColorStop(0.6,'rgba(180,160,210,0.12)');rg.addColorStop(1,'rgba(150,130,190,0)');
+  g.fillStyle=rg;g.fillRect(0,0,64,64);
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t;
+})();
+const smokePuffs=[];
+function chimney(x,z,h,base,withSmoke=false){
   block(x,z,1.5,1.5,h,base,0x6e484a);
   mesh(new T.BoxGeometry(1.72,.22,1.72),M(0x8890ad,.8),x,base+h+0.04,z);
   for(const [dx,dz] of [[-.32,-.26],[.32,.26],[-.28,.30]]){
     mesh(new T.CylinderGeometry(.14,.18,.48,8),potM,x+dx,base+h+0.34,z+dz);
     mesh(new T.CylinderGeometry(.18,.16,.08,8),potM,x+dx,base+h+0.58,z+dz,false);
   }
+  if(withSmoke){
+    for(let i=0;i<2;i++){
+      const sm=new T.Sprite(new T.SpriteMaterial({map:smokeTex,transparent:true,opacity:0.35,depthWrite:false}));
+      sm.scale.setScalar(1.2);
+      world.add(sm);
+      smokePuffs.push({sp:sm, bx:x+0.32, by:base+h+0.72, bz:z+0.26, ph:i*0.5 + Math.random()*0.4});
+    }
+  }
 }
 [
-  [21.2,34.0,1.9,0],[-21.2,34.0,1.6,0],[-4.5,-33.0,1.4,0],[5.5,-60.5,1.6,14.2],
-  [-40.5,-34.0,1.6,3.2],[-42.0,-65.0,1.9,12.0],[50.5,-8.5,1.6,3.8],[52.0,-39.0,1.8,11.2],
-  [47.5,-92.5,1.6,17.6],[40.5,-146.5,1.6,22.4]
+  [21.2,34.0,1.9,0,true],[-21.2,34.0,1.6,0,false],[-4.5,-33.0,1.4,0,true],[5.5,-60.5,1.6,14.2,false],
+  [-40.5,-34.0,1.6,3.2,true],[-42.0,-65.0,1.9,12.0,false],[50.5,-8.5,1.6,3.8,true],[52.0,-39.0,1.8,11.2,false],
+  [47.5,-92.5,1.6,17.6,true],[40.5,-146.5,1.6,22.4,false],
+  [-53.5,11.5,1.8,4.2,true],[52.5,24.5,1.8,6.4,true],[-72.5,-45.5,1.8,14.8,true],
+  [-37.0,-161.0,1.6,24.8,false],[37.0,-161.0,1.6,24.8,false],[8.5,-193.5,1.8,29.0,true]
 ].forEach(c=>chimney(...c));
 
-// 2. Striped Parisian Café Awnings tucked along upper building facades for Sly 2 Paris color!
+// 2. Striped Parisian Café Awnings tucked along upper building facades (10 awnings!)
 function makeAwningMat(c1,c2){
   const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');
   for(let i=0;i<8;i++){g.fillStyle=i%2?c1:c2;g.fillRect(i*16,0,16,64);}
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;
   return new T.MeshStandardMaterial({map:t,roughness:.8,side:T.DoubleSide});
 }
-const awnRedM=makeAwningMat('#a83244','#efe6cf'), awnTealM=makeAwningMat('#2c7a7e','#efe6cf');
+const awnRedM=makeAwningMat('#a83244','#efe6cf'), awnTealM=makeAwningMat('#2c7a7e','#efe6cf'), awnPurpM=makeAwningMat('#7d248a','#f0d6ff');
 function addAwning(x,y,z,w,rotY,mat){
   const a=new T.Mesh(new T.BoxGeometry(w,0.12,1.65),mat);
   a.position.set(x,y,z);a.rotation.set(0.32,rotY,0,'YXZ');world.add(a);
@@ -397,8 +480,43 @@ addAwning(  0,-3.2,-20.5,5.5,0,awnRedM);
 addAwning(-25.5,0.2,-28,6.0,Math.PI/2,awnTealM);
 addAwning( 35.0,0.8,-2,6.0,-Math.PI/2,awnRedM);
 addAwning( 37.5,8.2,-46,6.0,-Math.PI/2,awnTealM);
+addAwning(-35.4,1.2,20,7.0,Math.PI/2,awnPurpM);
+addAwning( 34.4,3.4,32,7.0,-Math.PI/2,awnTealM);
+addAwning(-56.4,11.6,-52,6.5,Math.PI/2,awnRedM);
+addAwning(  0.0,25.6,-175.4,7.5,0,awnRedM);
 
-// 3. LANDMARK A — Glowing Parisian Clocktower Dial with Moving Hands on WestClockTwr (-39, -76, top=20.8)!
+// 3. Festive Glowing Parisian Bistro Lantern Strings slung high over courtyards (pure atmosphere, zero clutter!)
+{
+  const bulbGeo=new T.SphereGeometry(0.16,6,6);
+  const bulbMats=[
+    new T.MeshBasicMaterial({color:0xffe07a}),
+    new T.MeshBasicMaterial({color:0xff9c66}),
+    new T.MeshBasicMaterial({color:0x8ce8ff}),
+    new T.MeshBasicMaterial({color:0xf284ff})
+  ];
+  function addLanternString(ax,ay,az,bx,by,bz,sag=1.6,n=7,colMode=0){
+    const pts=[];
+    for(let i=0;i<=n+1;i++){
+      const u=i/(n+1);
+      const px=ax+(bx-ax)*u, pz=az+(bz-az)*u;
+      const py=ay+(by-ay)*u - Math.sin(u*Math.PI)*sag;
+      pts.push(new T.Vector3(px,py,pz));
+      if(i>0 && i<=n){
+        const b=new T.Mesh(bulbGeo, bulbMats[colMode ? (2 + (i%2)) : (i%2)]);
+        b.position.set(px,py-0.16,pz); world.add(b);
+      }
+    }
+    const crv=new T.CatmullRomCurve3(pts);
+    world.add(new T.Mesh(new T.TubeGeometry(crv,14,0.022,5,false),M(0x232538,.6,.4)));
+  }
+  addLanternString(-22,7.5,14,  -37,8.2,14, 1.5, 6, 1); // StartRoof <-> Le Château Neon lanterns!
+  addLanternString( 22,7.5,24,   36,9.5,24, 1.4, 6, 0); // StartRoof <-> Opera warm café lanterns!
+  addLanternString(-12,18.5,-66,-29,17.5,-66,1.6,6, 0); // Roof4 <-> WestClock warm lanterns!
+  addLanternString( 10,29.5,-146,30,27.0,-142,1.8,6,0); // GoalRoof <-> EastSummit warm lanterns!
+  addLanternString(-26,30.0,-166,26,30.0,-166,2.8,9,0); // WestSkyBridge <-> EastSkyBridge festive sky-garland!
+}
+
+// 4. LANDMARK A — Glowing Parisian Clocktower Dial with Moving Hands on WestClockTwr (-39, -76, top=20.8)!
 const clockHands=[];
 {
   const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d');
@@ -415,7 +533,6 @@ const clockHands=[];
   const dialM=new T.MeshStandardMaterial({map:new T.CanvasTexture(c),emissive:0xffd86e,emissiveIntensity:0.42,roughness:0.4});
   dialM.map.encoding=T.sRGBEncoding;
   const handM=M(0x1b182c,.4,.5), rimM=M(0xd4a428,.38,.55);
-  // Mount glowing clock faces on South (+Z) and North (-Z) walls of WestClockTwr (100% clear of East pipe!)
   for(const [cx,cy,cz,ry] of [[-39.0,17.4,-73.42,0],[-39.0,17.4,-78.58,Math.PI]]){
     const cg=new T.Group(); cg.position.set(cx,cy,cz); cg.rotation.y=ry; world.add(cg);
     const face=new T.Mesh(new T.CircleGeometry(1.75,24),dialM); cg.add(face);
@@ -429,7 +546,7 @@ const clockHands=[];
   }
 }
 
-// 4. LANDMARK B — East Belfry Canopy & Swinging Golden Cathedral Bell on EastBellTwr (49, -50, top=19.0)!
+// 5. LANDMARK B — East Belfry Canopy & Swinging Golden Cathedral Bell on EastBellTwr (49, -50, top=19.0)!
 let belfryBell=null;
 {
   const bg=new T.Group(); bg.position.set(50.2,19.15,-51.2); world.add(bg);
@@ -445,11 +562,12 @@ let belfryBell=null;
   belfryBell=bellPivot;
 }
 
-// 5. LANDMARK C — Grand Goal Roof Cooper Vault Archway & Illuminating Completion Monument (0, 25.2, -153.8)!
+// 6. LANDMARK C — Opening Goal Roof Cooper Vault Doors + Hovering Thievius Raccoonus Triple-Jump Relic!
 const vaultGlowMeshes=[];
+let vaultDoorL=null, vaultDoorR=null, vaultRelic=null, vaultOpen=0;
 {
   const vg=new T.Group(); vg.position.set(1.0,25.2,-153.8); world.add(vg);
-  const archM=M(0x3d4462,.65,.25), trimM=M(0xe0b22c,.38,.55);
+  const archM=M(0x3d4462,.65,.25), trimM=M(0xe0b22c,.38,.55), doorM=M(0x2b324e,.45,.55);
   for(const s of [-1,1]){
     const pil=new T.Mesh(new T.BoxGeometry(1.1,5.2,1.1),archM); pil.position.set(s*2.8,2.6,0); pil.castShadow=true; vg.add(pil);
     const orbMat=new T.MeshBasicMaterial({color:0xffd870});
@@ -461,9 +579,96 @@ const vaultGlowMeshes=[];
   const emblemMat=new T.MeshStandardMaterial({color:0xe8bc30,emissive:0x604200,emissiveIntensity:0.55,roughness:0.3,metalness:0.6});
   const emblem=new T.Mesh(new T.OctahedronGeometry(0.68,0),emblemMat); emblem.position.set(0,6.2,0.4); vg.add(emblem);
   vaultGlowMeshes.push(emblemMat);
+  // Twin hinged heavy iron-and-gold Cooper Vault Doors (swing open smoothly when 30/30 Clue Bottles are broken!)
+  vaultDoorL=new T.Group(); vaultDoorL.position.set(-2.25, 0, 0.25); vg.add(vaultDoorL);
+  const dL=new T.Mesh(new T.BoxGeometry(2.22,4.72,0.28),doorM); dL.position.set(1.11,2.36,0); vaultDoorL.add(dL);
+  const sL=new T.Mesh(new T.BoxGeometry(0.45,1.2,0.34),trimM); sL.position.set(2.02,2.4,0); vaultDoorL.add(sL);
+  vaultDoorR=new T.Group(); vaultDoorR.position.set( 2.25, 0, 0.25); vg.add(vaultDoorR);
+  const dR=new T.Mesh(new T.BoxGeometry(2.22,4.72,0.28),doorM); dR.position.set(-1.11,2.36,0); vaultDoorR.add(dR);
+  const sR=new T.Mesh(new T.BoxGeometry(0.45,1.2,0.34),trimM); sR.position.set(-2.02,2.4,0); vaultDoorR.add(sR);
+  // Hovering Emerald-Gold Triple-Jump Relic revealed inside the opened vault!
+  const dais=new T.Mesh(new T.CylinderGeometry(0.75,0.95,0.65,8),archM); dais.position.set(0,0.32,-0.55); vg.add(dais);
+  vaultRelic=new T.Group(); vaultRelic.position.set(0,2.1,-0.55); vg.add(vaultRelic);
+  const rCore=new T.Mesh(new T.OctahedronGeometry(0.52,0),new T.MeshStandardMaterial({color:0x66ff9e,emissive:0x22cc66,emissiveIntensity:0.9,roughness:0.2,metalness:0.4}));
+  const rRing=new T.Mesh(new T.TorusGeometry(0.78,0.07,8,20),trimM);
+  vaultRelic.add(rCore,rRing);
 }
 
-// 6. Mid-Level Parisian Street & Courtyard Depth Below Rooftops (24 lower mid-rise roofs + 3 stone viaduct bridges!)
+// 7. NEW LANDMARK D — "LE CHÂTEAU NOIR" Glowing Neon Nightclub Sign on NightclubDJ (-52.8, 15.2, 25.5)!
+let neonSignMat=null;
+{
+  const nc=document.createElement('canvas');nc.width=512;nc.height=192;const ng=nc.getContext('2d');
+  ng.fillStyle='#190c2b';ng.fillRect(0,0,512,192);
+  ng.strokeStyle='#ff3be8';ng.lineWidth=12;ng.strokeRect(10,10,492,172);
+  ng.strokeStyle='#3ef2ff';ng.lineWidth=4;ng.strokeRect(22,22,468,148);
+  ng.fillStyle='#ff66f4';ng.font='bold 64px Georgia,serif';ng.textAlign='center';ng.textBaseline='middle';
+  ng.fillText('LE CHÂTEAU',256,82);
+  ng.fillStyle='#62f8ff';ng.font='bold 28px sans-serif';
+  ng.fillText('★ PARIS NIGHTCLUB ★',256,142);
+  const nt=new T.CanvasTexture(nc);nt.encoding=T.sRGBEncoding;
+  neonSignMat=new T.MeshBasicMaterial({map:nt,side:T.DoubleSide});
+  const sgN=new T.Group(); sgN.position.set(-52.85, 14.8, 25.5); sgN.rotation.y=Math.PI/2; world.add(sgN);
+  const board=new T.Mesh(new T.BoxGeometry(6.4,2.4,0.26),neonSignMat); sgN.add(board);
+  const strutM=M(0x282d3f,.5,.5);
+  for(const sx of [-2.4, 2.4]){
+    const st=new T.Mesh(new T.CylinderGeometry(0.08,0.08,3.6,6),strutM); st.position.set(sx,-1.8,0); sgN.add(st);
+  }
+  // Neon purple roof-edge strip facing Start Roof!
+  const trimNeon=new T.Mesh(new T.BoxGeometry(0.18,0.22,21.4),new T.MeshBasicMaterial({color:0xf052ff}));
+  trimNeon.position.set(-35.9,4.35,20); world.add(trimNeon);
+}
+
+// 8. NEW LANDMARK E — Parisienne Opera House Patina Green-Copper Dome on OperaBalcony (50.0, 13.6, 37.0)!
+{
+  const og=new T.Group(); og.position.set(50.2, 13.65, 37.2); world.add(og);
+  const patinaM=M(0x3ea48b,.42,.38), goldTrim=M(0xe6b832,.36,.58), stoneM=M(0x6c728e,.75);
+  for(let i=0;i<6;i++){
+    const a=(i/6)*Math.PI*2;
+    const col=new T.Mesh(new T.CylinderGeometry(0.10,0.12,2.6,8),stoneM);
+    col.position.set(Math.cos(a)*1.25, 1.3, Math.sin(a)*1.25); og.add(col);
+  }
+  const drum=new T.Mesh(new T.CylinderGeometry(1.42,1.48,0.45,14),stoneM); drum.position.y=2.65; og.add(drum);
+  const dome=new T.Mesh(new T.SphereGeometry(1.42,14,10,0,Math.PI*2,0,Math.PI*0.55),patinaM); dome.position.y=2.82; og.add(dome);
+  const ring=new T.Mesh(new T.TorusGeometry(1.44,0.09,6,16),goldTrim); ring.rotation.x=Math.PI/2; ring.position.y=2.84; og.add(ring);
+  const fin=new T.Mesh(new T.ConeGeometry(0.22,1.1,8),goldTrim); fin.position.y=4.68; og.add(fin);
+}
+
+// 9. NEW LANDMARK F — Spinning Montmartre Crimson Windmill on WindmillTwr (-69.5, 21.2, -52.85)!
+let moulinBlades=null;
+{
+  // Iconic red conical mill roof perched atop the NW corner of WindmillTwr
+  const mRoof=new T.Mesh(new T.ConeGeometry(2.6,3.4,10),M(0xa62432,.72));
+  mRoof.position.set(-70.8, 26.8, -56.8); world.add(mRoof);
+  const mFin=new T.Mesh(new T.SphereGeometry(0.28,8,6),M(0xe8ba32,.35,.6));
+  mFin.position.set(-70.8, 28.6, -56.8); world.add(mFin);
+  // Giant spinning 4-blade illuminated red-and-amber windmill sails facing south (+Z) over West Plaza!
+  moulinBlades=new T.Group(); moulinBlades.position.set(-69.5, 21.2, -52.82); world.add(moulinBlades);
+  const hub=new T.Mesh(new T.CylinderGeometry(0.42,0.48,0.55,10),M(0xe6b832,.35,.6)); hub.rotation.x=Math.PI/2; moulinBlades.add(hub);
+  const armM=M(0x4a221c,.75), sailM=new T.MeshStandardMaterial({color:0xd82e3c,emissive:0x661218,emissiveIntensity:0.45,roughness:0.6});
+  const glowBarM=new T.MeshBasicMaterial({color:0xffd878});
+  for(let i=0;i<4;i++){
+    const bg=new T.Group(); bg.rotation.z = i*(Math.PI/2); moulinBlades.add(bg);
+    const spar=new T.Mesh(new T.BoxGeometry(0.16,3.6,0.12),armM); spar.position.y=1.8; bg.add(spar);
+    const sail=new T.Mesh(new T.BoxGeometry(0.86,2.6,0.06),sailM); sail.position.set(0.43,2.05,0.04); bg.add(sail);
+    const lit=new T.Mesh(new T.BoxGeometry(0.08,2.5,0.09),glowBarM); lit.position.set(0.86,2.05,0.06); bg.add(lit);
+  }
+}
+
+// 10. NEW LANDMARK G — "TOUR D'OR" Grand Parisian Iron Lattice Summit Tower framing (0, 29.0..39.2, -189)!
+{
+  const tg=new T.Group(); tg.position.set(0,29.0,-189.0); world.add(tg);
+  const latM=M(0x28304a,.45,.55), goldRail=M(0xe6ba34,.35,.55);
+  for(const [sx,sz] of [[-3.3,-3.3],[3.3,-3.3],[-3.3,3.3],[3.3,3.3]]){
+    const col=new T.Mesh(new T.CylinderGeometry(0.18,0.34,10.5,8),latM); col.position.set(sx,5.25,sz); tg.add(col);
+    const lamp=new T.Mesh(new T.SphereGeometry(0.26,8,6),beaconMat); lamp.position.set(sx,10.8,sz); tg.add(lamp);
+  }
+  // Ornate golden summit crown parapet railing along the 3 sides (leaving South launch gap open!)
+  const rN=new T.Mesh(new T.BoxGeometry(6.8,0.16,0.16),goldRail); rN.position.set(0,10.55,-3.3); tg.add(rN);
+  const rW=new T.Mesh(new T.BoxGeometry(0.16,0.16,6.8),goldRail); rW.position.set(-3.3,10.55,0); tg.add(rW);
+  const rE=new T.Mesh(new T.BoxGeometry(0.16,0.16,6.8),goldRail); rE.position.set( 3.3,10.55,0); tg.add(rE);
+}
+
+// 11. Mid-Level Parisian Street & Courtyard Depth Below Rooftops (34 lower mid-rise roofs + 5 stone viaduct bridges!)
 {
   const midBuildings=[
     [-16,-15,12,12,-10.5],[ 14,-13,12,11,-11.5],[-18,-46,14,14,-8.5],[  8,-44,13,13,-9.0],
@@ -471,7 +676,11 @@ const vaultGlowMeshes=[];
     [ 24,-74,12,12, -8.0],[-18,-132,14,14,-4.5],[ 22,-130,14,14,-5.5],[-52,-48,16,16,-6.0],
     [-54,-96,16,16, -5.0],[ 62,-22,16,16, -6.5],[ 62,-74,16,16,-5.5],[ 56,-122,15,15,-4.5],
     [-48, 10,16,16,-11.0],[ 46, 24,16,16,-10.5],[  0,-50,12,10,-10.0],[-15,-78,11,11,-7.0],
-    [ 15,-80,11,11, -7.5],[-17,-110,11,11,-6.0],[ 18,-112,11,11,-6.0],[  0,-128,11,10,-5.0]
+    [ 15,-80,11,11, -7.5],[-17,-110,11,11,-6.0],[ 18,-112,11,11,-6.0],[  0,-128,11,10,-5.0],
+    // 10 EXTRA mid-level buildings filling the canyons under the 4 new districts!
+    [-56, -8,14,14, -9.0],[-64, 18,15,15, -7.5],[ 62, 16,15,15, -8.5],[ 28, 46,14,14, -9.5],
+    [-32, 46,15,14, -9.5],[-60,-82,15,15, -6.0],[-54,-148,16,16,-4.5],[ 54,-154,16,16,-4.5],
+    [-18,-172,13,13,-3.5],[ 18,-172,13,13,-3.5]
   ];
   const lowerRoofM=M(0x3a3758,.88), lampGlowM=new T.MeshBasicMaterial({color:0xffd478});
   midBuildings.forEach((b,idx)=>{
@@ -486,9 +695,9 @@ const vaultGlowMeshes=[];
       lamp.position.set(mx+mw*0.35,mtop+0.6,mz+md*0.35);world.add(lamp);
     }
   });
-  // 3 Stone Viaduct Arches spanning deep Parisian alleyways below the ziplines!
+  // 5 Stone Viaduct Arches spanning deep Parisian canals & alleyways below the ziplines!
   const bridgeM=M(0x4a4564,.88);
-  for(const [bx,by,bz,span,ry] of [[0,-11.5,-13.5,24,0],[-20,-9.0,-46,26,0.35],[24,-8.0,-64,28,-0.25]]){
+  for(const [bx,by,bz,span,ry] of [[0,-11.5,-13.5,24,0],[-20,-9.0,-46,26,0.35],[24,-8.0,-64,28,-0.25],[-30,-10.0,16,22,1.55],[0,-5.0,-166,30,0]]){
     const bg=new T.Group(); bg.position.set(bx,by,bz); bg.rotation.y=ry; world.add(bg);
     const deck=new T.Mesh(new T.BoxGeometry(span,1.2,4.2),bridgeM); bg.add(deck);
     for(const sx of [-span*0.32, 0, span*0.32]){
@@ -497,9 +706,9 @@ const vaultGlowMeshes=[];
   }
 }
 
-const targets=[]; // Populated with sculpted Crimson Sly-Model Patrolling Guards right after Sly's rig helpers!
+const targets=[]; // Populated with 20 sculpted Crimson Sly-Model Patrolling Guards right after Sly's rig helpers!
 
-// ---------- Sly Cooper Blue-Sparkle Traversal Props (Spires, Long Ziplines, Climbable Pipes & 30 Green Clue Bottles) ----------
+// ---------- Sly Cooper Blue-Sparkle Traversal Props (29 Spires, 44 Wires/Ziplines, 16 Pipes & 30 Green Clue Bottles) ----------
 const sparkleTex=(()=>{
   const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d');
   const rg=g.createRadialGradient(32,32,0,32,32,26);
@@ -571,7 +780,7 @@ function addRail(ax, ay, az, bx, by, bz, postH=1.4){
   }
   const id='rail_'+rails.length;
   rails.push({id,a,b,dir:unit,len});
-  const nSp=len>28 ? 4 : (len>12 ? 3 : 2);
+  const nSp=len>40 ? 5 : (len>24 ? 4 : (len>12 ? 3 : 2));
   for(let i=0;i<nSp;i++){
     const s=makeSparkle(0.25);
     sparkleAnims.push({type:'rail',sp:s,a,b,u:i/nSp,spd:0.13 + (i%2)*0.035,ph:i*2.1});
@@ -611,7 +820,7 @@ function addPipe(x, botY, topY, z, wallNx, wallNz, exitX, exitY, exitZ){
   }
 }
 
-// --- Place 21 Spires (Spacious Chains & Tower Pinnacles) ---
+// --- Place 29 Spires (Chains, Tower Pinnacles & Crowning Tour d'Or Finial!) ---
 addSpire(-9.5,  0.0,  12.0, 3.2);  addSpire(-9.5,  0.0,   3.5, 4.1);  addSpire(-9.5,  0.0,  -4.8, 5.0);
 addSpire(12.0,  0.0,  -4.8, 3.6);  addSpire( 6.5,  0.0, -22.5, 4.8);  addSpire(22.0,  4.4, -32.2, 4.8);
 addSpire(17.5,  9.2, -60.5, 4.8);  addSpire(-9.0, 18.0, -99.8, 3.0);  addSpire( 9.0, 22.0,-127.8, 3.2);
@@ -619,50 +828,77 @@ addSpire(22.5,  0.0,  -2.5, 4.2);  addSpire(44.0,  3.8,   5.0, 3.8);  addSpire(4
 addSpire(49.0, 19.0, -50.0, 3.4);  addSpire(37.0, 17.6, -93.0, 3.8);  addSpire(45.0, 24.2,-101.0, 3.2);
 addSpire(36.0, 22.4,-146.5, 3.8);  addSpire(-28.0, 3.2, -33.5, 4.4);  addSpire(-39.0, 3.2, -23.0, 3.8);
 addSpire(-29.5,12.0, -66.0, 4.2);  addSpire(-39.0,20.8, -76.0, 3.4);  addSpire(-31.0,19.0,-124.5, 3.8);
+// 8 NEW Spires across Nightclub, Opera House, Windmill, Sky-Bridges & Tour d'Or Summit!
+addSpire(-37.5, 4.2,  21.0, 3.8);  addSpire(-51.8,12.4,  26.8, 3.4);
+addSpire( 36.5, 6.4,  33.0, 3.8);  addSpire( 49.8,13.6,  36.8, 4.2);
+addSpire(-59.0,14.8, -46.0, 4.0);  addSpire(-32.0,24.8,-161.5, 3.8);
+addSpire( 32.0,24.8,-161.5, 3.8);  addSpire(  0.0,39.2,-189.0, 5.2); // Crowning Golden Spire atop Tour d'Or (y=44.4!)
 
-// --- Place 25 Long Dual-Mode Wires & High-Speed Ziplines (16m – 66.5m!) ---
-addRail( -7.5,  3.85,  17.5,   8.5,  3.85,  17.5, 3.85); // 16.0m Start Roof overhead pendulum-swing hang wire!
-addRail( 12.0,  3.60,  26.0,  12.0,  3.60,  -1.0, 3.60); // 27.0m Start Roof east flat tightrope!
-addRail(-16.4, 10.90,   1.4,  16.6,  7.50,  16.0, 1.40); // 36.2m Courtyard Zipline (West Penthouse -> East Lookout)!
-addRail(-16.4, 10.90,  -2.6,  -5.5,  1.60, -22.0, 1.40); // 24.1m Steep Express Zipline (Start Tower -> Roof 1)!
-addRail( -2.5,  1.60,  -5.2,  -2.5,  1.60, -21.8, 1.60); // 16.6m Flat Bridge Wire (Roof 0 -> Roof 1)
-addRail(  6.2,  1.60, -28.0,  17.8,  5.80, -28.0, 1.50); // 12.3m Sloped wire (Roof 1 -> Roof 2)
-addRail( 22.0,  5.80, -32.4,  22.0, 10.60, -50.6, 1.50); // 18.8m Sloped wire (Roof 2 -> Roof 3)
-addRail( 17.6, 10.60, -59.5,   6.8, 15.60, -64.5, 1.50); // 12.9m Sloped wire (Roof 3 -> Roof 4)
-addRail(  0.0, 15.60, -72.2,  -8.5, 19.40, -96.2, 1.50); // 25.7m Long high wire (Roof 4 -> Step 6)
-addRail(  0.0, 21.40,-110.2,   0.0, 26.60,-137.8, 1.50); // 28.1m Dramatic final high wire (-> Goal Roof)
-addRail(-20.4, 10.80,  -2.5, -31.5,  4.60, -21.0, 1.40); // 22.4m Start West Tower -> West Plaza zipline
-addRail(-26.8,  4.60, -28.0,  -6.2,  1.60, -28.0, 1.50); // 20.8m West Plaza -> Roof 1 boot-slide wire
-addRail(-34.0,  4.60, -35.2, -35.0, 13.40, -63.8, 1.50); // 29.9m West Plaza <-> West Clocktower long wire
-addRail(-36.8, 22.10, -73.8,  -6.5, 15.60, -66.0, 1.40); // 32.0m West Clocktower -> Roof 4 zipline
-addRail(-38.5, 22.10, -73.8, -34.0,  4.60, -32.0, 1.40); // 45.5m MEGA West Clocktower -> West Plaza downhill zipline!
-addRail( 20.4,  7.50,  14.2,  36.5,  5.20,   4.5, 1.40); // 18.9m Start East Lookout -> East Terrace zipline
-addRail( 44.0,  5.20,  -9.8,  45.5, 12.60, -37.8, 1.50); // 29.0m East Terrace <-> East Bell long wire
-addRail( 46.8, 20.30, -50.0,  26.2, 10.60, -56.0, 1.40); // 23.5m East Bell Tower -> Roof 3 steep zipline
-addRail( 44.0, 12.60, -54.2,  42.0, 19.00, -91.2, 1.50); // 37.6m LONG East Bell <-> East High Loft wire!
-addRail( 43.0, 25.50,-101.0,   2.0, 21.40,-112.0, 1.40); // 42.6m MEGA East High Tower -> Step 7 zipline!
-addRail( 40.0, 19.00,-104.8,  36.0, 23.80,-136.2, 1.50); // 32.0m East High Loft <-> East Summit wire
-addRail( 30.2, 23.80,-142.0,   8.2, 26.60,-146.0, 1.50); // 22.5m East Summit -> Goal Roof wire
-addRail( -6.0, 32.10,-148.5, -34.0, 20.40,-120.0, 1.40); // 41.6m GRAND RETURN ZIPLINE WEST (from `Top` Lookout!)
-addRail(-36.0, 20.40,-113.2, -36.0, 13.40, -80.2, 1.40); // 33.7m High-speed return zipline (West Overlook -> West Clock)
-addRail( -3.8, 32.10,-148.5,  37.5, 19.00, -98.0, 1.40); // 66.5m MEGA SKYLINE GRAND ZIPLINE EAST (from `Top` Lookout!)
-// 3 Cross-District Loop Connectors (weave seamlessly between Spine, West & East!)
-addRail( 46.8, 20.30, -50.0,   6.5, 15.60, -66.0, 1.40); // 43.6m East Bell Tower -> Roof 4 cross-city zipline!
-addRail(-29.5, 20.40,-120.0,  -2.0, 21.40,-112.0, 1.50); // 28.7m West Overlook -> Step 7 high tightrope!
-addRail( 36.5,  5.20,  -8.5,  26.2,  5.80, -24.5, 1.50); // 19.0m East Terrace -> Roof 2 bridge wire!
+// --- Place 44 Dual-Mode Wires & High-Speed Sky-King Ziplines (12m – 98.1m!) ---
+addRail( -7.5,  3.85,  17.5,   8.5,  3.85,  17.5, 3.85);
+addRail( 12.0,  3.60,  26.0,  12.0,  3.60,  -1.0, 3.60);
+addRail(-16.4, 10.90,   1.4,  16.6,  7.50,  16.0, 1.40);
+addRail(-16.4, 10.90,  -2.6,  -5.5,  1.60, -22.0, 1.40);
+addRail( -2.5,  1.60,  -5.2,  -2.5,  1.60, -21.8, 1.60);
+addRail(  6.2,  1.60, -28.0,  17.8,  5.80, -28.0, 1.50);
+addRail( 22.0,  5.80, -32.4,  22.0, 10.60, -50.6, 1.50);
+addRail( 17.6, 10.60, -59.5,   6.8, 15.60, -64.5, 1.50);
+addRail(  0.0, 15.60, -72.2,  -8.5, 19.40, -96.2, 1.50);
+addRail(  0.0, 21.40,-110.2,   0.0, 26.60,-137.8, 1.50);
+addRail(-20.4, 10.80,  -2.5, -31.5,  4.60, -21.0, 1.40);
+addRail(-26.8,  4.60, -28.0,  -6.2,  1.60, -28.0, 1.50);
+addRail(-34.0,  4.60, -35.2, -35.0, 13.40, -63.8, 1.50);
+addRail(-36.8, 22.10, -73.8,  -6.5, 15.60, -66.0, 1.40);
+addRail(-38.5, 22.10, -73.8, -34.0,  4.60, -32.0, 1.40);
+addRail( 20.4,  7.50,  14.2,  36.5,  5.20,   4.5, 1.40);
+addRail( 44.0,  5.20,  -9.8,  45.5, 12.60, -37.8, 1.50);
+addRail( 46.8, 20.30, -50.0,  26.2, 10.60, -56.0, 1.40);
+addRail( 44.0, 12.60, -54.2,  42.0, 19.00, -91.2, 1.50);
+addRail( 43.0, 25.50,-101.0,   2.0, 21.40,-112.0, 1.40);
+addRail( 40.0, 19.00,-104.8,  36.0, 23.80,-136.2, 1.50);
+addRail( 30.2, 23.80,-142.0,   8.2, 26.60,-146.0, 1.50);
+addRail( -6.0, 32.10,-148.5, -34.0, 20.40,-120.0, 1.40);
+addRail(-36.0, 20.40,-113.2, -36.0, 13.40, -80.2, 1.40);
+addRail( -3.8, 32.10,-148.5,  37.5, 19.00, -98.0, 1.40);
+addRail( 46.8, 20.30, -50.0,   6.5, 15.60, -66.0, 1.40);
+addRail(-29.5, 20.40,-120.0,  -2.0, 21.40,-112.0, 1.50);
+addRail( 36.5,  5.20,  -8.5,  26.2,  5.80, -24.5, 1.50);
+// 16 NEW Wires linking Nightclub, Opera House, Montmartre Windmill, Sky-Bridges & Tour d'Or Summit!
+addRail(-20.4, 10.80,   1.4, -38.5,  5.60,  14.0, 1.40); // StartW -> Le Château Nightclub zipline
+addRail(-48.5, 13.80,  25.5, -18.5,  1.60,  20.0, 1.40); // Nightclub DJ Loft -> StartRoof express return
+addRail(-44.0,  5.60,   9.8, -36.0,  4.60, -21.0, 1.50); // Nightclub -> WestPlaza boulevard wire
+addRail( 20.4,  7.50,  17.8,  36.5,  7.80,  26.5, 1.40); // StartE -> Opera House bridge wire
+addRail( 46.5, 15.00,  34.0,  14.0,  1.60,  28.0, 1.40); // Opera Balcony -> StartRoof soaring zipline
+addRail( 44.5,  7.80,  22.8,  44.5,  5.20,   5.8, 1.50); // Opera House -> EastTerrace boot-slide
+addRail(-41.2, 22.10, -74.0, -58.5, 16.20, -54.0, 1.40); // WestClockTwr -> Montmartre Windmill zipline
+addRail(-67.1, 26.40, -55.2, -36.0,  4.60, -28.0, 1.40); // 46.8m MEGA Windmill -> WestPlaza plunge!
+addRail(-67.5, 26.40, -57.5, -39.0, 20.40,-114.0, 1.40); // 63.5m MEGA Windmill -> WestOverlook soaring zipline!
+addRail( -8.0, 26.60,-152.0, -26.0, 26.20,-164.0, 1.50); // GoalRoof -> WestSkyBridge wire
+addRail(  8.0, 26.60,-152.0,  26.0, 26.20,-164.0, 1.50); // GoalRoof -> EastSkyBridge wire
+addRail(-26.0, 26.20,-169.0, -10.0, 30.40,-182.0, 1.50); // WestSkyBridge -> Citadel wire
+addRail( 26.0, 26.20,-169.0,  10.0, 30.40,-182.0, 1.50); // EastSkyBridge -> Citadel wire
+addRail(  1.2, 40.60,-186.2,   7.5, 26.60,-142.0, 1.40); // 46.8m Tour d'Or Summit -> GoalRoof express plunge!
+addRail( -2.8, 40.60,-186.2, -36.0, 20.40,-120.0, 1.40); // 76.6m SKY-KING WEST ZIPLINE (from `Top`!)
+addRail(  2.8, 40.60,-186.6,  40.0, 19.00, -98.0, 1.40); // 98.4m SKY-KING EAST MEGA ZIPLINE (from `Top`!)
 
-// --- Place 11 Climbable Pipes ---
-addPipe(-15.95,  0.2,  9.75,  -0.5,  1, 0, -17.2,  9.65,  -0.5); // 9.6m Start West Penthouse
-addPipe( 16.15,  0.2,  6.35,  16.0, -1, 0,  17.4,  6.25,  16.0); // 6.1m Start East Lookout
-addPipe( 16.55, -0.5,  4.55, -26.0, -1, 0,  17.8,  4.45, -26.0); // 5.0m Roof 1 -> Roof 2
-addPipe( 22.00,  3.8,  9.35, -49.55, 0, 1,  22.0,  9.25, -51.0); // 5.5m Roof 2 -> Roof 3
-addPipe(  7.95,  8.6, 14.35, -63.0,  1, 0,   6.5, 14.25, -63.0); // 5.8m Roof 3 -> Roof 4
-addPipe(  4.50, 19.2, 25.35,-136.55, 0, 1,   4.5, 25.25,-138.0); // 6.2m Goal Roof
-addPipe(-36.35, 12.2, 20.95, -76.0,  1, 0, -37.7, 20.85, -76.0); // 8.8m West Clocktower
-addPipe( 35.05, -0.5,  3.95,   2.0, -1, 0,  36.4,  3.85,   2.0); // 4.5m East Terrace
-addPipe( 46.45, 11.4, 19.15, -50.0, -1, 0,  47.8, 19.05, -50.0); // 7.7m East Bell Tower
-addPipe( 42.65, 17.8, 24.35,-101.0, -1, 0,  44.0, 24.25,-101.0); // 6.6m East High Loft Tower
-addPipe( -3.45, 25.4, 30.95,-150.5,  1, 0,  -4.8, 30.85,-150.5); // 5.6m Goal Grand Zipline Lookout (`Top`)
+// --- Place 16 Climbable Pipes ---
+addPipe(-15.95,  0.2,  9.75,  -0.5,  1, 0, -17.2,  9.65,  -0.5);
+addPipe( 16.15,  0.2,  6.35,  16.0, -1, 0,  17.4,  6.25,  16.0);
+addPipe( 16.55, -0.5,  4.55, -26.0, -1, 0,  17.8,  4.45, -26.0);
+addPipe( 22.00,  3.8,  9.35, -49.55, 0, 1,  22.0,  9.25, -51.0);
+addPipe(  7.95,  8.6, 14.35, -63.0,  1, 0,   6.5, 14.25, -63.0);
+addPipe(  4.50, 19.2, 25.35,-136.55, 0, 1,   4.5, 25.25,-138.0);
+addPipe(-36.35, 12.2, 20.95, -76.0,  1, 0, -37.7, 20.85, -76.0);
+addPipe( 35.05, -0.5,  3.95,   2.0, -1, 0,  36.4,  3.85,   2.0);
+addPipe( 46.45, 11.4, 19.15, -50.0, -1, 0,  47.8, 19.05, -50.0);
+addPipe( 42.65, 17.8, 24.35,-101.0, -1, 0,  44.0, 24.25,-101.0);
+addPipe( -3.45, 25.4, 30.95,-150.5,  1, 0,  -4.8, 30.85,-150.5);
+// 5 NEW Climbable Pipes for Nightclub, Opera House, Windmill, Citadel & Tour d'Or Summit!
+addPipe(-47.95,  4.4, 12.55,  25.5,  1, 0, -49.3, 12.45,  25.5);
+addPipe( 45.75,  6.6, 13.75,  35.5, -1, 0,  47.2, 13.65,  35.5);
+addPipe(-66.85, 15.0, 25.15, -55.5,  1, 0, -68.2, 25.05, -55.5);
+addPipe(  0.00, 29.2, 39.35,-185.65, 0, 1,   0.0, 39.25,-187.2);
+addPipe( -6.00, 24.0, 29.15,-175.55, 0, 1,  -6.0, 29.05,-177.2);
 
 // 3D Blue Lock-On Indicator Halo
 const lockHalo=new T.Group();
@@ -684,8 +920,15 @@ scene.add(zipSpark);
 const bootSpark=new T.Sprite(new T.SpriteMaterial({map:sparkleTex,color:0x78e8ff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));
 bootSpark.scale.setScalar(0.50);
 scene.add(bootSpark);
+// Glowing Emerald-Gold Triple-Jump Aerial Shockwave Ring!
+const tripleRing=new T.Mesh(
+  new T.RingGeometry(.28,.62,28),
+  new T.MeshBasicMaterial({color:0x58ff9a,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending})
+);
+tripleRing.rotation.x=-Math.PI/2;
+scene.add(tripleRing);
 
-// ---------- 30 Authentic Sly 2 Breakable Green Glass Clue Bottles (Cane-Smashable OR Touch-Collectible!) ----------
+// ---------- 30 Authentic Sly 2 Breakable Green Glass Clue Bottles (Unlocking all 30 Opens the Vault & Grants TRIPLE JUMP!) ----------
 const bottleGlassMat=new T.MeshStandardMaterial({
   color:0x38d874,emissive:0x145e2e,emissiveIntensity:0.55,
   roughness:0.18,metalness:0.10,transparent:true,opacity:0.86,flatShading:true
@@ -693,7 +936,6 @@ const bottleGlassMat=new T.MeshStandardMaterial({
 const bottleLabelMat=(()=>{
   const c=document.createElement('canvas');c.width=128;c.height=160;const g=c.getContext('2d');
   g.clearRect(0,0,128,160);
-  // Iconic Sly 2 cream-yellow shield parchment label with bold emerald '?' mark!
   g.fillStyle='#f3ea96';g.strokeStyle='#226e3a';g.lineWidth=7;g.lineJoin='round';
   g.beginPath();
   g.moveTo(64,12);g.lineTo(112,38);g.lineTo(106,126);g.lineTo(64,148);g.lineTo(22,126);g.lineTo(16,38);g.closePath();
@@ -708,7 +950,6 @@ const bottleGlowMat=new T.SpriteMaterial({map:sparkleTex,color:0x48ff8a,transpar
 const shardGeo=new T.OctahedronGeometry(0.085,0);
 const shardMat=new T.MeshBasicMaterial({color:0x52ff92,transparent:true,opacity:0.92});
 const bottleBodyGeo=(()=>{
-  // Flattened faceted green glass flask + slender neck + flared lip (matched to Sly 2 reference!)
   const g=new T.CylinderGeometry(0.19,0.20,0.52,8);
   g.scale(1.0,1.0,0.62);
   g.translate(0,0.28,0);
@@ -737,7 +978,6 @@ function addBottle(x,y,z,grounded=true){
   const sc=new T.Mesh(bottleScrollGeo,bottleScrollMat);
   sc.position.set(0, 0.87, 0);
   sc.rotation.set(0.06, 0, -0.11);
-  // Front & back cream '?' parchment labels
   const lblF=new T.Mesh(bottleLabelGeo,bottleLabelMat); lblF.position.set(0,0.29, 0.128);
   const lblB=new T.Mesh(bottleLabelGeo,bottleLabelMat); lblB.position.set(0,0.29,-0.128); lblB.rotation.y=Math.PI;
   const glow=new T.Sprite(bottleGlowMat.clone()); glow.position.set(0,0.52,0); glow.scale.setScalar(1.05);
@@ -752,7 +992,6 @@ function shatterBottle(bt){
   bt.g.visible = false;
   P.coins++;
   const origin = bt.g.position.clone().add(new T.Vector3(0,0.45,0));
-  // Spawn 10 sparkling emerald glass shards + 1 fluttering white paper clue scroll!
   for(let i=0;i<10;i++){
     const m=new T.Mesh(shardGeo, shardMat.clone());
     m.position.copy(origin);
@@ -770,12 +1009,13 @@ function shatterBottle(bt){
   snapBurst.material.color.setHex(0x66ff99);
   P.nav.burstT = 0.24;
   SFX.bottleBreak();
-  // Celebratory 30/30 Clue Bottle Completion Reward!
-  if(P.coins >= bottles.length){
+  // 30/30 Clue Bottle Completion -> Open Cooper Vault & UNLOCK TRIPLE JUMP!
+  if(P.coins >= bottles.length && !P.tripleUnlocked){
+    P.tripleUnlocked = true;
     $('coins').classList.add('done');
     SFX.allClues();
-    msgT = 6.5;
-    say('All 30/30 Clue Bottles Found! Cooper Vault Unlocked!');
+    msgT = 7.5;
+    say('All 30/30 Clue Bottles! Cooper Vault Opened — TRIPLE JUMP UNLOCKED!');
     for(const vm of vaultGlowMeshes){
       vm.color.setHex(0x66ffaa);
       if(vm.emissive){vm.emissive.setHex(0x22cc66); vm.emissiveIntensity=1.2;}
@@ -783,23 +1023,26 @@ function shatterBottle(bt){
   }
 }
 
-// Place all 30 Green Clue Bottles across rooftops, towers, spires & zipline routes!
+// Place all 30 Green Clue Bottles across ALL districts (Start, Nightclub, Opera, Spine, West, Windmill, East, Sky-Bridges & Tour d'Or!)
 [
-  // Start Roof rooftops, skylight, towers & pendulum hang-wire (7)
+  // Start Roof & Courtyard (5)
   [-11.0,  0.0,  22.0, true],  [  8.0,  0.0,  24.0, true],  [  0.0,  0.55, 22.0, true],
-  [-18.5,  9.6,  -0.5, true],  [ 18.5,  6.2,  16.0, true],  [ -1.0,  2.4,  17.5, false], [  3.5,  2.4,  17.5, false],
-  // Start Courtyard Zipline, Spire Chain & Lower Spine (7)
-  [  0.1,  9.1,   8.7, false], [-11.0,  6.2, -12.3, false], [ -9.5,  5.0,   3.5, false],
-  [  0.0,  0.0, -28.0, true],  [ 12.0,  4.2, -28.0, false], [ 22.0,  4.4, -26.0, true],  [ 22.0,  9.2, -55.0, true],
-  // High Spine & Goal Roof / Top Lookout (6)
-  [ -2.0, 14.2, -66.0, true],  [ -4.2, 18.2, -84.2, false], [  0.0, 20.0,-112.0, true],
-  [  0.0, 24.5,-124.0, false], [  5.0, 25.2,-144.0, true],  [ -5.8, 30.8,-150.5, true],
-  // West Flanking District (5)
-  [-34.0,  3.2, -26.0, true],  [-34.5,  9.4, -49.5, false], [-34.0, 12.0, -70.0, true],
-  [-21.6, 18.8, -69.9, false], [-36.0, 19.0,-120.0, true],
-  // East Flanking District (5)
-  [ 44.0,  3.8,   0.0, true],  [ 44.8,  9.4, -23.8, false], [ 44.0, 11.2, -45.0, true],
-  [ 42.0, 17.6, -96.0, true],  [ 36.0, 22.4,-140.0, true]
+  [-18.5,  9.6,  -0.5, true],  [  1.2,  2.4,  17.5, false],
+  // NEW Le Château Nightclub & Parisienne Opera House (4)
+  [-43.0,  4.2,  16.0, true],  [-49.6, 12.4,  24.2, true],
+  [ 42.0,  6.4,  33.0, true],  [ 47.4, 13.6,  34.2, true],
+  // Main Spine (6)
+  [  0.1,  9.1,   8.7, false], [ -9.5,  5.0,   3.5, false], [  0.0,  0.0, -28.0, true],
+  [ 22.0,  4.4, -26.0, true],  [ 22.0,  9.2, -55.0, true],  [ -2.0, 14.2, -66.0, true],
+  // West District + NEW Montmartre Windmill (5)
+  [-34.0,  3.2, -26.0, true],  [-34.0, 12.0, -70.0, true],  [-36.0, 19.0,-120.0, true],
+  [-62.5, 14.8, -54.0, true],  [-69.5, 25.0, -55.5, true],
+  // East District (4)
+  [ 44.0,  3.8,   0.0, true],  [ 44.0, 11.2, -45.0, true],
+  [ 42.0, 17.6, -96.0, true],  [ 36.0, 22.4,-140.0, true],
+  // High Spine, Goal Roof, Sky-Bridges & Tour d'Or Citadel (6)
+  [  0.0, 20.0,-112.0, true],  [  5.0, 25.2,-144.0, true],  [-32.0, 24.8,-166.0, true],
+  [ 32.0, 24.8,-166.0, true],  [  0.0, 29.55,-181.6, true], [  2.1, 39.2,-187.2, true]
 ].forEach(b=>addBottle(...b));
 
 // ---------- Sly Cooper Model: Unified Sly Blue, Trim Collar, Side-Angled Ears, All-Blue Cap & True Cane Grip ----------
@@ -2074,6 +2317,13 @@ function addGuard(roofTopY, wps, bounds){
   [11.2, [[ 41.5,-52.5], [ 41.5,-46.0]], [ 39.2,  52.8, -53.8, -38.2]], // East Bell Roof
   [17.6, [[ 37.5,-94.0], [ 37.5,-102.5]],[ 35.8,  48.2,-104.2, -91.8]], // East High Loft
   [22.4, [[ 33.0,-138.5],[ 38.0,-144.0]],[ 30.8,  41.2,-147.2,-136.8]], // East Summit
+  // 6 NEW Guards patrolling Le Château Nightclub, Opera House, Montmartre Windmill, Sky-Bridges & Citadel!
+  [ 4.2, [[-40.0, 14.0], [-49.0, 16.5]], [-54.8, -37.2,  10.2,  29.8]], // Le Château Nightclub
+  [ 6.4, [[ 39.0, 35.5], [ 48.5, 28.0]], [ 36.2,  53.8,  23.2,  40.8]], // Parisienne Opera House
+  [14.8, [[-61.0,-57.5], [-61.0,-52.0]], [-73.8, -58.2, -59.8, -44.2]], // Montmartre Windmill
+  [24.8, [[-29.0,-162.5],[-29.0,-170.0]],[-37.8, -26.2,-171.8,-160.2]], // West Sky-Bridge
+  [24.8, [[ 29.0,-162.5],[ 29.0,-170.0]],[ 26.2,  37.8,-171.8,-160.2]], // East Sky-Bridge
+  [29.0, [[ -7.5,-178.0],[  7.5,-178.0]],[ -9.8,   9.8,-194.8,-177.2]], // Tour d'Or Grand Citadel
 ].forEach(cfg=>addGuard(...cfg));
 
 // ---------- Input ----------
@@ -2115,7 +2365,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());document.addEven
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 
 // ---------- Player Physics & Studio-Grade Damped Sly 2/3 Animation Engine ----------
-const R=.32,HGT=1.7,STEP=.32,GRAV=36,JV=13.5,JV2=12.5,MAXRUN=10.8;
+const R=.32,HGT=1.7,STEP=.32,GRAV=36,JV=13.5,JV2=12.5,JV3=14.4,MAXRUN=10.8;
 const ATK_DUR=0.36, ATK_AIR_DUR=0.39;
 const actBtn=$('act');
 
@@ -2132,7 +2382,7 @@ const J={
 
 const P={
   pos:new T.Vector3(0,0,0),vel:new T.Vector3(),face:0,prevFace:0,
-  grounded:false,wasG:false,coyote:0,buf:0,jumps:0,flip:0,sq:0,landW:0,
+  grounded:false,wasG:false,coyote:0,buf:0,jumps:0,flip:0,tripleSpin:0,tripleFx:0,tripleUnlocked:false,sq:0,landW:0,
   phase:0,prevSinPh:0,airW:0,brakeW:0,
   // Paraglider state (faster horizontal soaring + punchier Sly 2/3 sink rate!)
   gliding:false,glideVis:0,glidePitch:0,
@@ -2545,18 +2795,41 @@ function pressJump(){
     return;
   }
 
+  function tryAirJump(){
+    if(P.jumps<2){
+      P.vel.y=JV2; P.jumps=2; P.flip=1; P.tripleSpin=0; P.sq=-.22;
+      SFX.flip();
+      return true;
+    }
+    if(P.tripleUnlocked && P.jumps<3){
+      P.vel.y=JV3; P.jumps=3; P.flip=1.25; P.tripleSpin=1.0; P.sq=-.28;
+      // Extra forward surge so Triple Jump clears epic Parisian rooftop avenues!
+      const hsp=Math.hypot(P.vel.x,P.vel.z);
+      if(hsp>1.0){P.vel.x+=Math.sin(P.face)*1.9; P.vel.z+=Math.cos(P.face)*1.9;}
+      tripleRing.position.set(P.pos.x, P.pos.y+0.14, P.pos.z);
+      tripleRing.scale.setScalar(0.5);
+      P.tripleFx = 0.36;
+      snapBurst.position.set(P.pos.x, P.pos.y+0.35, P.pos.z);
+      snapBurst.material.color.setHex(0x66ff9e);
+      P.nav.burstT = 0.24;
+      SFX.tripleJump();
+      return true;
+    }
+    return false;
+  }
+
   if(P.gliding){
     setGlide(false);
-    if(P.jumps<2){P.vel.y=JV2;P.jumps=2;P.flip=1;P.sq=-.20;SFX.flip();}
+    tryAirJump();
     return;
   }
 
   if(P.grounded||P.coyote>0){
-    P.vel.y=JV;P.grounded=false;P.coyote=0;P.jumps=1;P.sq=-.18;
+    P.vel.y=JV;P.grounded=false;P.coyote=0;P.jumps=1;P.tripleSpin=0;P.sq=-.18;
     triggerDust(P.pos.x, P.pos.y, P.pos.z, 0.85);
     SFX.jump();
   }
-  else if(P.jumps<2){P.vel.y=JV2;P.jumps=2;P.flip=1;P.sq=-.22;SFX.flip();}
+  else if(tryAirJump()){}
   else P.buf=.12;
 }
 function releaseJump(){if(!jumpHeld)return;jumpHeld=false;if(P.jumps===1&&P.vel.y>4)P.vel.y*=.5}
@@ -2681,9 +2954,9 @@ function respawn(full){
   P.airSlamPrimed=0;P.slamFx=0;P.hitSparkT=0;P.hitPunch=0;P.dustT=0;P.landW=0;P.brakeW=0;
   P.idleT=0;P.idleAct=0;P.nav.useBuf=0;P.nav.ledgeCd=0;P.last=s;
   P.cPitch=1.18;P.cYaw=-0.36;P.cSpin=0.34;P.cSlide=0.22;
-  P.atkUp=false; P.hitSet.clear(); P.hurtCd=0; $('hurtFlash').classList.remove('on');
+  P.atkUp=false; P.hitSet.clear(); P.hurtCd=0; P.tripleSpin=0; P.tripleFx=0; $('hurtFlash').classList.remove('on');
   if(full){
-    P.face=0;camYaw=0;P.t0=0;P.won=false;P.coins=0;P.koCount=0;
+    P.face=0;camYaw=0;P.t0=0;P.won=false;P.coins=0;P.koCount=0;P.tripleUnlocked=false;vaultOpen=0;
     $('coins').classList.remove('done');
     for(const vm of vaultGlowMeshes){
       vm.color.setHex(0xffd870);
@@ -2709,19 +2982,19 @@ function teleportTop(){
   if(P.gliding) setGlide(false);
   detachNav(0);
   clearTrail();
-  // Teleport squarely onto the highest perch (Goal Lookout Tower y=30.8), facing out over BOTH Grand Ziplines!
-  P.pos.set(-5.8, 30.86, -149.2);
+  // Teleport squarely onto the crowning Tour d'Or Summit Deck (y=39.2), overlooking ALL of Paris & 3 Mega Ziplines!
+  P.pos.set(-1.9, 39.26, -187.2);
   P.vel.set(0,0,0);
-  P.grounded=true; P.jumps=0; P.buf=0; P.flip=0; P.atk=0; P.atkAir=false; P.airSlamPrimed=0;
-  P.face = 0.18; // faces south-east right across the whole district & Grand Ziplines!
-  camYaw = Math.PI + 0.18;
-  camPitch = 0.34;
+  P.grounded=true; P.jumps=0; P.buf=0; P.flip=0; P.tripleSpin=0; P.atk=0; P.atkAir=false; P.atkUp=false; P.airSlamPrimed=0;
+  P.face = 0.0; // faces straight south over Goal Roof, Cooper Vault & the entire Parisian skyline!
+  camYaw = Math.PI;
+  camPitch = 0.32;
   fx=P.pos.x; fy=P.pos.y+1.35; fz=P.pos.z; camT=1;
-  P.last = solids[9]; // GoalRoof checkpoint
+  P.last = solids[22]; // CitadelRoof checkpoint
   triggerSnapBurst(P.pos);
   SFX.snap();
-  msgT = 3.2;
-  say('Top Lookout! Catch either Grand Zipline or glide across the skyline.');
+  msgT = 3.6;
+  say("Tour d'Or Summit! Ride any Sky-King Zipline or glide across Paris.");
 }
 let fx=0,fy=1.35,fz=0,camT=1,fov=52,msgT=0;
 const wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI};
@@ -3079,7 +3352,7 @@ function update(dt,t){
      const impact=Math.min(1,-prevVy/20);
      P.sq=Math.min(.42,-prevVy/40);
      P.landW=Math.max(P.landW, impact);
-     P.jumps=0;P.flip=0;
+     P.jumps=0;P.flip=0;P.tripleSpin=0;
      if(P.airSlamPrimed>0){P.airSlamPrimed=0;triggerSlamShockwave();}
      else if(-prevVy>5){SFX.step(false);triggerDust(p.x,p.y,p.z,0.7+impact*0.7);}
      if(P.buf>0){P.buf=0;pressJump();jumpHeld=false}
@@ -3242,10 +3515,13 @@ function update(dt,t){
  // Jump ascent / apex / descent / double-jump somersault weights
  const ascentW=smoothstep(-3.0, 9.5, P.vel.y);
  const apexW=Math.exp(-Math.pow(P.vel.y/3.6, 2));
- const flipProg=P.flip>0?1-P.flip:0;
+ const flipNorm=Math.min(1, P.flip);
+ const flipProg=P.flip>0?1-flipNorm:0;
  const flipEnv=P.flip>0?Math.sin(Math.PI*flipProg):0;
- const flipA=P.flip>0?(1-Math.pow(P.flip,1.82))*Math.PI*2:0;
+ const flipA=P.flip>0?(1-Math.pow(flipNorm,1.82))*Math.PI*2:0;
+ const tripleSpinA=P.tripleSpin>0?(1-Math.pow(P.tripleSpin,1.6))*Math.PI*2:0;
  if(P.flip>0){P.flip-=dt*2.90;if(P.flip<=0)P.flip=0}
+ if(P.tripleSpin>0){P.tripleSpin-=dt*2.35;if(P.tripleSpin<=0)P.tripleSpin=0}
 
  const landDip=P.landW*0.20*(1-aw);
  const brakeLean = -0.24 * P.brakeW * (1-aw);
@@ -3576,7 +3852,7 @@ function update(dt,t){
  J.uYaw += (tgtTorsoYaw - J.uYaw)*(1 - Math.exp(-(gndAtk ? 36 : 18)*dt));
  upperTorso.rotation.y = J.uYaw;
  body.position.y = J.bY;
- body.rotation.set(J.bX + flipA, J.bYRot, J.bZ);
+ body.rotation.set(J.bX + flipA, J.bYRot + tripleSpinA, J.bZ);
  // Counter-rotate head slightly against `uYaw` so Sly keeps eyes locked onto targets during swings!
  head.rotation.set(J.hX, J.hY - J.uYaw*0.28, J.hZ);
 
@@ -3647,9 +3923,34 @@ function update(dt,t){
    slamRing.material.opacity=(1-u)*0.72;
  } else slamRing.material.opacity=0;
 
- // Animate Parisian Landmarks (Clocktower ticking hands + gently swinging Cathedral Bell!)
+ // Animate Emerald-Gold Triple-Jump Aerial Shockwave Ring!
+ if(P.tripleFx>0){
+   P.tripleFx-=dt;
+   const u=1-Math.max(0,P.tripleFx)/0.36;
+   tripleRing.scale.setScalar(0.6 + u*3.1);
+   tripleRing.material.opacity=(1-u)*0.88;
+ } else tripleRing.material.opacity=0;
+
+ // Animate Parisian Landmarks (Clocktower hands, Belfry Bell, Montmartre Windmill, Chimney Smoke & Opening Cooper Vault!)
  for(const ch of clockHands){ch.m.rotation.z = -t*0.18; ch.h.rotation.z = -t*0.015 - 1.1;}
  if(belfryBell) belfryBell.rotation.z = Math.sin(t*1.4)*0.16;
+ if(moulinBlades) moulinBlades.rotation.z = -t*0.58;
+ for(const sm of smokePuffs){
+   const u=(sm.ph + t*0.14) % 1;
+   sm.sp.position.set(sm.bx + Math.sin(t*0.9 + sm.ph*6)*0.45*u, sm.by + u*3.8, sm.bz + Math.cos(t*0.7 + sm.ph*5)*0.35*u);
+   sm.sp.scale.setScalar(0.65 + u*1.9);
+   sm.sp.material.opacity = Math.sin(u*Math.PI)*0.30;
+ }
+ // Smoothly swing open the Cooper Vault doors & elevate the spinning emerald-gold Triple-Jump Relic when 30/30 unlocked!
+ const tgtVault = P.tripleUnlocked ? 1 : 0;
+ vaultOpen += (tgtVault - vaultOpen)*(1 - Math.exp(-3.2*dt));
+ if(vaultDoorL) vaultDoorL.rotation.y = -vaultOpen * 1.88;
+ if(vaultDoorR) vaultDoorR.rotation.y =  vaultOpen * 1.88;
+ if(vaultRelic){
+   vaultRelic.rotation.y = t*(P.tripleUnlocked ? 2.4 : 0.6);
+   vaultRelic.position.y = 1.95 + vaultOpen*0.55 + Math.sin(t*3.2)*0.14;
+   vaultRelic.scale.setScalar(0.85 + vaultOpen*0.35);
+ }
 
  // Player hurt-flash cooldown decay
  if(P.hurtCd > 0){
@@ -3926,11 +4227,20 @@ function update(dt,t){
  // --- HUD ---
  const navLabel = onSpire ? 'Spire Perch' : (onRail ? (nav.grinding?'Boot Slide':'Tightrope') : (onHang ? (Math.abs(nav.obj.dir.y)>0.04?'Cane Zipline':(Math.abs(nav.pendAng)>0.16?'Wire Swing':'Cane Hang')) : (onPipe ? (nav.climbVel<-0.8?'Pipe Slide':'Climbing Pipe') : (onLedge ? 'Ledge Hang' : (onMantle ? 'Mantling' : (P.gliding ? 'Paragliding' : ''))))));
  const atkLabel = upAtk ? 'Up-Hit' : (airAtk ? 'Air Slash' : (gndAtk ? (isBackhand ? 'Backhand' : 'Swing') : ''));
- $('state').textContent = atkLabel || navLabel || (!P.grounded?(P.jumps>=2?'Double jump':P.vel.y>0?'Jumping':'Falling'):(mag?(mag>.55?'Running':'Walking'):'Idle'));
+ $('state').textContent = atkLabel || navLabel || (!P.grounded?(P.jumps>=3?'Triple Jump!':(P.jumps===2?'Double jump':P.vel.y>0?'Jumping':'Falling')):(mag?(mag>.55?'Running':'Walking'):'Idle'));
  $('speed').textContent=sp.toFixed(1)+' m/s';
  $('clueNum').textContent=P.coins+'/'+bottles.length;
  $('guardHud').textContent = P.koCount>0 ? ('⚡ '+P.koCount+'/'+guards.length) : '';
- $('pips').innerHTML=P.jumps<1?'<i></i><i></i>':P.jumps===1?'<i></i><i class="off"></i>':'<i class="off"></i><i class="off"></i>';
+ {
+   const maxJ = P.tripleUnlocked ? 3 : 2;
+   let phm = '';
+   for(let i=0;i<maxJ;i++){
+     const isOff = i < P.jumps;
+     const cls = (i===2 ? 'tri' : '') + (isOff ? (i===2 ? ' off' : 'off') : '');
+     phm += cls ? '<i class="'+cls+'"></i>' : '<i></i>';
+   }
+   $('pips').innerHTML = phm;
+ }
  if(msgT>0){msgT-=dt;if(msgT<=0)say('')}
 }
 respawn(true);
