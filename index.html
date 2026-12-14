@@ -834,23 +834,40 @@ function updateTailMesh(k){
 }
 updateTailMesh(0);
 
-// Lateral slash ring (for grounded/running sweeps — centered IN FRONT of the raccoon)
+// Lateral slash ring (for grounded/running Hit 1 & Hit 2 sweeps — centered IN FRONT of the raccoon)
 const slash=new T.Mesh(
-  new T.RingGeometry(.95,1.8,28,1,-Math.PI/2-1.25,2.5),
-  new T.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false})
+  new T.RingGeometry(.95,1.85,30,1,-Math.PI/2-1.30,2.60),
+  new T.MeshBasicMaterial({color:0xfff0a0,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false})
 );
 slash.rotation.x=-Math.PI/2;
-slash.position.set(0,1.0,.15);
+slash.position.set(0,1.0,.16);
 rig.add(slash);
 
-// Vertical downward slam arc — positioned IN FRONT of the raccoon (+Z)
+// Full 360-degree golden spin slash ring (for Sly 2/3 Hit 3 combo finisher!)
+const spinSlash=new T.Mesh(
+  new T.RingGeometry(.95,2.05,36,1,0,Math.PI*2),
+  new T.MeshBasicMaterial({color:0xffd84a,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false})
+);
+spinSlash.rotation.x=-Math.PI/2;
+spinSlash.position.set(0,1.02,0);
+rig.add(spinSlash);
+
+// Vertical downward slam arc — strictly IN FRONT of the raccoon (+Z)
 const downSlash=new T.Mesh(
-  new T.RingGeometry(1.0,1.85,28,1,Math.PI - 0.95, 1.95),
+  new T.RingGeometry(1.0,1.90,28,1,Math.PI - 0.95, 1.95),
   new T.MeshBasicMaterial({color:0xffe478,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false})
 );
 downSlash.rotation.y=Math.PI/2;
-downSlash.position.set(-.18,1.05,.22);
+downSlash.position.set(-.18,1.05,.24);
 rig.add(downSlash);
+
+// Golden rooftop impact shockwave ring when landing a downward jump chop
+const slamRing=new T.Mesh(
+  new T.RingGeometry(.35,.72,32),
+  new T.MeshBasicMaterial({color:0xffdc5c,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false})
+);
+slamRing.rotation.x=-Math.PI/2;
+scene.add(slamRing);
 
 rig.traverse(o=>{if(o.isMesh)o.receiveShadow=false});
 
@@ -882,42 +899,91 @@ addEventListener('blur',()=>{for(const k in K)K[k]=false;releaseJump()});
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 
-// ---------- Player physics ----------
-const R=.32,HGT=1.7,STEP=.32,GRAV=36,JV=13.5,JV2=12.5,MAXRUN=9.5,ATK=.42;
-const P={pos:new T.Vector3(0,0,0),vel:new T.Vector3(),face:0,prevFace:0,grounded:false,wasG:false,coyote:0,buf:0,jumps:0,flip:0,sq:0,phase:0,airW:0,crW:0,atk:0,atkAir:false,hitDone:false,last:solids[0],t0:0,won:false};
-function pressJump(){jumpHeld=true;if(crTouch){crTouch=false;cb.classList.remove('on')}
- if(P.grounded||P.coyote>0){P.vel.y=JV;P.grounded=false;P.coyote=0;P.jumps=1;P.sq=-.1}
- else if(P.jumps<2){P.vel.y=JV2;P.jumps=2;P.flip=1;P.sq=-.15}
- else P.buf=.12}
+// ---------- Player physics & Sly 2>3>1>4 animation state ----------
+const R=.32,HGT=1.7,STEP=.32,GRAV=36,JV=13.5,JV2=12.5,MAXRUN=9.5;
+const ATK_DUR=[0.36, 0.36, 0.48], ATK_AIR_DUR=0.40;
+const P={
+  pos:new T.Vector3(0,0,0),vel:new T.Vector3(),face:0,prevFace:0,
+  grounded:false,wasG:false,coyote:0,buf:0,jumps:0,flip:0,sq:0,landW:0,
+  phase:0,airW:0,crW:0,
+  atk:0,atkDur:0.36,atkAir:false,combo:0,comboWin:0,atkBuf:0,hitDone:false,
+  airSlamPrimed:0,slamFx:0,
+  idleT:0,idleAct:0,idleActT:0,idleNext:0,
+  last:solids[0],t0:0,won:false
+};
+
+function startGroundSwing(){
+  const step = P.comboWin > 0 ? (P.combo + 1) % 3 : 0;
+  P.combo = step;
+  P.atkDur = ATK_DUR[step];
+  P.atk = P.atkDur;
+  P.atkAir = false;
+  P.hitDone = false;
+  P.comboWin = P.atkDur + 0.50;
+  P.idleT = 0; P.idleAct = 0;
+}
+function startAirSwing(){
+  P.atkDur = ATK_AIR_DUR;
+  P.atk = P.atkDur;
+  P.atkAir = true;
+  P.hitDone = false;
+  P.airSlamPrimed = 0.55;
+  P.combo = 0; P.comboWin = 0;
+  P.idleT = 0; P.idleAct = 0;
+  if(P.vel.y > -4.5) P.vel.y = Math.min(P.vel.y, -3.2);
+}
+function pressJump(){
+  jumpHeld=true;
+  if(crTouch){crTouch=false;cb.classList.remove('on')}
+  P.idleT=0; P.idleAct=0;
+  if(P.grounded||P.coyote>0){P.vel.y=JV;P.grounded=false;P.coyote=0;P.jumps=1;P.sq=-.14}
+  else if(P.jumps<2){P.vel.y=JV2;P.jumps=2;P.flip=1;P.sq=-.18}
+  else P.buf=.12;
+}
 function releaseJump(){if(!jumpHeld)return;jumpHeld=false;if(P.jumps===1&&P.vel.y>4)P.vel.y*=.5}
 function pressSwing(){
   if(P.atk<=0){
-    P.atk=ATK;
-    P.atkAir=!P.grounded;
-    P.hitDone=false;
-    if(P.atkAir && P.vel.y > -4) P.vel.y = Math.min(P.vel.y, -2.5);
+    if(P.grounded) startGroundSwing();
+    else startAirSwing();
+  } else if(!P.atkAir && P.atk < P.atkDur * 0.42){
+    // Buffer the next hit in the Sly 2/3 3-hit combo!
+    P.atkBuf = 0.22;
   }
 }
 function interact(){msgT=1.4;say('Nothing to interact with yet')}
-function doHit(){
+function doHit(isSpin360=false){
   const fx_=Math.sin(P.face),fz_=Math.cos(P.face);
   for(const g of targets){
     const dx=g.m.position.x-P.pos.x,dz=g.m.position.z-P.pos.z,d=Math.hypot(dx,dz);
     const yDiff=g.m.position.y-P.pos.y;
-    const hitRange = P.atkAir ? 3.2 : 3.0;
+    const hitRange = isSpin360 ? 3.35 : (P.atkAir ? 3.25 : 3.05);
     const yOk = P.atkAir ? (yDiff > -3.4 && yDiff < 2.2) : (Math.abs(yDiff) < 2.5);
-    if(d < hitRange && (dx*fx_ + dz*fz_) > d * 0.25 && yOk){
+    const dirOk = isSpin360 ? true : ((dx*fx_ + dz*fz_) > d * 0.22);
+    if(d < hitRange && dirOk && yOk){
       g.t=.7;
       g.m.material.emissive.setHex(0xff5520);
     }
   }
 }
+function triggerSlamShockwave(){
+  const fx_=Math.sin(P.face), fz_=Math.cos(P.face);
+  slamRing.position.set(P.pos.x + fx_*0.85, P.pos.y + 0.06, P.pos.z + fz_*0.85);
+  slamRing.scale.setScalar(0.5);
+  P.slamFx = 0.28;
+  doHit(false);
+}
 function groundAt(x,z,maxY){let b=null;const rr=R*.6;for(const s of solids)if(s.top<=maxY&&(!b||s.top>b.top)&&Math.abs(x-s.x)<s.hw+rr&&Math.abs(z-s.z)<s.hd+rr)b=s;return b}
 function pushOut(axis){const p=P.pos;for(const s of solids){if(s.top<=p.y+STEP||s.bottom>=p.y+HGT)continue;
  const dx=p.x-s.x,dz=p.z-s.z,ox=s.hw+R-Math.abs(dx),oz=s.hd+R-Math.abs(dz);
  if(ox>0&&oz>0){if(axis==='x'){p.x+=Math.sign(dx||1)*ox;P.vel.x=0}else{p.z+=Math.sign(dz||1)*oz;P.vel.z=0}}}}
-function respawn(full){const s=full?solids[0]:P.last;P.pos.set(s.x,s.top+.05,s.z);P.vel.set(0,0,0);P.jumps=0;P.buf=0;P.flip=0;P.atk=0;P.atkAir=false;P.last=s;
- if(full){P.face=0;camYaw=0;P.t0=0;P.won=false}fx=P.pos.x;fy=P.pos.y+1.35;fz=P.pos.z;camT=1}
+function respawn(full){
+  const s=full?solids[0]:P.last;
+  P.pos.set(s.x,s.top+.05,s.z);P.vel.set(0,0,0);
+  P.jumps=0;P.buf=0;P.flip=0;P.atk=0;P.atkAir=false;P.combo=0;P.comboWin=0;P.atkBuf=0;
+  P.airSlamPrimed=0;P.slamFx=0;P.landW=0;P.idleT=0;P.idleAct=0;P.last=s;
+  if(full){P.face=0;camYaw=0;P.t0=0;P.won=false}
+  fx=P.pos.x;fy=P.pos.y+1.35;fz=P.pos.z;camT=1;
+}
 let fx=0,fy=1.35,fz=0,camT=1,fov=52,msgT=0;
 const wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI};
 
@@ -929,6 +995,7 @@ function update(dt,t){
  let mag=Math.min(1,Math.hypot(ix,iy));if(mag<.12)mag=0;else mag=Math.min(1,(mag-.12)/.8);
  if(K.shift)mag*=.45;
  mag*=1-.62*P.crW;
+ // Full running speed preserved during swings!
  const fxd=-Math.sin(camYaw),fzd=-Math.cos(camYaw),rxd=Math.cos(camYaw),rzd=-Math.sin(camYaw);
  let wx=fxd*iy+rxd*ix,wz=fzd*iy+rzd*ix;const wl=Math.hypot(wx,wz)||1;wx/=wl;wz/=wl;
  const tx=mag?wx*mag*MAXRUN:0,tz=mag?wz*mag*MAXRUN:0,g=P.grounded;
@@ -946,7 +1013,16 @@ function update(dt,t){
  P.wasG=P.grounded;
  if(P.vel.y<=0&&gs&&ny<=gs.top){p.y=gs.top;P.vel.y=0;P.grounded=true;if(gs.roof)P.last=gs}
  else{p.y=ny;P.grounded=false}
- if(P.grounded&&!P.wasG){P.sq=Math.min(.38,-prevVy/45);P.jumps=0;P.flip=0;if(P.buf>0){P.buf=0;pressJump();jumpHeld=false}}
+ if(P.grounded&&!P.wasG){
+   const impact=Math.min(1,-prevVy/22);
+   P.sq=Math.min(.40,-prevVy/42);
+   P.landW=Math.max(P.landW, impact);
+   P.jumps=0;P.flip=0;
+   if(P.airSlamPrimed>0){P.airSlamPrimed=0;triggerSlamShockwave();}
+   if(P.buf>0){P.buf=0;pressJump();jumpHeld=false}
+ }
+ if(P.airSlamPrimed>0) P.airSlamPrimed-=dt;
+ P.landW = Math.max(0, P.landW - dt*5.5);
  if(!P.grounded&&P.coyote<=0&&P.jumps===0)P.jumps=1;
  if(p.y<-16)respawn(false);
  if(!P.won&&Math.abs(p.x-goalPos.x)<1.8&&Math.abs(p.z-goalPos.z)<1.8&&Math.abs(p.y+1-goalPos.y)<2.2){P.won=true;msgT=6;say('Rooftop cleared in '+(t-P.t0).toFixed(1)+'s! Press Reset to run it again.')}
@@ -967,113 +1043,259 @@ function update(dt,t){
  stars.position.copy(camera.position);
  sun.position.set(p.x-14,p.y+22,p.z+10);sun.target.position.copy(p);
 
- // --- character animation ---
+ // --- Sly 2 > Sly 3 > Sly 1 > Sly 4 Character Animation System ---
  player.position.copy(p);rig.rotation.y=P.face;
- const k=Math.min(sp/MAXRUN,1);P.phase+=dt*(sp>.3?4+sp*1.1:0);const ph=P.phase;
- P.airW+=((g?0:1)-P.airW)*(1-Math.exp(-14*dt));const aw=P.airW;
- const tgtSq=g?0:(P.vel.y>0?-.09*P.vel.y/JV:-.03);P.sq+=(tgtSq-P.sq)*(1-Math.exp(-(g?10:14)*dt));
- rig.scale.set(1+P.sq*.45,1-P.sq*.6,1+P.sq*.45);
- const idle=Math.sin(t*2)*.012;
- const at=P.atk>0?1-P.atk/ATK:0,env=P.atk>0?Math.min(1,at*8,(1-at)*8):0;
- if(P.atk>0){P.atk-=dt;if(at>.35&&!P.hitDone){P.hitDone=true;doHit()}}
+ const k=Math.min(sp/MAXRUN,1);
+ P.phase+=dt*(sp>.25?4.6+sp*1.18:0);
+ const ph=P.phase;
+ P.airW+=((P.grounded?0:1)-P.airW)*(1-Math.exp(-15*dt));const aw=P.airW;
+ const tgtSq=P.grounded?0:(P.vel.y>0?-.11*P.vel.y/JV:-.04);
+ P.sq+=(tgtSq-P.sq)*(1-Math.exp(-(P.grounded?11:15)*dt));
+ rig.scale.set(1+P.sq*.42,1-P.sq*.58,1+P.sq*.42);
+
+ // Combat combo timing & buffer
+ if(P.comboWin>0) P.comboWin-=dt;
+ if(P.atkBuf>0) P.atkBuf-=dt;
+ const at=P.atk>0?1-P.atk/P.atkDur:0;
+ const env=P.atk>0?Math.min(1,at*9,(1-at)*8):0;
+ if(P.atk>0){
+   P.atk-=dt;
+   if(at>.32&&!P.hitDone){P.hitDone=true;doHit(!P.atkAir && P.combo===2);}
+   if(P.atk<=0){
+     P.atk=0;
+     if(P.atkBuf>0 && P.grounded){P.atkBuf=0;startGroundSwing();}
+   }
+ }
  const airAtk = P.atk>0 && P.atkAir;
  const gndAtk = P.atk>0 && !P.atkAir;
+ const isSpin360 = gndAtk && P.combo===2;
+ const isBackhand = gndAtk && P.combo===1;
  const sweepProg = at * at * (3 - 2 * at);
 
- const cw=P.crW,gait=Math.min(sp/3,1),n=Math.min(1,Math.max(0,(sp-1.5)/5.5));
+ // Locomotion blend weights
+ const cw=P.crW, gait=Math.min(sp/2.6,1), n=Math.min(1,Math.max(0,(sp-1.6)/5.2));
  const idleW=(1-gait)*(1-aw)*(1-cw);
- const L=.04+.62*n*(1-aw*.5)+.5*cw+(g?0:-P.vel.y*.01);
 
+ // Idle flourish state machine (Sly 2/3 low combat guard drop + Sly 1/2/3 cap brim adjust; instant cancel on any action)
+ let idleCrouchW=0, capAdjustW=0;
+ if(idleW>0.85 && P.atk<=0){
+   P.idleT+=dt;
+   if(P.idleAct===0 && P.idleT>4.2){
+     P.idleAct=(P.idleNext%2)+1; // 1 = Sly 2/3 low guard crouch, 2 = Sly 1/2/3 cap brim tug
+     P.idleNext++;
+     P.idleActT=0;
+   }
+   if(P.idleAct===1){
+     P.idleActT+=dt;
+     const dur=2.2;
+     if(P.idleActT>=dur){P.idleAct=0;P.idleT=0;}
+     else idleCrouchW=Math.min(1,P.idleActT*3.5,(dur-P.idleActT)*3.5);
+   } else if(P.idleAct===2){
+     P.idleActT+=dt;
+     const dur=1.75;
+     if(P.idleActT>=dur){P.idleAct=0;P.idleT=0;}
+     else capAdjustW=Math.min(1,P.idleActT*4.2,(dur-P.idleActT)*4.2);
+   }
+ } else {
+   P.idleT=0; P.idleAct=0; P.idleActT=0;
+ }
+ const breath=Math.sin(t*2.4)*0.015*idleW;
+
+ // Jumping ascent / descent / double-jump tuck blend weights (Sly 2/3 leap + tucked forward somersault)
+ const ascentW=Math.max(0,Math.min(1,(P.vel.y+2.5)/13.5));
+ const flipProg=P.flip>0?1-P.flip:0;
+ const flipEnv=P.flip>0?Math.sin(Math.PI*flipProg):0;
+ const flipA=P.flip>0?(1-Math.pow(P.flip,1.85))*Math.PI*2:0;
+ if(P.flip>0){P.flip-=dt*2.85;if(P.flip<=0)P.flip=0}
+
+ // Torso forward lean: agile alert idle -> aggressive Sly 2/3 catlike thief sprint -> crouched sneak
+ const landDip=P.landW*0.18*(1-aw);
+ const L = (0.11 + 0.24*idleCrouchW)*idleW + 0.68*n*(1-aw*.45) + 0.52*cw + landDip + (P.grounded ? 0 : (0.18*ascentW - 0.08*(1-ascentW)));
+
+ // --- LEGS: Idle Ready Stance | Sly 2/3 Bounding Run | Sly 2/3 Asymmetrical Leap + Somersault Tuck ---
  legs.forEach(l=>{
-  const q=ph+(l.s>0?0:Math.PI),amp=(.3+.65*k)*gait*(1-.3*cw);
-  const hr=-Math.sin(q)*amp-.7*n-1.05*cw-L - 0.08*idleW*(l.s>0?1:-0.4);
-  const kr=Math.max(0,Math.cos(q))*(.25+1.1*k)*gait+1.25*n+1.9*cw + 0.14*idleW;
-  const fa=l.s>0?-.75:.3,fk=l.s>0?1.0:.55*(P.vel.y<0?.6:1);
-  l.hip.rotation.x=hr*(1-aw)+fa*aw;
-  l.hip.rotation.z=l.s*(0.09*idleW);
-  l.knee.rotation.x=kr*(1-aw)+fk*aw;
-  l.foot.rotation.x=-(L+l.hip.rotation.x+l.knee.rotation.x)*.75;
-  l.foot.rotation.y=l.s*(0.32*idleW);
+  const q=ph+(l.s>0?0:Math.PI);
+  const amp=(0.35 + 0.78*k)*gait*(1-0.28*cw);
+  // Grounded stride + Sly 2/3 bent-knee agile idle & landing knee absorption
+  const idleHip = (-0.20 - 0.42*idleCrouchW)*(l.s>0?1.08:0.86) - L;
+  const idleKnee = (0.34 + 0.74*idleCrouchW);
+  const runHip = -Math.sin(q)*amp - 0.72*n - 1.05*cw - L - landDip*1.6;
+  const runKnee = Math.max(0,Math.cos(q-0.22))*(0.35 + 1.32*k)*gait + 1.15*n + 1.90*cw + landDip*2.6;
+  const gndHip = runHip*(1-idleW) + idleHip*idleW;
+  const gndKnee = runKnee*(1-idleW) + idleKnee*idleW;
+
+  // Airborne single jump (Sly 2/3 high front knee tuck on ascent -> poised landing prep on descent)
+  const leapHip = l.s>0 ? (-1.18*ascentW - 0.46*(1-ascentW)) : (0.34*ascentW - 0.14*(1-ascentW));
+  const leapKnee = l.s>0 ? (1.58*ascentW + 0.76*(1-ascentW)) : (0.52*ascentW + 0.50*(1-ascentW));
+  // Tight double-jump somersault ball tuck
+  const airHip = leapHip*(1-flipEnv) + (-1.55)*flipEnv;
+  const airKnee = leapKnee*(1-flipEnv) + (2.25)*flipEnv;
+
+  l.hip.rotation.x = gndHip*(1-aw) + airHip*aw;
+  l.hip.rotation.z = l.s*((0.12 + 0.14*idleCrouchW)*idleW + 0.06*aw*(1-flipEnv));
+  l.knee.rotation.x = gndKnee*(1-aw) + airKnee*aw;
+  const gndFoot = -(L + l.hip.rotation.x + l.knee.rotation.x)*0.78;
+  const airFoot = 0.25*ascentW - 0.15*(1-ascentW);
+  l.foot.rotation.x = gndFoot*(1-aw) + airFoot*aw;
+  l.foot.rotation.y = l.s*((0.34 + 0.12*idleCrouchW)*idleW);
  });
 
+ // --- ARMS: Idle + Cap Adjust | Sly 2/3 Pumping Sprint | Leap Balance | 3-Hit Combo & Downward Air Chop ---
  arms.forEach(r=>{
-  const q=ph+(r.s>0?0:Math.PI),sw=Math.sin(q)*.3*k*gait,cs=r.s<0;
-  const gnd = cs
-    ? (-.16 + sw*.28 - L)*(1-cw) + (-.52 - L)*cw + idle*1.5
-    : (.18*n + sw + 0.12*idleW)*(1-cw) + (-.38 - L)*cw + idle*2;
-  const el = cs ? (-1.02 - 0.10*idleW) : (-(.25 + .35*n) - 0.42*idleW - .55*cw);
-  r.sh.rotation.x = gnd*(1-aw) + (-.55 - Math.min(P.vel.y*.03,.3))*aw;
-  r.sh.rotation.z = cs ? (-0.28*idleW - 0.18*(1-idleW) - 0.05*n) : r.s*(.24*idleW + .08*(1-idleW) + .1*n + .5*aw);
-  r.el.rotation.x = el*(1-aw) + (cs ? -1.05 : -.5)*aw;
-  if(cs && env>0){
-    if(airAtk){
-      const slamSh = -2.65 + 3.10 * sweepProg;
-      const slamEl = -0.35 + 0.25 * sweepProg;
-      r.sh.rotation.x = r.sh.rotation.x*(1-env) + (slamSh - L)*env;
-      r.sh.rotation.z = r.sh.rotation.z*(1-env) - 0.10*env;
-      r.el.rotation.x = r.el.rotation.x*(1-env) + slamEl*env;
-    } else {
-      r.sh.rotation.x = r.sh.rotation.x*(1-env) + (-1.45 - L)*env;
-      r.sh.rotation.z = r.sh.rotation.z*(1-env) - 0.15*env;
-      r.el.rotation.x = r.el.rotation.x*(1-env) - 0.18*env;
+  const q=ph+(r.s>0?0:Math.PI), cs=r.s<0; // cs = right arm holding cane
+  const sw=Math.sin(q)*(0.42 + 0.45*k)*gait;
+
+  // Grounded pose: right arm holds cane out-and-ready; left arm pumps strongly opposite stride during run
+  let gndShX, gndShZ, gndElX;
+  if(cs){
+    const idleSh = (-0.22 - 0.26*idleCrouchW) - L + breath*2;
+    const runSh  = (-0.08 + sw*0.36 - L)*(1-cw) + (-0.50 - L)*cw;
+    gndShX = runSh*(1-idleW) + idleSh*idleW;
+    gndShZ = (-0.30 - 0.16*idleCrouchW)*idleW + (-0.24 - 0.10*n)*(1-idleW);
+    gndElX = (-1.08 + 0.16*idleCrouchW)*idleW + (-0.92 - 0.28*n)*(1-idleW);
+  } else {
+    const idleSh = (0.14 - 0.20*idleCrouchW) + breath*2.2;
+    const runSh  = (0.16*n + sw)*(1-cw) + (-0.42 - L)*cw;
+    gndShX = runSh*(1-idleW) + idleSh*idleW;
+    gndShZ = (0.24 + 0.14*idleCrouchW)*idleW + (0.10 + 0.08*n)*(1-idleW);
+    gndElX = (-0.46 - 0.28*idleCrouchW)*idleW + (-(0.32 + 0.58*n) - 0.55*cw)*(1-idleW);
+    // Sly 1/2/3 Cap brim adjust idle flourish!
+    if(capAdjustW>0){
+      gndShX = gndShX*(1-capAdjustW) + (-2.05 - L)*capAdjustW;
+      gndShZ = gndShZ*(1-capAdjustW) + (-0.12)*capAdjustW;
+      gndElX = gndElX*(1-capAdjustW) + (-1.38)*capAdjustW;
+    }
+  }
+
+  // Airborne single jump + somersault tuck
+  const airShX_leap = cs ? (-0.35*ascentW - 0.55*(1-ascentW)) : (-1.05*ascentW - 0.48*(1-ascentW));
+  const airShZ_leap = r.s*(0.36*ascentW + 0.62*(1-ascentW));
+  const airElX_leap = cs ? -1.05 : (-0.75*ascentW - 0.42*(1-ascentW));
+  const airShX = airShX_leap*(1-flipEnv) + (-1.15)*flipEnv;
+  const airShZ = airShZ_leap*(1-flipEnv) + (r.s*0.18)*flipEnv;
+  const airElX = airElX_leap*(1-flipEnv) + (-1.45)*flipEnv;
+
+  r.sh.rotation.x = gndShX*(1-aw) + airShX*aw;
+  r.sh.rotation.z = gndShZ*(1-aw) + airShZ*aw;
+  r.el.rotation.x = gndElX*(1-aw) + airElX*aw;
+
+  // Combat overrides (Sly 2/3 3-hit lateral combo + downward overhead jump chop)
+  if(env>0){
+    if(cs){
+      if(airAtk){
+        const slamSh = -2.75 + 3.25 * sweepProg;
+        const slamEl = -0.32 + 0.22 * sweepProg;
+        r.sh.rotation.x = r.sh.rotation.x*(1-env) + (slamSh - L)*env;
+        r.sh.rotation.z = r.sh.rotation.z*(1-env) - 0.12*env;
+        r.el.rotation.x = r.el.rotation.x*(1-env) + slamEl*env;
+      } else {
+        // Ground/running lateral sweeps (Hit 1, Hit 2, Hit 3 Spin): arm extends straight forward/outward so hook leads!
+        const extSh = isSpin360 ? -1.52 : -1.46;
+        const extZ  = isSpin360 ? -0.35 : (isBackhand ? 0.12 : -0.18);
+        r.sh.rotation.x = r.sh.rotation.x*(1-env) + (extSh - L)*env;
+        r.sh.rotation.z = r.sh.rotation.z*(1-env) + extZ*env;
+        r.el.rotation.x = r.el.rotation.x*(1-env) - 0.14*env;
+      }
+    } else if(gndAtk){
+      // Counterbalance left arm tucked back during lateral sweeps & extended slightly on 360 spin
+      r.sh.rotation.x = r.sh.rotation.x*(1-env) + (isSpin360 ? -0.45 : 0.42)*env;
+      r.sh.rotation.z = r.sh.rotation.z*(1-env) + (isSpin360 ? 0.85 : 0.35)*env;
+      r.el.rotation.x = r.el.rotation.x*(1-env) - 0.65*env;
     }
   }
  });
 
- const flipA=P.flip>0?(1-Math.pow(P.flip,2))*Math.PI*2:0;if(P.flip>0){P.flip-=dt*2.6;if(P.flip<=0)P.flip=0}
- body.position.y=.98-(.17*n+.42*cw)*(1-aw)+Math.abs(Math.sin(ph))*.04*k*gait*(1-aw)+idle-(g?P.sq*.2:0)-0.02*idleW;
- const airTorsoPitch = airAtk ? (-0.25 + 0.65 * sweepProg) * env : 0;
+ // --- BODY POSITION, COUNTER-TWIST, TURN BANKING & SLASH ARCS ---
+ const runBounce = Math.abs(Math.sin(ph))*0.065*k*gait*(1-aw);
+ const idleDrop = (0.055 + 0.17*idleCrouchW)*idleW;
+ body.position.y = 0.98 - idleDrop - (0.18*n + 0.42*cw)*(1-aw) - landDip*0.55 + runBounce + breath - (P.grounded?P.sq*.22:0);
+
+ const airTorsoPitch = airAtk ? (-0.28 + 0.72 * sweepProg) * env : 0;
  body.rotation.x = L + flipA + airTorsoPitch;
- body.rotation.y = gndAtk ? (-1.05 + 2.10 * sweepProg)*env : 0;
- slash.material.opacity = gndAtk ? .65*Math.sin(Math.PI*at) : 0;
- downSlash.material.opacity = airAtk ? .75*Math.sin(Math.PI*at) : 0;
- downSlash.rotation.x = -0.25 + 0.45 * sweepProg;
+
+ // Dynamic running counter-twist vs. 3-hit Sly 2/3 combo torso twist
+ const runTwist = Math.sin(ph)*0.16*k*gait*(1-aw)*(1-cw);
+ let atkYaw = 0;
+ if(gndAtk){
+   if(isSpin360)       atkYaw = (Math.PI*2 * sweepProg) * env;
+   else if(isBackhand) atkYaw = ( 1.15 - 2.30 * sweepProg) * env;
+   else                atkYaw = (-1.10 + 2.25 * sweepProg) * env;
+ }
+ body.rotation.y = gndAtk ? atkYaw : runTwist;
+ body.rotation.z = -Math.max(-.28,Math.min(.28,turn*.014))*k*(1-aw*.45);
+
+ // Slash VFX
+ slash.scale.x = isBackhand ? -1 : 1;
+ slash.material.opacity = (gndAtk && !isSpin360) ? 0.70*Math.sin(Math.PI*at) : 0;
+ spinSlash.material.opacity = isSpin360 ? 0.78*Math.sin(Math.PI*at) : 0;
+ spinSlash.rotation.z = -sweepProg * Math.PI * 2;
+ downSlash.material.opacity = airAtk ? 0.78*Math.sin(Math.PI*at) : 0;
+ downSlash.rotation.x = -0.28 + 0.50 * sweepProg;
+ if(P.slamFx>0){
+   P.slamFx-=dt;
+   const u=1-Math.max(0,P.slamFx)/0.28;
+   slamRing.scale.setScalar(0.6 + u*2.8);
+   slamRing.material.opacity=(1-u)*0.72;
+ } else {
+   slamRing.material.opacity=0;
+ }
 
  for(const g of targets){if(g.t>0){g.t-=dt;g.m.rotation.z=Math.sin(g.t*22)*g.t*.7;if(g.t<=0){g.m.rotation.z=0;g.m.material.emissive.setHex(0)}}}
- body.rotation.z=-Math.max(-.25,Math.min(.25,turn*.012))*k*(1-aw*.5);
- head.rotation.x=-L*.85+.06+(mag?0:Math.sin(t*.8)*.035)-airTorsoPitch*.5;
- head.rotation.y=(mag?0:Math.sin(t*.55)*.10);
 
- // Exact quaternion-solved cane alignment relative to character rig (100% straight, zero wrist-angle crook!)
- // In idle: proud vertical carry (0.04 rad) with golden hook facing forward & slightly angled out for iconic silhouette.
- // In run: athletic forward carry.
- // In swings: golden hook head leads both the horizontal sweep (+1.48 pitch, +1.35 roll) and downward jump chop!
+ // Head: scans rooftops in idle, locks forward intently while sprinting, tilts subtly on cap-tug
+ const idleLookY = Math.sin(t*0.65)*0.22*idleW*(1-capAdjustW) - 0.14*capAdjustW;
+ head.rotation.x = -L*.82 + 0.08 + (idleW ? Math.sin(t*0.9)*0.04 : 0) + 0.12*capAdjustW - airTorsoPitch*.48;
+ head.rotation.y = idleLookY - (gndAtk ? 0 : runTwist*0.55);
+ head.rotation.z = 0.08*capAdjustW;
+
+ // --- EXACT QUATERNION-SOLVED CANE ALIGNMENT (Sly 2/3 authentic carry across every state!) ---
  player.updateMatrixWorld(true);
- const caneBasePitch = ((0.04)*(1-n) + (-0.50)*n)*(1-cw) + (-0.45)*cw;
- let canePitch = caneBasePitch*(1-aw) + (-0.38)*aw + Math.sin(ph)*0.035*k;
- let caneRoll  = 0.0;
- let caneYaw   = -0.18;
+ // Idle: proud upright/diagonal hold beside right boot (dropping lower during Sly 2/3 guard crouch)
+ // Running: swept sleekly back & outward to the right side so the golden hook trails behind his right shoulder
+ // Jumping: poised back-outward in leap, pulled compactly in during double-jump somersault
+ // Hitting: golden hook head leads all 3 lateral ground combos AND the forward downward jump chop!
+ const idleCanePitch = 0.06 - 0.42*idleCrouchW;
+ const runCanePitch  = (-0.32*(1-n) - 0.78*n)*(1-cw) - 0.55*cw;
+ const gndCanePitch  = runCanePitch*(1-idleW) + idleCanePitch*idleW;
+ const airCanePitch  = (-0.52*ascentW - 0.35*(1-ascentW))*(1-flipEnv) - 0.65*flipEnv;
+ let canePitch = gndCanePitch*(1-aw) + airCanePitch*aw + Math.sin(ph)*0.055*k*(1-aw);
+ let caneRoll  = (-0.06 - 0.38*idleCrouchW)*idleW + (-0.22*n)*(1-idleW)*(1-aw) - 0.16*aw*(1-flipEnv);
+ let caneYaw   = (-0.18 - 0.22*idleCrouchW)*idleW + (-0.28*n)*(1-idleW)*(1-aw) - 0.20*aw;
+
  if(env>0){
    if(airAtk){
-     const downPitch = 0.15 + 1.55 * sweepProg;
+     // Overhead-to-downward chop straight in front of him (+Z)
+     const downPitch = -0.18 + 1.98 * sweepProg;
      canePitch = canePitch*(1-env) + downPitch*env;
-     caneRoll  = 0.0;
+     caneRoll  = caneRoll*(1-env) + 0.02*env;
      caneYaw   = caneYaw*(1-env);
    } else {
-     canePitch = canePitch*(1-env) + (1.48)*env;
-     caneRoll  = 1.35 * env;
+     // Ground/running lateral combo: golden hook extended horizontally leading the strike!
+     const rollDir = isBackhand ? -1.35 : 1.38;
+     canePitch = canePitch*(1-env) + 1.50*env;
+     caneRoll  = caneRoll*(1-env) + rollDir*env;
      caneYaw   = caneYaw*(1-env);
    }
  }
- // Follow rig yaw + double-jump flip cleanly while eliminating awkward forearm Euler coupling
- _qRig.setFromEuler(_eulCane.set(flipA, P.face + (gndAtk ? body.rotation.y : 0), 0, 'YXZ'));
+ _qRig.setFromEuler(_eulCane.set(flipA, P.face + body.rotation.y, 0, 'YXZ'));
  _qCaneWant.setFromEuler(_eulCane.set(canePitch, caneYaw, caneRoll, 'YXZ'));
  _qRig.multiply(_qCaneWant);
  caneHand.getWorldQuaternion(_qHandW);
  cane.quaternion.copy(_qHandW).conjugate().multiply(_qRig);
 
- // Continuous smooth striped tail spring physics & live mesh deformation
- const inY=Math.max(-.8,Math.min(.8,-turn*.07))+Math.sin(t*1.7)*(.07+.10*(1-k))+Math.sin(ph*.5)*.16*k;
- const inP=-P.vel.y*.035 - k*.22 + Math.sin(t*2.3)*.045;
+ // --- CONTINUOUS SMOOTH STRIPED TAIL PHYSICS ---
+ const inY = Math.max(-0.9,Math.min(0.9,-turn*0.075)) + Math.sin(t*1.75)*(0.08 + 0.12*idleW) + Math.sin(ph*0.5)*0.22*k*(1-aw);
+ const inP = -P.vel.y*0.045 - k*0.26 + Math.sin(t*2.3)*0.045 - flipEnv*0.45;
  for(let i=0;i<NT;i++){
   const N=tailNodes[i];
-  const py=i?tailNodes[i-1].u:inY, pp=i?tailNodes[i-1].w:inP, r=1-Math.exp(-(13-i*.85)*dt);
+  const py=i?tailNodes[i-1].u:inY, pp=i?tailNodes[i-1].w:inP, r=1-Math.exp(-(13.5-i*.85)*dt);
   N.u+=(py-N.u)*r; N.w+=(pp-N.w)*r;
  }
- updateTailMesh(k);
+ updateTailMesh(Math.min(1, k + aw*0.45));
 
  // --- HUD ---
- $('state').textContent=!P.grounded?(P.jumps>=2?'Double jump':P.vel.y>0?'Jumping':'Falling'):mag?(mag>.6?'Running':'Walking'):'Idle';
+ const atkLabel = airAtk ? 'Jump Slam' : (gndAtk ? (isSpin360 ? 'Spin Slash' : (isBackhand ? 'Combo 2' : 'Swing')) : '');
+ $('state').textContent = atkLabel || (!P.grounded?(P.jumps>=2?'Double jump':P.vel.y>0?'Jumping':'Falling'):(cw>.5?'Sneaking':(mag?(mag>.55?'Running':'Walking'):'Idle')));
  $('speed').textContent=sp.toFixed(1)+' m/s';
  $('pips').innerHTML=P.jumps<1?'<i></i><i></i>':P.jumps===1?'<i></i><i class="off"></i>':'<i class="off"></i><i class="off"></i>';
  if(msgT>0){msgT-=dt;if(msgT<=0)say('')}
