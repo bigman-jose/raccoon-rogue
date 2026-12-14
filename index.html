@@ -104,8 +104,19 @@ const goal=new T.Mesh(new T.TorusGeometry(1.1,.13,12,32),new T.MeshStandardMater
 const beam=new T.Mesh(new T.CylinderGeometry(.9,.9,40,16,1,true),new T.MeshBasicMaterial({color:0xffd870,transparent:true,opacity:.18,side:T.DoubleSide,depthWrite:false,fog:false}));beam.position.set(0,30,-70);scene.add(beam);
 
 const targets=[[-12,8],[-12,15],[12,8],[0,22],[13,17]].map(p=>{const m=new T.Mesh(new T.CylinderGeometry(.35,.4,1.6,14),new T.MeshStandardMaterial({color:0xe8742c,roughness:.6}));m.position.set(p[0],.8,p[1]);m.castShadow=true;world.add(m);return{m,t:0}});
+
 // ---------- Raccoon character ----------
-const fur=M(0x8f889c,.95),furD=M(0x4d4959,.95),furL=M(0xcac6d2,.95),blk=M(0x121318,.5),blue=M(0x2358d6,.6),blueD=M(0x1a3ea4,.7),goldM=new T.MeshStandardMaterial({color:0xffc22e,roughness:.35,metalness:.15,emissive:0x6b4700}),orange=M(0xf29a1a,.6),red=M(0xc22d2d,.7),strap=M(0x2a2420,.8),pack=M(0x6a3b22,.8),pink=M(0x9c6b8e,.9),eyeO=M(0xf0791a,.4),white=M(0xf4f0e6,.4);
+const fur=M(0x8f889c,.95),furD=M(0x4d4959,.95),furL=M(0xcac6d2,.95),blk=M(0x121318,.5),blue=M(0x2358d6,.6),blueD=M(0x1a3ea4,.7);
+const goldM=new T.MeshStandardMaterial({color:0xf3c31a,roughness:.28,metalness:.55,emissive:0x4a3100,emissiveIntensity:.35});
+const goldEdgeM=new T.MeshStandardMaterial({color:0xd89f0c,roughness:.35,metalness:.65,emissive:0x331f00,emissiveIntensity:.25});
+const woodM=(()=>{
+  const c=document.createElement('canvas');c.width=32;c.height=128;const g=c.getContext('2d');
+  g.fillStyle='#5c3118';g.fillRect(0,0,32,128);
+  for(let i=0;i<18;i++){g.fillStyle=i%2?'#49240f':'#6e3d20';g.fillRect(i*2,0,1.5,128)}
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;
+  return new T.MeshStandardMaterial({map:t,color:0x6a381b,roughness:.68,metalness:.05});
+})();
+const orange=M(0xf29a1a,.6),red=M(0xc22d2d,.7),strap=M(0x2a2420,.8),pack=M(0x6a3b22,.8),pink=M(0x9c6b8e,.9),eyeO=M(0xf0791a,.4),white=M(0xf4f0e6,.4);
 const S=(p,m,x,y,z,sx,sy,sz)=>{const o=new T.Mesh(new T.SphereGeometry(1,20,14),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;p.add(o);return o};
 const C=(p,m,len,r1,r2)=>{const o=new T.Mesh(new T.CylinderGeometry(r1,r2,len,12),m);o.position.y=-len/2;o.castShadow=true;p.add(o);return o};
 const B=(p,m,x,y,z,w,h,d)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o};
@@ -145,13 +156,83 @@ for(const s of[-1,1]){const sh=G3(body,s*.24,.43,0);S(sh,blue,0,0,0,.075,.075,.0
  const cf=new T.Mesh(new T.CylinderGeometry(.053,.053,.05,12),orange);cf.position.y=-.235;el.add(cf);
  const hand=G3(el,0,-.27,0);S(hand,blue,0,-.045,.01,.045,.055,.04);for(let f=-1;f<=1;f++)S(hand,blue,f*.02,-.1,.02,.014,.03,.014);
  arms.push({sh,el,hand,s});if(s<0)caneHand=hand;}
-// cane: long thin gold shaft with a big crook; gripped at its balance point
-const cane=G3(caneHand,0,-.06,.03);
-{const sh=new T.Mesh(new T.CylinderGeometry(.027,.031,1.7,12),goldM);sh.position.y=-.3;sh.castShadow=true;cane.add(sh);
- const pts=[];for(let i=0;i<=18;i++){const t=i/18*Math.PI*1.1;pts.push(new T.Vector3(0,.55+Math.sin(t)*.21,.21-Math.cos(t)*.21))}
- cane.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),30,.031,8,false),goldM));
- const e=pts[pts.length-1];S(cane,goldM,0,e.y,e.z,.04,.04,.04);S(cane,goldM,0,-1.15,0,.036,.036,.036);
- const gr=new T.Mesh(new T.CylinderGeometry(.04,.04,.16,12),M(0x5a2f1a,.8));gr.castShadow=true;cane.add(gr);}
+
+// ---------- Cooper-style Cane (matching reference image) ----------
+// Local coordinate system: +Y points toward the golden hook (above the hand), -Y points down the wooden shaft
+const cane=G3(caneHand,0,-.05,.02);
+{
+  // 1. Long dark-brown tapered wooden shaft extending downward from the ferrule collar
+  const shaftTopY = 0.28;
+  const shaftBotY = -1.04;
+  const shaftLen = shaftTopY - shaftBotY;
+  const shaft = new T.Mesh(new T.CylinderGeometry(0.024, 0.019, shaftLen, 16), woodM);
+  shaft.position.y = (shaftTopY + shaftBotY) * 0.5;
+  shaft.castShadow = true;
+  cane.add(shaft);
+
+  // 2. Small gold metal end cap at the bottom tip of the wooden shaft
+  const capH = 0.075;
+  const botCap = new T.Mesh(new T.CylinderGeometry(0.0195, 0.0175, capH, 16), goldM);
+  botCap.position.y = shaftBotY - capH * 0.5 + 0.002;
+  botCap.castShadow = true;
+  cane.add(botCap);
+  const botRing = new T.Mesh(new T.CylinderGeometry(0.0205, 0.0205, 0.012, 16), goldEdgeM);
+  botRing.position.y = shaftBotY;
+  cane.add(botRing);
+
+  // 3. Broad, stylized, angular + sweeping golden hook above the hand (extruded 2D profile in Z-Y plane)
+  // In local coords: +Z is forward (hook opening direction), +Y is upward
+  const hs = new T.Shape();
+  // Start at top-back of gold ferrule collar where it meets the wooden shaft
+  hs.moveTo(-0.025, 0.275);
+  // Rise into the angular shoulder peak (stepped backward/upward before dipping down)
+  hs.lineTo(-0.155, 0.435);
+  // Sharp downward-forward diagonal into the lower angular heel point
+  hs.lineTo(-0.295, 0.295);
+  // Outer sweeping sickle arc curving far up and over to the top apex
+  hs.bezierCurveTo(-0.46, 0.45, -0.49, 0.72, -0.37, 0.94);
+  // Crisp top apex vertex
+  hs.lineTo(-0.365, 0.945);
+  // Long razor-sharp tapered tip sweeping inward and downward toward the shaft
+  hs.quadraticCurveTo(-0.19, 0.84, -0.055, 0.725);
+  // Inner edge of the sharp tip returning to the inner apex angle
+  hs.quadraticCurveTo(-0.18, 0.785, -0.305, 0.835);
+  // Inner sweeping curve running parallel to the outer sickle arc down to the inner V-notch
+  hs.bezierCurveTo(-0.385, 0.67, -0.355, 0.48, -0.245, 0.39);
+  // Inner angular corner rising back up toward the shoulder neck
+  hs.lineTo(-0.155, 0.495);
+  // Front edge of the ferrule collar meeting the wooden shaft
+  hs.lineTo(0.025, 0.275);
+  hs.closePath();
+
+  const extrudeDepth = 0.036;
+  const bevelSize = 0.008;
+  const bevelThick = 0.008;
+  const hookGeo = new T.ExtrudeGeometry(hs, {
+    depth: extrudeDepth,
+    bevelEnabled: true,
+    bevelSegments: 2,
+    steps: 1,
+    bevelSize: bevelSize,
+    bevelThickness: bevelThick,
+    curveSegments: 24
+  });
+  // ExtrudeGeometry extrudes along +Z; rotate +90deg around Y so shape's -X maps to +Z (forward) and extrusion Z centers on X=0
+  hookGeo.translate(0, 0, -extrudeDepth * 0.5);
+  hookGeo.rotateY(Math.PI * 0.5);
+  hookGeo.computeVertexNormals();
+
+  const hookMesh = new T.Mesh(hookGeo, [goldM, goldEdgeM]);
+  hookMesh.castShadow = true;
+  cane.add(hookMesh);
+
+  // Subtle metallic collar band right at the wood-to-gold joint
+  const collar = new T.Mesh(new T.CylinderGeometry(0.027, 0.026, 0.024, 16), goldEdgeM);
+  collar.position.y = 0.28;
+  collar.castShadow = true;
+  cane.add(collar);
+}
+
 // tail: big banded tail, each segment lags behind the one before it
 const tail=G3(body,0,-.02,-.12),tailSeg=[],NT=9,rest=[1.05,.25,.12,-.05,-.12,-.16,-.12,-.05,0];
 {let p=tail;for(let i=0;i<NT;i++){const g=G3(p,0,0,i?-.17:-.05);const r=.19-i*.008;S(g,i%2?furD:furL,0,0,-.08,r,r,.11);
@@ -269,8 +350,11 @@ function update(dt,t){
   const gnd=cs?(-.25+sw*.35-L)*(1-cw)+(-.6-L)*cw+idle*2:(.2*n+sw)*(1-cw)+(-.4-L)*cw+idle*2,el=cs?-1.2:-(.25+.35*n)-.55*cw;
   r.sh.rotation.x=gnd*(1-aw)+(-.55-Math.min(P.vel.y*.03,.3))*aw;r.sh.rotation.z=r.s*(.08+.1*n+.5*aw);r.el.rotation.x=el*(1-aw)+(cs?-1.1:-.5)*aw;if(cs&&env>0){r.sh.rotation.x=r.sh.rotation.x*(1-env)+(-1.35-L)*env;r.el.rotation.x=r.el.rotation.x*(1-env)-.25*env}});
  const ca=arms.find(r=>r.s<0);
- const want=((-.6)*(1-n)+(-1.5)*n)*(1-cw)+(-1.35)*cw,wantA=(want*(1-aw)+(-1.3)*aw)*(1-env)+(-1.45)*env;
- cane.rotation.x=wantA-L-(ca.sh.rotation.x+ca.el.rotation.x)+Math.sin(ph)*.05*k;cane.rotation.z=.03;
+ // Keep cane upright in idle/walk, pitched forward into a natural guard stance when sprinting/sneaking, and extended horizontally during swings
+ const want=((-0.42)*(1-n)+(-1.18)*n)*(1-cw)+(-1.05)*cw,wantA=(want*(1-aw)+(-1.05)*aw)*(1-env)+(-1.42)*env;
+ cane.rotation.x=wantA-L-(ca.sh.rotation.x+ca.el.rotation.x)+Math.sin(ph)*.045*k;
+ cane.rotation.z=0.04*(1-env)-0.08*env;
+ cane.rotation.y=-0.12*(1-env);
  const flipA=P.flip>0?(1-Math.pow(P.flip,2))*Math.PI*2:0;if(P.flip>0){P.flip-=dt*2.6;if(P.flip<=0)P.flip=0}
  body.position.y=.98-(.17*n+.42*cw)*(1-aw)+Math.abs(Math.sin(ph))*.04*k*gait*(1-aw)+idle-(g?P.sq*.2:0);
  body.rotation.x=L+flipA;body.rotation.y=P.atk>0?(-.95+1.9*(at*at*(3-2*at)))*env:0;slash.material.opacity=P.atk>0?.6*Math.sin(Math.PI*at):0;
