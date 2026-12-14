@@ -409,11 +409,12 @@ snapBurst.scale.setScalar(0.1);
 scene.add(snapBurst);
 
 
-// ---------- Sly Cooper Model: Grounded Faceted Cel-Look, Fixed Hands, Small Cuffs & Attached Ears ----------
+// ---------- Sly Cooper Model: Unified Sly Blue, Trim Collar, Side-Angled Ears, All-Blue Cap & True Cane Grip ----------
 const outlineMat=new T.MeshBasicMaterial({color:0x14121e,side:T.BackSide});
 
-// Grounded flat-shaded MeshStandardMaterial helper (rich, non-washed-out colors under sun + hemi lighting!)
-const FM=(c,r=.76,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,flatShading:true});
+// Accurate sRGB->Linear helper so solid colors & CanvasTextures render at the EXACT SAME shade under sRGBEncoding!
+const sCol=hex=>new T.Color(hex).convertSRGBToLinear();
+const FM=(c,r=.76,m=0)=>new T.MeshStandardMaterial({color:sCol(c),roughness:r,metalness:m,flatShading:true});
 
 function addInkOutline(meshObj, thickness=0.0085){
   const g=meshObj.geometry.clone();
@@ -439,7 +440,6 @@ function addInkOutline(meshObj, thickness=0.0085){
   return out;
 }
 
-// Parametric sculpted loft builder with outward-facing CCW winding
 function buildLoft(rings, segs=14, capBottom=true, capTop=true){
   const positions=[], uvs=[], indices=[];
   const nR=rings.length;
@@ -490,42 +490,28 @@ function toFaceted(geo){
   return g;
 }
 
-// ---------- Grounded Sly 2 / Sly 3 Textures & Palette (Deep Royal Blue, Rich Gold, Slate-Grey Fur — Never Washed Out!) ----------
-const torsoMat=(()=>{
-  const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d');
-  // Rich deep royal cobalt-blue shirt
-  const gr=g.createLinearGradient(0,0,0,256);
-  gr.addColorStop(0,'#1742b4');gr.addColorStop(.52,'#1e50d2');gr.addColorStop(1,'#11308a');
-  g.fillStyle=gr;g.fillRect(0,0,256,256);
-  // Subtle athletic back seam & chest cloth contours
-  g.strokeStyle='#0c2060';g.lineWidth=3.5;
-  g.beginPath();g.moveTo(192,16);g.lineTo(192,240);g.stroke();
-  g.fillStyle='rgba(10,20,66,0.26)';
-  g.beginPath();g.ellipse(166,84,20,44,.18,0,Math.PI*2);g.fill();
-  g.beginPath();g.ellipse(218,84,20,44,-.18,0,Math.PI*2);g.fill();
-  g.fillStyle='rgba(10,20,66,0.18)';
-  g.beginPath();g.ellipse(45,114,17,34,-.12,0,Math.PI*2);g.fill();
-  g.beginPath();g.ellipse(83,114,17,34,.12,0,Math.PI*2);g.fill();
-  // Dark V-neck shadow right under golden collar
-  g.fillStyle='#13121e';
-  g.beginPath();g.moveTo(42,0);g.lineTo(86,0);g.lineTo(64,46);g.closePath();g.fill();
-  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;
-  return new T.MeshStandardMaterial({map:t,roughness:.74,metalness:.03,flatShading:true});
-})();
+// ---------- Calibrated Sly 2 / Sly 3 Palette (True sRGB->Linear: ONE cohesive Sly blue across shirt, sleeves, cap, gloves & boots!) ----------
+const blue       = FM(0x365cc4, .74, .03); // Exact Sly cobalt-periwinkle blue (matched across torso, sleeves, flaps, cap & boots!)
+const blueD      = FM(0x234096, .78, .03); // Deeper shadow blue (sole & subtle cap band shadow)
+const torsoMat   = blue;                   // ONE exact shade of blue for shirt & sleeves!
+const gloveBlueM = FM(0x365cc4, .68, .03); // Matching royal-blue gloves
 
-// Grounded Gunmetal/Charcoal 3D Cooper Belt Buckle Emblem
+// Golden Cooper Raccoon-Mask Belt Buckle with Blue Slanted Eyes (matched to reference!)
 const buckleMat=(()=>{
   const c=document.createElement('canvas');c.width=128;c.height=128;const g=c.getContext('2d');
-  g.fillStyle='#2f3240';g.fillRect(0,0,128,128);
-  g.fillStyle='#4a4e60';
-  g.beginPath();g.moveTo(0,0);g.lineTo(128,0);g.lineTo(100,48);g.lineTo(28,48);g.closePath();g.fill();
-  g.fillStyle='#eeeae2';
-  g.beginPath();g.moveTo(20,46);g.lineTo(56,64);g.lineTo(28,74);g.closePath();g.fill();
-  g.beginPath();g.moveTo(108,46);g.lineTo(72,64);g.lineTo(100,74);g.closePath();g.fill();
-  g.fillStyle='#14131c';
-  g.beginPath();g.ellipse(64,88,9,6,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#e2b426';g.fillRect(0,0,128,128);
+  // Crisp inner dark outline frame
+  g.strokeStyle='#22202c';g.lineWidth=6;
+  g.strokeRect(8,8,112,112);
+  // Slanted Sly-blue Cooper emblem eyes
+  g.fillStyle='#2c52ba';
+  g.beginPath();g.moveTo(18,46);g.lineTo(58,64);g.lineTo(28,82);g.closePath();g.fill();
+  g.beginPath();g.moveTo(110,46);g.lineTo(70,64);g.lineTo(100,82);g.closePath();g.fill();
+  // Crisp gold highlight bridge
+  g.fillStyle='#f4cf4a';
+  g.beginPath();g.moveTo(56,64);g.lineTo(64,52);g.lineTo(72,64);g.lineTo(64,86);g.closePath();g.fill();
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;
-  return new T.MeshStandardMaterial({map:t,roughness:.42,metalness:.36,flatShading:true});
+  return new T.MeshStandardMaterial({map:t,roughness:.36,metalness:.32,flatShading:true});
 })();
 
 // Expressive Warm-Brown Almond Eyes
@@ -534,9 +520,9 @@ function makeEyeMat(side){
   g.fillStyle='#f0ede6';g.fillRect(0,0,128,128);
   const cx=64 - side*10, cy=70;
   const ir=g.createRadialGradient(cx,cy+2,5,cx,cy,42);
-  ir.addColorStop(0.00,'#8c5730');
-  ir.addColorStop(0.58,'#563016');
-  ir.addColorStop(0.88,'#29160a');
+  ir.addColorStop(0.00,'#9c6434');
+  ir.addColorStop(0.58,'#603618');
+  ir.addColorStop(0.88,'#2b170a');
   ir.addColorStop(1.00,'#131014');
   g.fillStyle=ir;g.beginPath();g.arc(cx,cy,41,0,Math.PI*2);g.fill();
   g.fillStyle='#0d0b12';g.beginPath();g.arc(cx,cy,20,0,Math.PI*2);g.fill();
@@ -562,12 +548,11 @@ const eyeMatL=makeEyeMat(1), eyeMatR=makeEyeMat(-1);
 
 const pantsMat=(()=>{
   const c=document.createElement('canvas');c.width=128;c.height=128;const g=c.getContext('2d');
-  // Grounded stone-grey Sly 2/3 knickerbockers
   const gr=g.createLinearGradient(0,0,0,128);
-  gr.addColorStop(0,'#9d98a6');gr.addColorStop(.48,'#afaab8');gr.addColorStop(1,'#878292');
+  gr.addColorStop(0,'#8d8a94');gr.addColorStop(.48,'#9d9aa4');gr.addColorStop(1,'#7a7782');
   g.fillStyle=gr;g.fillRect(0,0,128,128);
   for(let i=0;i<6;i++){
-    g.fillStyle='rgba(44,40,58,0.16)';
+    g.fillStyle='rgba(40,38,52,0.16)';
     g.fillRect(i*22+6,0,5,128);
   }
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;
@@ -576,8 +561,7 @@ const pantsMat=(()=>{
 
 const tailMat=(()=>{
   const c=document.createElement('canvas');c.width=128;c.height=512;const g=c.getContext('2d');
-  // Grounded raccoon tail fur + bold dark charcoal rings
-  g.fillStyle='#96909c';g.fillRect(0,0,128,512);
+  g.fillStyle='#8c8892';g.fillRect(0,0,128,512);
   const bands=[[0.13,0.26],[0.39,0.54],[0.66,0.79],[0.87,1.02]];
   for(const [v0,v1] of bands){
     const y0=v0*512, y1=v1*512;
@@ -600,22 +584,19 @@ const woodM=(()=>{
   return new T.MeshStandardMaterial({map:t,color:0x5e2f16,roughness:.74,metalness:.04});
 })();
 
-// Grounded Sly 2/3 Material Palette (rich, saturated, never blown-out!)
-const furUpperM  = FM(0x888390, .88); // Medium stone-grey cranium, ears & forearm fur
-const furLightM  = FM(0xb4aeb8, .86); // Warm light-grey muzzle, cheeks & chin
-const maskBlackM = FM(0x16151f, .52); // Deep charcoal-black domino mask
-const fur        = FM(0x7c7786, .90);
-const furD       = FM(0x3e3b48, .92);
+// True sRGB-calibrated Sly 2/3 Material Palette (rich medium-cool grey fur, deep charcoal mask, rich gold!)
+const furUpperM  = FM(0x7c7a86, .88); // Medium cool-grey cranium, ears & forearm fur
+const furLightM  = FM(0xa4a1ac, .86); // Clean lighter grey muzzle, cheeks & chin (never chalky white!)
+const maskBlackM = FM(0x1f1e28, .56); // Crisp charcoal-black domino mask
+const fur        = FM(0x74727e, .90);
+const furD       = FM(0x3c3a44, .92);
 const furL       = furLightM;
-const blk        = FM(0x16151e, .48);
-const blue       = FM(0x1c4bc4, .70, .04); // Deep royal cobalt blue (shirt, cap, boots, gloves!)
-const blueD      = FM(0x12328e, .74, .04);
-const gloveBlueM = FM(0x1a46bc, .68, .04); // Rich royal-blue gloves
-const red        = FM(0xa42424, .74);      // Classic Sly crimson thigh pouch
-const white      = FM(0xebe7de, .38);
-const goldM      = new T.MeshStandardMaterial({color:0xdca414,roughness:.36,metalness:.42,emissive:0x281600,emissiveIntensity:.16,flatShading:true});
-const goldEdgeM  = new T.MeshStandardMaterial({color:0xb47e0a,roughness:.44,metalness:.50,emissive:0x1a0e00,emissiveIntensity:.12,flatShading:true});
-const earDarkM   = FM(0x383440, .86);
+const blk        = FM(0x1b1a24, .50);
+const red        = FM(0x8e3824, .76); // Warm leather-crimson thigh pouch
+const white      = FM(0xe8e4dc, .38);
+const goldM      = new T.MeshStandardMaterial({color:sCol(0xe0ae22),roughness:.38,metalness:.36,emissive:sCol(0x3a2400),emissiveIntensity:.14,flatShading:true});
+const goldEdgeM  = new T.MeshStandardMaterial({color:sCol(0xb88612),roughness:.44,metalness:.46,emissive:sCol(0x221400),emissiveIntensity:.10,flatShading:true});
+const earDarkM   = FM(0x3c3a44, .88);
 
 const G3=(p,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
 function addPart(parent,geo,mat,ol=0.008,x=0,y=0,z=0){
@@ -634,20 +615,20 @@ const B=(p,m,x,y,z,w,h,d,ol=0.007)=>addPart(p,new T.BoxGeometry(w,h,d),m,ol,x,y,
 const player=new T.Group();scene.add(player);
 const rig=G3(player,0,0,0),body=G3(rig,0,.98,0);
 
-// ---------- 1. Clean Faceted Athletic Torso (NO backpack or brown straps!), Golden Collar & Dark Cooper Buckle ----------
+// ---------- 1. Clean Single-Shade Blue Athletic Torso, Trim Folded Yellow Collar & Golden Cooper Buckle ----------
 {
   const torsoGeo=toFaceted(buildLoft([
-    {y:0.02, rx:0.106, rz:0.086},
-    {y:0.07, rx:0.100, rz:0.082},
+    {y:0.02, rx:0.108, rz:0.088},
+    {y:0.07, rx:0.104, rz:0.084},
     {y:0.18, rx:0.138, rz:0.100},
-    {y:0.31, rx:0.186, rz:0.118, oz:0.006},
-    {y:0.44, rx:0.214, rz:0.122, oz:0.004},
-    {y:0.51, rx:0.178, rz:0.104},
-    {y:0.56, rx:0.090, rz:0.082}
+    {y:0.31, rx:0.182, rz:0.116, oz:0.005},
+    {y:0.44, rx:0.208, rz:0.118, oz:0.004},
+    {y:0.51, rx:0.172, rz:0.102},
+    {y:0.56, rx:0.084, rz:0.078}
   ], 14, true, true));
-  addPart(body,torsoGeo,torsoMat,0.0085);
+  addPart(body,torsoGeo,torsoMat,0.008);
 
-  // Subtle blue tunic split-hem flaps below belt
+  // Clean blue tunic split-hem skirt flaps below belt (exact same single shade of blue!)
   for(const s of [-1,1]){
     const flap=new T.Shape();
     flap.moveTo(0, 0.045);
@@ -658,8 +639,8 @@ const rig=G3(player,0,0,0),body=G3(rig,0,.98,0);
     flap.closePath();
     const fg=toFaceted(new T.ExtrudeGeometry(flap,{depth:0.018,bevelEnabled:true,bevelSegments:1,bevelSize:0.004,bevelThickness:0.004}));
     fg.translate(0,0,-0.009);
-    const fm=addPart(body,fg,blue,0.0055,0,0.01,0.105);
-    fm.rotation.set(-0.22, s*0.24, 0);
+    const fm=addPart(body,fg,blue,0.0055,0,0.01,0.104);
+    fm.rotation.set(-0.20, s*0.24, 0);
   }
 
   // Seamless wide-hipped stone-grey breeches pelvis
@@ -670,98 +651,96 @@ const rig=G3(player,0,0,0),body=G3(rig,0,.98,0);
   ], 14, true, true));
   addPart(body,pelvisGeo,pantsMat,0.008);
 
-  // Golden waist belt + Dark Gunmetal 3D Cooper Raccoon-Head Buckle
+  // Snug golden waist belt + Golden Cooper Raccoon-Mask Buckle with Blue Eyes!
   const beltGeo=toFaceted(buildLoft([
-    {y:0.022, rx:0.134, rz:0.108},
-    {y:0.056, rx:0.138, rz:0.112},
-    {y:0.092, rx:0.130, rz:0.106}
+    {y:0.024, rx:0.130, rz:0.105},
+    {y:0.056, rx:0.134, rz:0.109},
+    {y:0.088, rx:0.126, rz:0.103}
   ], 14, true, true));
-  addPart(body,beltGeo,goldM,0.0075);
+  addPart(body,beltGeo,goldM,0.0065);
   {
     const bs=new T.Shape();
-    bs.moveTo(-0.048,  0.046);
-    bs.lineTo(-0.018,  0.024);
-    bs.lineTo( 0.018,  0.024);
-    bs.lineTo( 0.048,  0.046);
-    bs.lineTo( 0.040,  0.004);
-    bs.lineTo( 0.058, -0.012);
-    bs.lineTo( 0.032, -0.034);
-    bs.lineTo( 0.000, -0.048);
-    bs.lineTo(-0.032, -0.034);
-    bs.lineTo(-0.058, -0.012);
-    bs.lineTo(-0.040,  0.004);
+    bs.moveTo(-0.046,  0.034);
+    bs.lineTo(-0.016,  0.020);
+    bs.lineTo( 0.016,  0.020);
+    bs.lineTo( 0.046,  0.034);
+    bs.lineTo( 0.054, -0.002);
+    bs.lineTo( 0.000, -0.042);
+    bs.lineTo(-0.054, -0.002);
     bs.closePath();
-    const bg=new T.ExtrudeGeometry(bs,{depth:0.018,bevelEnabled:true,bevelSegments:1,bevelSize:0.005,bevelThickness:0.005});
+    const bg=new T.ExtrudeGeometry(bs,{depth:0.014,bevelEnabled:true,bevelSegments:1,bevelSize:0.004,bevelThickness:0.004});
     const bp=bg.attributes.position, buv=bg.attributes.uv;
     for(let i=0;i<bp.count;i++){
-      buv.setXY(i, (bp.getX(i)+0.062)/0.124, (bp.getY(i)+0.054)/0.106);
+      buv.setXY(i, (bp.getX(i)+0.058)/0.116, (bp.getY(i)+0.046)/0.084);
     }
     buv.needsUpdate=true;
-    bg.translate(0,0,-0.009);
-    addPart(body,toFaceted(bg),buckleMat,0.006,0,0.064,0.118);
+    bg.translate(0,0,-0.007);
+    addPart(body,toFaceted(bg),buckleMat,0.005,0,0.058,0.114);
   }
 
-  // Golden-yellow folded collar + sculpted triangular front kerchief bib
+  // SLEEK, TRIM, NON-GOOFY Yellow Folded Collar (hugs neck neatly with a subtle small front V-point!)
   const scarfGeo=toFaceted(buildLoft([
-    {y:0.514, rx:0.148, rz:0.122, oz:0.008},
-    {y:0.556, rx:0.140, rz:0.116, oz:0.006},
-    {y:0.590, rx:0.104, rz:0.092, oz:0.004}
+    {y:0.530, rx:0.108, rz:0.096, oz:0.005},
+    {y:0.558, rx:0.100, rz:0.090, oz:0.004},
+    {y:0.582, rx:0.082, rz:0.076, oz:0.002}
   ], 12, true, true));
-  addPart(body,scarfGeo,goldM,0.0075);
+  addPart(body,scarfGeo,goldM,0.0055);
   const bibShape=new T.Shape();
-  bibShape.moveTo(-0.112, 0.542);
-  bibShape.quadraticCurveTo(0, 0.524, 0.112, 0.542);
-  bibShape.quadraticCurveTo(0.064, 0.440, 0.000, 0.370);
-  bibShape.quadraticCurveTo(-0.064, 0.440, -0.112, 0.542);
-  const bibGeo=toFaceted(new T.ExtrudeGeometry(bibShape,{depth:0.024,bevelEnabled:true,bevelSegments:1,bevelSize:0.006,bevelThickness:0.006}));
-  bibGeo.translate(0,0,-0.012);
-  const bibMesh=addPart(body,bibGeo,goldM,0.0065,0,0,0.110);
-  bibMesh.rotation.x=-0.16;
+  bibShape.moveTo(-0.076, 0.542);
+  bibShape.quadraticCurveTo(0, 0.532, 0.076, 0.542);
+  bibShape.lineTo(0.000, 0.452); // compact sleek V-dip flush against upper chest!
+  bibShape.closePath();
+  const bibGeo=toFaceted(new T.ExtrudeGeometry(bibShape,{depth:0.012,bevelEnabled:true,bevelSegments:1,bevelSize:0.003,bevelThickness:0.003}));
+  bibGeo.translate(0,0,-0.006);
+  const bibMesh=addPart(body,bibGeo,goldM,0.0045,0,0,0.096);
+  bibMesh.rotation.x=-0.12;
 
-  // Stone-grey fur neck
+  // Slim medium-grey fur neck
   addPart(body,toFaceted(buildLoft([
-    {y:0.57, rx:0.058, rz:0.058},
-    {y:0.70, rx:0.052, rz:0.054}
-  ],10,false,true)),furUpperM,0.006);
+    {y:0.57, rx:0.054, rz:0.054},
+    {y:0.70, rx:0.048, rz:0.050}
+  ],10,false,true)),furUpperM,0.0055);
 }
 
-// ---------- 2. Hand-Authored Low-Poly Sly Cooper Head Mesh + Proportional Attached Ears + Blue Newsboy Cap ----------
+// ---------- 2. Hand-Authored Low-Poly Sly Cooper Head + Side-Facing Ears + All-Blue Non-Clipping Cap ----------
 const head=G3(body,0,.77,0);
 const faceFur=furUpperM;
-const earInnerFur=FM(0xc2bcc8, .88);
+const earInnerFur=FM(0x9895a0, .88);
 const eyeMeshes=[], ears=[], maskTies=[]; let capRef=null;
 {
   const hGrid={
+    // Row 1 & topPole tucked cleanly inside the all-blue cap crown -> ZERO clipping!
     1:[
-      [0.000, 0.128, 0.128],[0.048, 0.126, 0.122],[0.098, 0.122, 0.098],[0.136, 0.116, 0.056],
-      [0.152, 0.110,-0.004],[0.136, 0.112,-0.072],[0.082, 0.118,-0.124],[0.000, 0.122,-0.144]
+      [0.000, 0.118, 0.118],[0.044, 0.118, 0.114],[0.090, 0.116, 0.092],[0.126, 0.112, 0.052],
+      [0.142, 0.108,-0.004],[0.128, 0.110,-0.068],[0.078, 0.114,-0.118],[0.000, 0.116,-0.136]
     ],
     2:[
-      [0.000, 0.056, 0.166],[0.042, 0.078, 0.162],[0.094, 0.084, 0.136],[0.142, 0.068, 0.088],
-      [0.168, 0.052, 0.012],[0.150, 0.050,-0.068],[0.092, 0.052,-0.132],[0.000, 0.052,-0.154]
+      [0.000, 0.056, 0.164],[0.042, 0.078, 0.160],[0.094, 0.084, 0.134],[0.140, 0.068, 0.086],
+      [0.164, 0.052, 0.012],[0.148, 0.050,-0.066],[0.090, 0.052,-0.130],[0.000, 0.052,-0.150]
     ],
     3:[
-      [0.000, 0.024, 0.184],[0.036, 0.026, 0.154],[0.086, 0.028, 0.136],[0.138, 0.026, 0.092],
-      [0.174, 0.022, 0.012],[0.156, 0.020,-0.070],[0.096, 0.020,-0.136],[0.000, 0.020,-0.158]
+      [0.000, 0.024, 0.182],[0.036, 0.026, 0.152],[0.086, 0.028, 0.134],[0.136, 0.026, 0.090],
+      [0.170, 0.022, 0.012],[0.154, 0.020,-0.068],[0.094, 0.020,-0.134],[0.000, 0.020,-0.154]
     ],
     4:[
-      [0.000,-0.004, 0.228],[0.046,-0.012, 0.194],[0.096,-0.018, 0.162],[0.154,-0.008, 0.106],
-      [0.184,-0.006, 0.014],[0.156,-0.008,-0.068],[0.094,-0.008,-0.132],[0.000,-0.008,-0.152]
+      [0.000,-0.004, 0.224],[0.046,-0.012, 0.192],[0.096,-0.018, 0.160],[0.150,-0.008, 0.104],
+      [0.180,-0.006, 0.014],[0.154,-0.008,-0.066],[0.092,-0.008,-0.130],[0.000,-0.008,-0.148]
     ],
     5:[
-      [0.000,-0.026, 0.280],[0.056,-0.042, 0.232],[0.118,-0.048, 0.174],[0.192,-0.046, 0.106],
-      [0.262,-0.044, 0.036],[0.172,-0.046,-0.048],[0.098,-0.048,-0.116],[0.000,-0.048,-0.138]
+      // Sleek swept cheek tufts & crisp upturned snout (matched closely to reference!)
+      [0.000,-0.026, 0.274],[0.054,-0.040, 0.228],[0.114,-0.046, 0.172],[0.184,-0.042, 0.104],
+      [0.244,-0.038, 0.026],[0.168,-0.044,-0.048],[0.096,-0.046,-0.114],[0.000,-0.046,-0.134]
     ],
     6:[
-      [0.000,-0.078, 0.238],[0.056,-0.080, 0.208],[0.108,-0.072, 0.162],[0.168,-0.078, 0.094],
-      [0.224,-0.088, 0.028],[0.146,-0.084,-0.044],[0.084,-0.084,-0.102],[0.000,-0.084,-0.120]
+      [0.000,-0.076, 0.232],[0.054,-0.078, 0.204],[0.104,-0.070, 0.158],[0.160,-0.076, 0.092],
+      [0.208,-0.084, 0.020],[0.142,-0.082,-0.044],[0.082,-0.082,-0.100],[0.000,-0.082,-0.118]
     ],
     7:[
-      [0.000,-0.132, 0.176],[0.046,-0.128, 0.156],[0.090,-0.118, 0.118],[0.124,-0.110, 0.064],
-      [0.128,-0.108, 0.004],[0.104,-0.110,-0.052],[0.062,-0.112,-0.088],[0.000,-0.112,-0.102]
+      [0.000,-0.130, 0.172],[0.044,-0.126, 0.152],[0.086,-0.116, 0.116],[0.120,-0.108, 0.062],
+      [0.124,-0.106, 0.004],[0.102,-0.108,-0.050],[0.060,-0.110,-0.086],[0.000,-0.110,-0.100]
     ]
   };
-  const topPole=[0.000, 0.162,-0.008], botPole=[0.000,-0.148, 0.042];
+  const topPole=[0.000, 0.152,-0.008], botPole=[0.000,-0.146, 0.042];
 
   const buckets=[[],[],[]];
   const pushTri=(a,b,c,m)=>{buckets[m].push(a[0],a[1],a[2], b[0],b[1],b[2], c[0],c[1],c[2]);};
@@ -808,7 +787,7 @@ const eyeMeshes=[], ears=[], maskTies=[]; let capRef=null;
   const headMesh=new T.Mesh(headGeo,[furUpperM, furLightM, maskBlackM]);
   headMesh.castShadow=true;
   head.add(headMesh);
-  addInkOutline(headMesh, 0.008);
+  addInkOutline(headMesh, 0.0075);
 
   // Conforming 3D Asymmetrical Open-Tooth Smirk
   {
@@ -823,7 +802,7 @@ const eyeMeshes=[], ears=[], maskTies=[]; let capRef=null;
       const tx=p01.clone().sub(p00).multiplyScalar(1-tr).add(p11.clone().sub(p10).multiplyScalar(tr)).multiplyScalar(sd);
       const ty=p00.clone().sub(p10).multiplyScalar(1-tc).add(p01.clone().sub(p11).multiplyScalar(tc));
       const n=tx.cross(ty).normalize();
-      return p.addScaledVector(n, 0.0042);
+      return p.addScaledVector(n, 0.0040);
     };
     const upLip=[
       surfPt(6.02,1.82,-1), surfPt(6.04,0.92,-1), surfPt(6.06,0.00,1),
@@ -849,112 +828,121 @@ const eyeMeshes=[], ears=[], maskTies=[]; let capRef=null;
     teethGeo.setAttribute('position',new T.Float32BufferAttribute(tPos,3));
     teethGeo.setIndex(tIdx);
     teethGeo.computeVertexNormals();
-    head.add(new T.Mesh(teethGeo,new T.MeshBasicMaterial({color:0xf0ede6,side:T.DoubleSide})));
-    head.add(new T.Mesh(new T.TubeGeometry(upCurve,18,0.0050,6,false),blk));
-    head.add(new T.Mesh(new T.TubeGeometry(loCurve,16,0.0038,6,false),blk));
+    head.add(new T.Mesh(teethGeo,new T.MeshBasicMaterial({color:0xebe7de,side:T.DoubleSide})));
+    head.add(new T.Mesh(new T.TubeGeometry(upCurve,18,0.0048,6,false),blk));
+    head.add(new T.Mesh(new T.TubeGeometry(loCurve,16,0.0036,6,false),blk));
     const dimpleStart=surfPt(5.48,2.02,1), dimpleEnd=surfPt(5.74,2.08,1);
-    head.add(new T.Mesh(new T.TubeGeometry(new T.LineCurve3(dimpleStart,dimpleEnd),4,0.0035,5,false),blk));
+    head.add(new T.Mesh(new T.TubeGeometry(new T.LineCurve3(dimpleStart,dimpleEnd),4,0.0034,5,false),blk));
     const chinCr=new T.CatmullRomCurve3([surfPt(6.52,0.72,-1), surfPt(6.58,0.0,1), surfPt(6.48,0.78,1)]);
-    head.add(new T.Mesh(new T.TubeGeometry(chinCr,10,0.0028,5,false),blk));
+    head.add(new T.Mesh(new T.TubeGeometry(chinCr,10,0.0026,5,false),blk));
   }
 
   // Faceted triangular charcoal-black raccoon nose
   const noseGeo=toFaceted(buildLoft([
-    {y:-0.016, rx:0.013, rz:0.013},
-    {y: 0.000, rx:0.032, rz:0.024},
-    {y: 0.013, rx:0.027, rz:0.018}
+    {y:-0.015, rx:0.012, rz:0.012},
+    {y: 0.000, rx:0.030, rz:0.022},
+    {y: 0.012, rx:0.025, rz:0.016}
   ], 6, true, true));
-  const nose=addPart(head, noseGeo, blk, 0.0035, 0, -0.021, 0.280);
+  const nose=addPart(head, noseGeo, blk, 0.003, 0, -0.021, 0.274);
   nose.rotation.x=0.20;
-  S(head,M(0x4c4c60,.25),0.008,-0.012,0.296,0.008,0.004,0.004,0);
+  S(head,FM(0x4a4a5e,.25),0.007,-0.012,0.289,0.007,0.0035,0.0035,0);
 
-  // Mask knot & twin trailing black tie ribbons at the back-left of his head
-  S(head,blk,0.048,0.022,-0.158,0.022,0.020,0.020,0.003);
-  const tie1=addPart(head,toFaceted(buildLoft([{y:0,rx:.016,rz:.008},{y:-.078,rx:.024,rz:.007},{y:-.115,rx:.006,rz:.005}],6,true,true)),blk,0.003,0.064,0.016,-0.165);
-  tie1.rotation.set(0.35,0.15,0.48);
-  const tie2=addPart(head,toFaceted(buildLoft([{y:0,rx:.014,rz:.008},{y:-.068,rx:.020,rz:.007},{y:-.098,rx:.005,rz:.005}],6,true,true)),blk,0.003,0.036,0.014,-0.168);
-  tie2.rotation.set(0.45,-0.1,0.15);
+  // Mask knot & sleek backward-flowing twin black mask ribbons (matched to side/top reference!)
+  S(head,blk,0.000,0.024,-0.156,0.022,0.018,0.018,0.003);
+  const tie1=addPart(head,toFaceted(buildLoft([{y:0,rx:.014,rz:.006},{y:-.14,rx:.026,rz:.005},{y:-.22,rx:.016,rz:.004}],6,true,true)),blk,0.003,0.014,0.024,-0.162);
+  tie1.rotation.set(1.18, 0.14, 0.16);
+  const tie2=addPart(head,toFaceted(buildLoft([{y:0,rx:.012,rz:.006},{y:-.12,rx:.022,rz:.005},{y:-.18,rx:.012,rz:.004}],6,true,true)),blk,0.003,-0.014,0.022,-0.162);
+  tie2.rotation.set(1.25,-0.16,-0.14);
   maskTies.push(tie1, tie2);
 
-  // Expressive warm-brown almond eyes + SMALLER, PROPORTIONAL EARS FIRMLY EMBEDDED INTO THE SKULL!
+  // Expressive warm-brown almond eyes + SIDE-FACING UPRIGHT RACCOON EARS (rotated ~48 deg outward toward the sides like reference!)
   for(const s of[-1,1]){
     const eyeGeo=new T.SphereGeometry(1,16,12, Math.PI*0.16, Math.PI*0.68, Math.PI*0.16, Math.PI*0.68);
     eyeGeo.scale(0.058, 0.046, 0.025);
     const eyeMesh=new T.Mesh(eyeGeo, s>0 ? eyeMatL : eyeMatR);
-    eyeMesh.position.set(s*0.086, 0.030, 0.140);
+    eyeMesh.position.set(s*0.086, 0.030, 0.138);
     eyeMesh.rotation.set(-0.14, s*0.46, -s*0.06);
     head.add(eyeMesh);
     eyeMeshes.push(eyeMesh);
 
-    // Compact, firmly-attached Sly 2/3 raccoon ears (root embedded at y=-0.038 inside the skull so zero floating gap!)
+    // Upright, side-angled Sly raccoon ears nestled along the sides of the cap (rotation.y = s*0.84 faces sides!)
     const earGeo=toFaceted(buildLoft([
-      {y:-0.038, rx:0.064, rz:0.036}, // buried solidly inside cranium/temple
-      {y: 0.020, rx:0.058, rz:0.030},
-      {y: 0.085, rx:0.048, rz:0.024, mod:(a,rx,rz,y)=>{
+      {y:-0.036, rx:0.060, rz:0.034}, // firmly rooted inside head/temple
+      {y: 0.024, rx:0.056, rz:0.028},
+      {y: 0.095, rx:0.044, rz:0.022, mod:(a,rx,rz,y)=>{
         const notch=Math.max(0, Math.cos(a)*s);
-        return [rx*(1-0.16*notch), rz, y];
+        return [rx*(1-0.15*notch), rz, y];
       }},
-      {y: 0.145, rx:0.026, rz:0.015},
-      {y: 0.195, rx:0.005, rz:0.005}
+      {y: 0.160, rx:0.024, rz:0.014},
+      {y: 0.215, rx:0.005, rz:0.005}
     ], 8, true, true));
-    const ear=addPart(head,earGeo,furUpperM,0.0065,s*0.108,0.076,-0.016);
-    ear.rotation.set(-0.06, s*0.20, -s*0.36);
+    const ear=addPart(head,earGeo,furUpperM,0.006,s*0.132,0.082,-0.014);
+    ear.rotation.set(-0.04, s*0.84, -s*0.14);
     ears.push({m:ear, s});
     const innerRimGeo=toFaceted(buildLoft([
-      {y:0.010, rx:0.038, rz:0.010},
-      {y:0.095, rx:0.026, rz:0.008},
-      {y:0.155, rx:0.005, rz:0.004}
+      {y:0.012, rx:0.036, rz:0.010},
+      {y:0.105, rx:0.024, rz:0.008},
+      {y:0.170, rx:0.005, rz:0.004}
     ], 6, true, true));
     const innerRim=new T.Mesh(innerRimGeo,earDarkM);
-    innerRim.position.set(0,0,0.018);
+    innerRim.position.set(0,0,0.017);
     ear.add(innerRim);
     const innerGeo=toFaceted(buildLoft([
-      {y:0.018, rx:0.028, rz:0.009},
-      {y:0.092, rx:0.018, rz:0.007},
-      {y:0.140, rx:0.004, rz:0.004}
+      {y:0.020, rx:0.026, rz:0.009},
+      {y:0.100, rx:0.016, rz:0.007},
+      {y:0.155, rx:0.004, rz:0.004}
     ], 6, true, true));
     const inner=new T.Mesh(innerGeo,earInnerFur);
-    inner.position.set(0,0,0.022);
+    inner.position.set(0,0,0.021);
     ear.add(inner);
   }
 
-  // Faceted Blue Newsboy Thief Cap + Golden Hatband + Curved Visor (rich deep cobalt blue!)
-  const capGroup=G3(head,0,-0.004,0);
-  capGroup.rotation.set(-0.06, 0, -0.05);
+  // ALL-BLUE SLY THIEF CAP (NO yellow! Snug clearance over forehead & crown -> ZERO clipping!)
+  const capGroup=G3(head,0,0.004,0);
+  capGroup.rotation.set(-0.05, 0, -0.02);
   capRef=capGroup;
+  // Slightly peaked Sly 2/3 cap crown (all blue, clears entire upper cranium & brow cleanly!)
   const capGeo=toFaceted(buildLoft([
-    {y:0.090, rx:0.158, rz:0.154, oz:-0.006},
-    {y:0.128, rx:0.188, rz:0.182, oz:-0.008},
-    {y:0.168, rx:0.172, rz:0.166, oz:-0.010},
-    {y:0.194, rx:0.118, rz:0.114, oz:-0.010},
-    {y:0.206, rx:0.034, rz:0.034, oz:-0.010}
+    {y:0.094, rx:0.164, rz:0.166, oz: 0.002}, // clean base clearing forehead & back of head
+    {y:0.128, rx:0.178, rz:0.176, oz: 0.000, mod:(a,rx,rz,y)=>{
+      const fwd=Math.max(0, Math.sin(a));
+      return [rx, rz*(1+0.05*fwd), y + 0.010*fwd];
+    }},
+    {y:0.168, rx:0.158, rz:0.158, oz:-0.004, mod:(a,rx,rz,y)=>{
+      const fwd=Math.max(0, Math.sin(a));
+      return [rx, rz, y + 0.014*fwd]; // subtle iconic Sly peaked cap front!
+    }},
+    {y:0.198, rx:0.104, rz:0.106, oz:-0.006},
+    {y:0.208, rx:0.028, rz:0.028, oz:-0.006}
   ], 12, true, true));
-  addPart(capGroup,capGeo,blue,0.008);
+  addPart(capGroup,capGeo,blue,0.0075);
+  // Subtle all-blue cap band rim (NO yellow!)
   addPart(capGroup,toFaceted(buildLoft([
-    {y:0.082, rx:0.166, rz:0.160, oz:-0.004},
-    {y:0.112, rx:0.172, rz:0.166, oz:-0.004}
-  ],12,false,false)),goldM,0.005);
+    {y:0.088, rx:0.168, rz:0.170, oz: 0.002},
+    {y:0.108, rx:0.172, rz:0.174, oz: 0.002}
+  ],12,false,false)),blueD,0.0045);
+  // Crisp all-blue curved visor bill sitting cleanly ABOVE the domino brow (zero head clipping!)
   {
     const vs=new T.Shape();
-    vs.moveTo(-0.146, 0.036);
-    vs.quadraticCurveTo( 0.000, 0.112, 0.146, 0.036);
-    vs.quadraticCurveTo( 0.160, 0.176, 0.000, 0.242);
-    vs.quadraticCurveTo(-0.160, 0.176,-0.146, 0.036);
+    vs.moveTo(-0.146, 0.048);
+    vs.quadraticCurveTo( 0.000, 0.120, 0.146, 0.048);
+    vs.quadraticCurveTo( 0.150, 0.174, 0.000, 0.244);
+    vs.quadraticCurveTo(-0.150, 0.174,-0.146, 0.048);
     vs.closePath();
-    const vg=new T.ExtrudeGeometry(vs,{depth:0.018,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:0.006,bevelThickness:0.006,curveSegments:10});
+    const vg=new T.ExtrudeGeometry(vs,{depth:0.016,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:0.005,bevelThickness:0.005,curveSegments:10});
     vg.rotateX(Math.PI*0.5);
     const vp=vg.attributes.position;
     for(let i=0;i<vp.count;i++){
       const vx=vp.getX(i), vz=vp.getZ(i);
-      vp.setY(i, vp.getY(i) - (vx*vx)*0.85 - Math.max(0,vz-0.08)*0.14);
+      vp.setY(i, vp.getY(i) - (vx*vx)*0.72 - Math.max(0,vz-0.09)*0.16);
     }
     vp.needsUpdate=true;
     const flatVisor=toFaceted(vg);
-    addPart(capGroup, flatVisor, blue, 0.0065, 0, 0.104, 0.050);
+    addPart(capGroup, flatVisor, blue, 0.006, 0, 0.106, 0.048);
     const vu=flatVisor.clone();
-    vu.scale(0.95, 0.55, 0.95);
-    const vuMesh=new T.Mesh(vu, blk);
-    vuMesh.position.set(0, 0.092, 0.048);
+    vu.scale(0.94, 0.50, 0.94);
+    const vuMesh=new T.Mesh(vu, blueD);
+    vuMesh.position.set(0, 0.096, 0.046);
     capGroup.add(vuMesh);
   }
 }
@@ -1035,55 +1023,51 @@ for(const s of[-1,1]){
   legs.push({hip,knee,foot,s});
 }
 
-// ---------- 4. Faceted Arms, Compact Yellow Wrist Cuffs & Anatomically-Correct Seamless BLUE 5-Finger Gloves ----------
+// ---------- 4. Faceted Arms (Single-Shade 3/4 Blue Sleeves, Compact Yellow Cuffs & Seamless Blue 5-Finger Gloves) ----------
 const arms=[];let caneHand=null;
 for(const s of[-1,1]){
-  const sh=G3(body,s*0.232,0.445,0);
+  const sh=G3(body,s*0.228,0.445,0);
+  // Sleeker 3/4 fitted single-shade Sly blue sleeve tapering neatly toward the elbow (matched to reference!)
   const sleeveGeo=toFaceted(buildLoft([
-    {y:-0.218, rx:0.062, rz:0.060},
-    {y:-0.192, rx:0.056, rz:0.054},
-    {y:-0.095, rx:0.068, rz:0.066},
-    {y: 0.015, rx:0.078, rz:0.074},
-    {y: 0.065, rx:0.052, rz:0.052}
+    {y:-0.268, rx:0.056, rz:0.054}, // fitted elbow sleeve hem
+    {y:-0.242, rx:0.050, rz:0.048},
+    {y:-0.115, rx:0.062, rz:0.060},
+    {y: 0.015, rx:0.074, rz:0.070},
+    {y: 0.062, rx:0.050, rz:0.050}
   ], 10, true, true));
-  addPart(sh,sleeveGeo,blue,0.0075);
+  addPart(sh,sleeveGeo,blue,0.007);
   addPart(sh,toFaceted(buildLoft([
-    {y:-0.305, rx:0.040, rz:0.040},
-    {y:-0.205, rx:0.046, rz:0.046}
-  ],10,true,true)),furUpperM,0.006);
+    {y:-0.305, rx:0.044, rz:0.044},
+    {y:-0.250, rx:0.048, rz:0.048}
+  ],10,true,true)),furUpperM,0.0055);
 
   const el=G3(sh,0,-0.30,0);
+  // Slightly fuller, natural medium-grey tapered fur forearm (matching reference proportions!)
   addPart(el,toFaceted(buildLoft([
-    {y:-0.250, rx:0.036, rz:0.036},
-    {y:-0.115, rx:0.040, rz:0.040},
-    {y: 0.012, rx:0.042, rz:0.042}
-  ],10,true,true)),furUpperM,0.006);
+    {y:-0.252, rx:0.039, rz:0.039},
+    {y:-0.125, rx:0.045, rz:0.045},
+    {y: 0.012, rx:0.047, rz:0.047}
+  ],10,true,true)),furUpperM,0.0055);
 
-  // Compact, trim yellow/gold wrist cuff (much smaller & sleeker than before!)
+  // Compact, trim yellow/gold wrist cuff
   const cuffArmGeo=toFaceted(buildLoft([
-    {y:-0.268, rx:0.043, rz:0.040},
-    {y:-0.238, rx:0.050, rz:0.046},
-    {y:-0.208, rx:0.055, rz:0.050}
+    {y:-0.268, rx:0.044, rz:0.041},
+    {y:-0.238, rx:0.051, rz:0.047},
+    {y:-0.210, rx:0.056, rz:0.051}
   ], 10, true, true));
   addPart(el,cuffArmGeo,goldM,0.0055);
 
-  // ANATOMICALLY CORRECT BLUE 5-FINGER GLOVES:
-  //   - PALM faces -Z (back of hand/knuckles face +Z), so when elbow bends forward in idle/run/cane-grip:
-  //       back of hand faces UP/OUTWARD, palm faces DOWN/INWARD, thumb is on the INNER side (-s*X),
-  //       and fingers curl NATURALLY DOWNWARD into the palm via Rx(+curl)!
-  //   - ZERO outlines on finger joints/segments (`ol=0`) + smooth overlapping joints so they NEVER look segmented!
+  // ANATOMICALLY CORRECT SEAMLESS BLUE 5-FINGER GLOVES (Palm = -Z, Thumb = -s*X, NO finger joint outlines!)
   const hand=G3(el,0,-0.268,0);
 
-  // Sleek royal-blue faceted palm (subtle outer outline on palm only; zero black cut-lines on fingers!)
   const palmGeo=toFaceted(buildLoft([
-    {y:-0.088, rx:0.054, rz:0.022, oz:-0.004}, // knuckle edge
-    {y:-0.048, rx:0.056, rz:0.030, oz:-0.003}, // palm center
+    {y:-0.088, rx:0.054, rz:0.022, oz:-0.004},
+    {y:-0.048, rx:0.056, rz:0.030, oz:-0.003},
     {y:-0.014, rx:0.044, rz:0.028, oz:-0.001},
     {y: 0.006, rx:0.040, rz:0.027, oz: 0.000}
   ], 8, true, true));
   addPart(hand, palmGeo, gloveBlueM, 0.005);
 
-  // Soft palm-side (-Z) thenar thumb pad (NO outline so it merges seamlessly into the blue glove!)
   const thenarGeo=toFaceted(buildLoft([
     {y:-0.068, rx:0.020, rz:0.016},
     {y:-0.038, rx:0.028, rz:0.020},
@@ -1094,17 +1078,14 @@ for(const s of[-1,1]){
   function makeDigit(px,py,pz, len1,len2, rad, splayZ, yawY=0){
     const j1=G3(hand, px, py, pz);
     j1.rotation.set(0, yawY, splayZ);
-    // Smooth knuckle base sphere (NO outline -> seamless merge with palm!)
     const knBase=new T.Mesh(new T.SphereGeometry(rad*1.02,8,6), gloveBlueM);
     j1.add(knBase);
-    // Proximal finger segment (NO outline -> never looks segmented!)
     const seg1=toFaceted(buildLoft([
       {y:-len1, rx:rad*0.86, rz:rad*0.84},
       {y: 0.00, rx:rad,       rz:rad*0.95}
     ], 7, true, true));
     addPart(j1, seg1, gloveBlueM, 0);
 
-    // Mid-joint smooth overlap cap + Distal fingertip segment (NO outline!)
     const j2=G3(j1, 0, -len1*0.94, 0);
     const midBall=new T.Mesh(new T.SphereGeometry(rad*0.86,8,6), gloveBlueM);
     j2.add(midBall);
@@ -1117,14 +1098,12 @@ for(const s of[-1,1]){
     return {j1, j2, baseSplay:splayZ};
   }
 
-  // Opposable 2-segment thumb on the INNER palm edge (-s*X, palm-side -Z)!
-  const thumb=makeDigit(-s*0.048, -0.038, -0.018, 0.034, 0.028, 0.0150, -s*0.64, -s*0.35);
-  // 4 distinct seamless royal-blue fingers (Index -> Pinky running from inner -s*X to outer +s*X)
+  const thumb=makeDigit(-s*0.048, -0.038, -0.018, 0.036, 0.029, 0.0150, -s*0.64, -s*0.35);
   const fSpecs=[
-    {fx:-s*0.040, fy:-0.086, fz:-0.012, l1:0.038, l2:0.030, r:0.0128, sz:-s*0.14}, // Index
-    {fx:-s*0.014, fy:-0.089, fz:-0.013, l1:0.043, l2:0.033, r:0.0136, sz:-s*0.03}, // Middle
-    {fx: s*0.014, fy:-0.087, fz:-0.012, l1:0.039, l2:0.030, r:0.0128, sz: s*0.07}, // Ring
-    {fx: s*0.038, fy:-0.081, fz:-0.010, l1:0.030, l2:0.024, r:0.0112, sz: s*0.18}  // Pinky
+    {fx:-s*0.040, fy:-0.086, fz:-0.012, l1:0.038, l2:0.030, r:0.0128, sz:-s*0.14},
+    {fx:-s*0.014, fy:-0.089, fz:-0.013, l1:0.043, l2:0.033, r:0.0136, sz:-s*0.03},
+    {fx: s*0.014, fy:-0.087, fz:-0.012, l1:0.039, l2:0.030, r:0.0128, sz: s*0.07},
+    {fx: s*0.038, fy:-0.081, fz:-0.010, l1:0.030, l2:0.024, r:0.0112, sz: s*0.18}
   ];
   const fingers=fSpecs.map(fd=>makeDigit(fd.fx, fd.fy, fd.fz, fd.l1, fd.l2, fd.r, fd.sz));
 
@@ -1133,7 +1112,7 @@ for(const s of[-1,1]){
 }
 
 // ---------- 5. Exact Cooper Cane: Bold Head + 100% Inline Wood Shaft + Forward Orientation! ----------
-const cane=G3(caneHand,0,-0.076,-0.038);
+const cane=G3(caneHand,0,-0.084,-0.040);
 // Inner sliding grip pivot: slides along the wooden shaft (+Y) during swings so the FULL cane whips out in front
 // with zero arm/body clipping, and parks neatly on his back while climbing pipes!
 const caneInner=G3(cane,0,0,0);
@@ -1345,7 +1324,7 @@ const _spPts=[], _spRight=[], _spUp=[];
 for(let i=0;i<=NT;i++){_spPts.push(new T.Vector3());_spRight.push(new T.Vector3());_spUp.push(new T.Vector3());}
 const _qStep=new T.Quaternion(), _qAcc=new T.Quaternion(), _eul=new T.Euler(0,0,0,'YXZ');
 const _vDir=new T.Vector3(), _vR=new T.Vector3(), _vU=new T.Vector3(), _vP=new T.Vector3();
-const _qRig=new T.Quaternion(), _qHandW=new T.Quaternion(), _qCaneWant=new T.Quaternion(), _qBladeSpin=new T.Quaternion(), _eulCane=new T.Euler(0,0,0,'YXZ'), _yAxis=new T.Vector3(0,1,0);
+const _qRig=new T.Quaternion(), _qHandW=new T.Quaternion(), _qElW=new T.Quaternion(), _qCaneWant=new T.Quaternion(), _qBladeSpin=new T.Quaternion(), _eulCane=new T.Euler(0,0,0,'YXZ'), _yAxis=new T.Vector3(0,1,0), _mGrip=new T.Matrix4(), _vGx=new T.Vector3(), _vGy=new T.Vector3(), _vGz=new T.Vector3(), _vFaUp=new T.Vector3();
 
 function updateTailMesh(k){
   _qAcc.identity();
@@ -1606,7 +1585,7 @@ function setCaneBack(onBack){
     caneInner.position.set(0,0.08,0);
   } else {
     caneHand.add(cane);
-    cane.position.set(0,-0.076,-0.038);
+    cane.position.set(0,-0.084,-0.040);
   }
 }
 
@@ -2549,8 +2528,8 @@ function update(dt,t){
  J.lSX  += (tLSX  - J.lSX)*jr;   J.lSY  += (tLSY  - J.lSY)*jr;   J.lSZ  += (tLSZ  - J.lSZ)*jr;   J.lEX += (tLEX - J.lEX)*jr;
  J.rSX  += (tRSX  - J.rSX)*jr;   J.rSY  += (tRSY  - J.rSY)*jr;   J.rSZ  += (tRSZ  - J.rSZ)*jr;   J.rEX += (tREX - J.rEX)*jr;
  J.earP += (tEarP - J.earP)*(1 - Math.exp(-12*dt));
- J.capX += ((-0.04 + 0.14*capAdjustW) - J.capX)*(1 - Math.exp(-14*dt));
- J.capZ += ((-0.05 - 0.04*capAdjustW) - J.capZ)*(1 - Math.exp(-14*dt));
+ J.capX += ((-0.05 + 0.14*capAdjustW) - J.capX)*(1 - Math.exp(-14*dt));
+ J.capZ += ((-0.02 - 0.04*capAdjustW) - J.capZ)*(1 - Math.exp(-14*dt));
 
  // Write solved transforms to 3D rig
  body.position.y = J.bY;
@@ -2565,13 +2544,15 @@ function update(dt,t){
  armL.sh.rotation.set(J.lSX, J.lSY, J.lSZ); armL.el.rotation.x=J.lEX;
  armR.sh.rotation.set(J.rSX, J.rSY, J.rSZ); armR.el.rotation.x=J.rEX;
  // Anatomically Correct 5-Finger Articulation (Palm = -Z, Rx(+curl) curls fingers naturally into the palm!)
- const gripR = (caneOnBack && !P.gliding && !onPipe && !onLedge) ? 0.26 : (env>0 ? 1.16 : 1.02);
- armR.thumb.j1.rotation.x =  gripR * 0.62;
- armR.thumb.j1.rotation.z =  armR.thumb.baseSplay * (1 - 1.25*(gripR/1.16)); // opposes thumb over cane shaft
- armR.thumb.j2.rotation.x =  gripR * 0.74;
+ const holdingCane = !caneOnBack;
+ const gripR = (caneOnBack && !P.gliding && !onPipe && !onLedge) ? 0.24 : (holdingCane ? (env>0 ? 1.32 : 1.24) : 1.08);
+ armR.thumb.j1.rotation.x =  gripR * 0.76;
+ armR.thumb.j1.rotation.y =  holdingCane ? 0.56 : 0.35;
+ armR.thumb.j1.rotation.z =  holdingCane ? -0.34 : armR.thumb.baseSplay * 0.45; // locks thumb cleanly across wooden shaft!
+ armR.thumb.j2.rotation.x =  gripR * 0.78;
  for(let fi=0;fi<armR.fingers.length;fi++){
-   armR.fingers[fi].j1.rotation.x =  (gripR + fi*0.04);
-   armR.fingers[fi].j2.rotation.x =  (gripR*1.10 + fi*0.05);
+   armR.fingers[fi].j1.rotation.x =  (gripR + fi*0.03);
+   armR.fingers[fi].j2.rotation.x =  (gripR*1.12 + fi*0.04);
  }
  const leftGrab = (P.gliding || onPipe || onLedge);
  const leftCurl = leftGrab ? 1.04 : (env>0 ? 0.34 : (0.20 + 0.08*Math.sin(t*2.6 + ph)));
@@ -2586,15 +2567,15 @@ function update(dt,t){
 
  // Secondary Motion: Ears bounce/lag, Cap tips on brim-tug, Mask Ties flutter in wind, Eyes blink!
  for(const e of ears){
-   e.m.rotation.x = -0.06 + J.earP*0.65;
-   e.m.rotation.z = -e.s*(0.36 - J.earP*0.18);
+   e.m.rotation.x = -0.04 + J.earP*0.55;
+   e.m.rotation.z = -e.s*(0.14 - J.earP*0.14);
  }
  if(capRef){capRef.rotation.x=J.capX; capRef.rotation.z=J.capZ;}
  const windSp = Math.min(1.4, (sp/MAXRUN) + (P.gliding?0.55:0) + (aw?Math.abs(P.vel.y)*0.04:0));
  for(let i=0;i<maskTies.length;i++){
-   const flutter = Math.sin(t*(10 + windSp*14) + i*2.1)*(0.06 + windSp*0.24);
-   maskTies[i].rotation.x = (i===0?0.35:0.45) + windSp*0.72 + flutter;
-   maskTies[i].rotation.z = (i===0?0.48:0.15) + flutter*0.6;
+   const flutter = Math.sin(t*(10 + windSp*14) + i*2.1)*(0.05 + windSp*0.18);
+   maskTies[i].rotation.x = (i===0?1.18:1.25) + windSp*0.26 + flutter;
+   maskTies[i].rotation.z = (i===0?0.16:-0.14) + flutter*0.5;
  }
  P.blinkT -= dt;
  if(P.blinkT < -0.12) P.blinkT = 3.2 + Math.random()*2.2;
@@ -2664,8 +2645,23 @@ function update(dt,t){
    _qBladeSpin.setFromAxisAngle(_yAxis, P.cSpin);
    _qCaneWant.multiply(_qBladeSpin);
    _qRig.multiply(_qCaneWant);
-   caneHand.getWorldQuaternion(_qHandW);
+
+   // True Wrist-to-Cane Grip Solver: orient `caneHand` so its +X fist-tunnel runs collinearly along the wooden shaft (+Y of cane),
+   // +Y connects back up the forearm, and +Z (back of hand) faces naturally outward!
+   armR.el.getWorldQuaternion(_qElW);
+   _vGx.set(0, 1, 0).applyQuaternion(_qRig).normalize();       // cane shaft direction toward golden hook
+   _vFaUp.set(0, 1, 0).applyQuaternion(_qElW);                 // wrist-to-elbow direction
+   _vGy.copy(_vFaUp).addScaledVector(_vGx, -_vFaUp.dot(_vGx));
+   if(_vGy.lengthSq() < 0.02) _vGy.set(0, 0, 1).applyQuaternion(_qElW).addScaledVector(_vGx, -_vGx.z);
+   _vGy.normalize();
+   _vGz.crossVectors(_vGx, _vGy).normalize();                  // outward back-of-hand normal
+   _mGrip.makeBasis(_vGx, _vGy, _vGz);
+   _qHandW.setFromRotationMatrix(_mGrip);
+   caneHand.quaternion.copy(_qElW).conjugate().multiply(_qHandW);
    cane.quaternion.copy(_qHandW).conjugate().multiply(_qRig);
+ } else {
+   // Reset right wrist cleanly when cane is stowed on back (gliding / pipe climbing / ledge grab)
+   caneHand.quaternion.identity();
  }
  updateTrail(dt, P.atk>0 && at>0.14 && at<0.76 && !caneOnBack);
 
