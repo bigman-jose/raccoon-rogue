@@ -3163,10 +3163,10 @@ const FOX_PERCHES=[
   {x: 32.0, y:24.8, z:-166.0, name:'East Sky-Bridge'},
   {x: 36.0, y:22.4, z:-142.0, name:'East Summit'},
   {x:-36.0, y:19.0, z:-120.0, name:'West Overlook'},
-  {x: 42.0, y:17.6, z: -98.0, name:'East High Loft'},
+  {x: 38.0, y:17.6, z: -94.0, name:'East High Loft'},
   {x:  0.0, y:14.2, z: -66.0, name:'Roof 4'},
-  {x:-36.0, y:12.0, z: -72.0, name:'West Clocktower'},
-  {x: 46.0, y:11.2, z: -46.0, name:'East Bell'},
+  {x:-31.5, y:12.0, z: -75.5, name:'West Clocktower'},
+  {x: 42.0, y:11.2, z: -48.5, name:'East Bell'},
   {x: 22.0, y: 9.2, z: -56.0, name:'Roof 3'},
   {x: 22.0, y: 4.4, z: -28.0, name:'Roof 2'},
   {x:  0.0, y: 0.0, z: -28.0, name:'Roof 1'},
@@ -3293,7 +3293,7 @@ function startFoxLeap(targetIdx){
   const dest = FOX_PERCHES[targetIdx];
   F.perchIdx = targetIdx;
   F.leapFrom.copy(F.pos);
-  F.leapTo.set(dest.x + (Math.random()-.5)*3.2, dest.y, dest.z + (Math.random()-.5)*3.2);
+  F.leapTo.set(dest.x + (Math.random()-.5)*1.8, dest.y, dest.z + (Math.random()-.5)*1.8);
   const d = F.leapFrom.distanceTo(F.leapTo);
   F.leapDur = Math.max(0.75, Math.min(1.45, 0.55 + d*0.022));
   F.leapT = F.leapDur;
@@ -3329,7 +3329,7 @@ function damageInspector(dmg, fromParry=false){
     SFX.foxRetreat();
     showToast('INSPECTOR FOXX OUTMANEUVERED! +75 GOLD', 'em', 2.8);
     msgT = 4.6;
-    say('"You got lucky this time, Cooper — I'll catch you next rooftop!" (+75 Gold Bounty)');
+    say('"You got lucky this time, Cooper — I\'ll catch you next rooftop!" (+75 Gold Bounty)');
   } else {
     F.stunT = fromParry ? 1.65 : 0.42;
     F.state = 'stun';
@@ -3471,7 +3471,7 @@ function updateInspector(dt, t){
     // Active Rooftop Patrol & Tactical Repositioning
     F.laserLine.visible = false;
     const pr = FOX_PERCHES[F.perchIdx];
-    const orbitX = pr.x + Math.cos(t*0.75)*3.2, orbitZ = pr.z + Math.sin(t*0.75)*3.2;
+    const orbitX = pr.x + Math.cos(t*0.75)*2.0, orbitZ = pr.z + Math.sin(t*0.75)*2.0;
     const dxW = orbitX - F.pos.x, dzW = orbitZ - F.pos.z, dW = Math.hypot(dxW, dzW);
     if(F.engaged){
       // Face Sly dynamically when dueling!
