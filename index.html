@@ -449,6 +449,32 @@ const SFX=(()=>{
       }
       if(wet && surf!=='vault') noise(0.055,2100*j,950*j,1.4,0.028*sc,0.008);
     },
+    land(impact=0.5,surf='roof',wet=false){
+      init();
+      const imp = Math.max(0.25, Math.min(1.0, impact)), j = jit(0.08);
+      if(surf==='vault'){
+        tone(165*j, 68*j, 0.11, 'sine', 0.11*imp);
+        noise(0.085, 860*j, 280*j, 1.8, 0.09*imp);
+      } else if(surf==='street'){
+        tone(128*j, 52*j, 0.12, 'triangle', 0.12*imp);
+        noise(0.095, 520*j, 175*j, 1.5, 0.11*imp);
+      } else {
+        tone(142*j, 58*j, 0.11, 'triangle', 0.11*imp);
+        noise(0.09, 460*j, 165*j, 1.4, 0.10*imp);
+      }
+      if(wet && surf!=='vault') noise(0.11, 2200*j, 780*j, 1.2, 0.06*imp, 0.01);
+    },
+    pipeGrab(up=true){
+      init();
+      const j = jit(0.07);
+      tone((up?410:330)*j, (up?245:195)*j, 0.055, 'triangle', 0.055);
+      noise(0.045, 1380*j, 640*j, 2.6, 0.042);
+    },
+    hookWhoosh(spd=0.7){
+      init();
+      const s = Math.max(0.3, Math.min(1.0, spd)), j = jit(0.08);
+      noise(0.18, (460+s*420)*j, (220+s*180)*j, 1.5, 0.085*s);
+    },
     barrelStep(){init();const j=jit(0.08);tone(135*j,74*j,0.06,'triangle',0.095);noise(0.05,520*j,220*j,1.5,0.055);},
     setRain(on){rainWant=!!on;if(!ctx||!rainGain)return;rainGain.gain.setTargetAtTime(rainWant?0.028:0,ctx.currentTime,0.22);},
     setPaused(p){
@@ -641,10 +667,10 @@ const SFX=(()=>{
         [659,880,1174,1568].forEach((f,i)=>tone(f,f*1.02,0.22,'triangle',0.10,0.04+i*0.055));
       }
     },
-    safeHit(){
+    safeHit(prog=0){
       init();
-      // Crisp metallic safe clink-clink-clink + steel plate ring!
-      const j=jit(0.04);
+      // Crisp metallic safe clink-clink-clink that rises in pitch as the lock nears cracking!
+      const j=jit(0.04) * (1 + Math.max(0, Math.min(1, prog))*0.24);
       [0, 0.068, 0.136].forEach((dl, idx)=>{
         const p = (1 + idx*0.08) * j;
         tone(1620*p, 1480*p, 0.055, 'triangle', 0.14, dl);
@@ -1491,7 +1517,7 @@ function roofWithVault(rx, rz, rw, rd, top, ci, hx, hz, hw, hd, vx, vz, vw, vd, 
     name:cfg.name, rx, rz, roofTop:top, floorY,
     hx, hz, hw, hd, vx, vz, vw, vd, vMinX, vMaxX, vMinZ, vMaxZ,
     glassMesh, glassMat, exitInds, lidSolid, shaftBeam, chandelier:chPivot, lightCol:cfg.trimCol,
-    safeG, sDoor, sDial, sGem, sLoot, safeX:cfg.safeX, safeZ:cfg.safeZ, safeHp:5, safeMaxHp:5, safeBroken:false,
+    safeG, sDoor, sDial, sGem, sLoot, safeX:cfg.safeX, safeZ:cfg.safeZ, safeHp:5, safeMaxHp:5, safeHitT:0, safeBroken:false,
     lasers, broken:false, laserHitCd:0
   });
 }
@@ -2104,7 +2130,7 @@ function addCrate(x, y, z, isChest=false, isSafe=false){
     }
   }
   const maxHp = isSafe ? 3 : 1;
-  crates.push({g, safeGem, x, y, z, isChest, isSafe, hp:maxHp, maxHp, broken:false, ph:crates.length*0.7});
+  crates.push({g, safeGem, x, y, z, isChest, isSafe, hp:maxHp, maxHp, hitT:0, broken:false, ph:crates.length*0.7});
 }
 [
   // Start Roof (3)
@@ -3865,6 +3891,7 @@ for(const s of[-1,1]){
   arms.push({sh,el,hand,thumb,fingers,s});
   if(s<0)caneHand=hand;
 }
+const legL=legs.find(l=>l.s>0), legR=legs.find(l=>l.s<0), armL=arms.find(a=>a.s>0), armR=arms.find(a=>a.s<0);
 
 // ---------- 5. Exact Cooper Cane: Bold Head + 100% Inline Wood Shaft + Forward Orientation! ----------
 const cane=G3(caneHand,0,-0.066,-0.044);
@@ -6796,8 +6823,9 @@ function findLedgeGrab(){
   const maxVy = P.gliding ? 3.5 : 1.2;
   if(P.grounded || P.nav.mode!=='none' || P.nav.ledgeCd>0 || P.atk>0 || P.vel.y > maxVy) return null;
   const p=P.pos, fx_=Math.sin(P.face), fz_=Math.cos(P.face);
-  const dyMin = P.gliding ? 0.42 : 1.45, dyMax = P.gliding ? 2.38 : 2.05;
-  const outMin = P.gliding ? 0.02 : 0.06, outMax = P.gliding ? 0.88 : 0.62;
+  const chPad = P.chain > 0 ? 0.20 : 0;
+  const dyMin = P.gliding ? 0.42 : (1.35 - chPad*0.5), dyMax = P.gliding ? 2.42 : (2.12 + chPad);
+  const outMin = P.gliding ? 0.02 : 0.05, outMax = P.gliding ? 0.92 : (0.68 + chPad*0.7);
   const minDot = P.gliding ? 0.22 : 0.45;
   for(const so of solids){
     if(so.disabled || so.interior || so.street) continue;
@@ -7744,17 +7772,18 @@ function doHit(isShockwave=false){
   }
   // Smash Breakable Rooftop Crates & Gold-Banded Treasure Chests!
   for(const cr of crates){
-    if(cr.broken) continue;
+    if(cr.broken || P.hitSet.has(cr)) continue;
     const dx=cr.x-P.pos.x, dz=cr.z-P.pos.z, d=Math.hypot(dx,dz);
     const hitRange = Math.max(shockRad, 3.35);
     if(d < hitRange && (isShockwave || d < 1.35 || (dx*fx_ + dz*fz_) > d * 0.10) && Math.abs((cr.y+0.5) - P.pos.y) < 2.6){
+      P.hitSet.add(cr);
       if(cr.isSafe){
         const sDmg = (isSlam || isShockwave) ? 2 : 1;
-        cr.hp -= sDmg;
+        cr.hp -= sDmg; cr.hitT = 0.16;
         hitSpark.position.set(cr.x, cr.y+0.55, cr.z);
-        P.hitSparkT = 0.20; P.hitPunch = 0.14;
+        P.hitSparkT = 0.20; P.hitPunch = 0.14; P.hitStop = Math.max(P.hitStop, 0.026);
         if(cr.hp > 0){
-          SFX.safeHit();
+          SFX.safeHit(1 - cr.hp/cr.maxHp);
           spawnPopup(_tmpV1.set(cr.x, cr.y+1.35, cr.z), 'CLINK! ('+cr.hp+' LEFT)', 'cy');
           continue;
         }
@@ -7855,12 +7884,13 @@ function doHit(isShockwave=false){
         spawnPopup(org.clone().add(new T.Vector3(0,0.9,0)), 'VAULT OPEN!', 'cy');
       }
     }
-    if(v.broken && !v.safeBroken){
+    if(v.broken && !v.safeBroken && !P.hitSet.has(v)){
       const dx=v.safeX-P.pos.x, dz=v.safeZ-P.pos.z, d=Math.hypot(dx,dz);
       if(d < Math.max(shockRad, 3.35) && Math.abs((v.floorY+1.0) - (P.pos.y+0.8)) < 2.6){
-        v.safeHp -= (isSlam || isShockwave) ? 2 : 1;
+        P.hitSet.add(v);
+        v.safeHp -= (isSlam || isShockwave) ? 2 : 1; v.safeHitT = 0.16;
         hitSpark.position.set(v.safeX, v.floorY+1.1, v.safeZ);
-        P.hitSparkT = 0.20; P.hitPunch = 0.14;
+        P.hitSparkT = 0.20; P.hitPunch = 0.14; P.hitStop = Math.max(P.hitStop, 0.028);
         if(v.safeHp <= 0){
           v.safeHp = 0;
           v.safeBroken = true;
@@ -7877,7 +7907,7 @@ function doHit(isShockwave=false){
           showToast(v.name.toUpperCase()+' CRACKED! +35 GOLD', 'em', 2.5);
           spawnPopup(_tmpV1.set(v.safeX, v.floorY+2.2, v.safeZ), 'SAFE CRACKED! +35G', 'gd');
         } else {
-          SFX.safeHit();
+          SFX.safeHit(1 - v.safeHp/v.safeMaxHp);
           spawnPopup(_tmpV1.set(v.safeX, v.floorY+2.0, v.safeZ), 'CLINK! '+v.safeHp+' LEFT', 'cy');
         }
       }
@@ -7995,7 +8025,7 @@ function respawn(full){
   if(P.jbOpen) toggleJobBoard(false);
   P.hp=P.maxHp; P.chain=0; P.chainT=0; P.lastRamp=null; P.rampCd=0; _hudC.hp=''; _hudC.pips='';
   P.airSlamPrimed=0;P.slamFx=0;P.hitSparkT=0;P.hitPunch=0;P.hitStop=0;P.dustT=0;P.landW=0;P.brakeW=0;P.thermalCd=0;
-  P.skidT=0;P.skidCd=0;P.skidDustT=0;P.pivotT=0;J.ikDrop=0;J.ikOffL=0;J.ikOffR=0;J.ikBlend=0;
+  P.skidT=0;P.skidCd=0;P.skidDustT=0;P.pivotT=0;P.sneakToggle=false;J.ikDrop=0;J.ikOffL=0;J.ikOffR=0;J.ikBlend=0;
   P.diving=false; P.ballRoll=false; P.ballAng=0; ballAura.visible=false; gb.classList.remove('ball'); P.wallKickCd=0; P.wallKickAnim=0; P.camShake=0; P.rollT=0; P.rollCd=0; P.invulnT=0; P.gadgetT=0; P.gadgetAnim='';
   wingTrailL.pts.length=0; wingTrailR.pts.length=0; wingTrailL.geo.setDrawRange(0,0); wingTrailR.geo.setDrawRange(0,0);
   P.idleT=0;P.idleAct=0;P.nav.useBuf=0;P.nav.ledgeCd=0;P.last=s;
@@ -8182,7 +8212,7 @@ function update(dt,t){
      blimp.poolX = P.pos.x + Math.sin(t*1.35)*5.5;
      blimp.poolZ = P.pos.z + Math.cos(t*1.15)*5.5;
      const gsB = groundAt(blimp.poolX, blimp.poolZ, P.pos.y + 4.0);
-     blimp.poolY = gsB ? gsB.top + 0.08 : P.pos.y + 0.08;
+     blimp.poolY = gsB ? gsB._hitY + 0.08 : P.pos.y + 0.08;
      blimp.pool.position.set(blimp.poolX, blimp.poolY, blimp.poolZ);
      blimp.pool.material.opacity = 0.22 + 0.08*Math.sin(t*8);
      blimp.mineCd -= dt;
@@ -8190,7 +8220,7 @@ function update(dt,t){
        blimp.mineCd = 3.8;
        const mx = P.pos.x + (Math.random()-.5)*6.5, mz = P.pos.z + (Math.random()-.5)*6.5;
        const gsM = groundAt(mx, mz, P.pos.y + 4.0);
-       const myT = gsM ? gsM.top : P.pos.y;
+       const myT = gsM ? gsM._hitY : P.pos.y;
        const mm = new T.Mesh(mineGeo, mineMatHot);
        mm.position.set(mx, myT + 14.5, mz); scene.add(mm);
        const mr = new T.Mesh(mineRingGeo, mineRingMatShared);
@@ -8379,10 +8409,10 @@ function update(dt,t){
      lc.vy -= 26*dt;
      lc.m.position.x += lc.vx*dt; lc.m.position.y += lc.vy*dt; lc.m.position.z += lc.vz*dt;
      const gsL = groundAt(lc.m.position.x, lc.m.position.z, lc.m.position.y + 0.35);
-     if(gsL && lc.vy <= 0 && lc.m.position.y <= gsL.top + 0.18){
-       lc.m.position.y = gsL.top + (lc.isAlarm ? 0.20 : 0.14);
-       lc.groundY = gsL.top; lc.landed = true; lc.m.rotation.set(0, lc.m.rotation.y, 0);
-       lureRing.position.set(lc.m.position.x, gsL.top + 0.08, lc.m.position.z);
+     if(gsL && lc.vy <= 0 && lc.m.position.y <= gsL._hitY + 0.18){
+       lc.m.position.y = gsL._hitY + (lc.isAlarm ? 0.20 : 0.14);
+       lc.groundY = gsL._hitY; lc.landed = true; lc.m.rotation.set(0, lc.m.rotation.y, 0);
+       lureRing.position.set(lc.m.position.x, gsL._hitY + 0.08, lc.m.position.z);
        lureRing.scale.setScalar(0.5); P.lureRingT = 0.68;
        lureRing.material.color.setHex(lc.isAlarm ? 0x62ecff : 0xffdc58);
        if(lc.isAlarm){SFX.alarmRing(); lc.pulseT = 1.45; lc.tickT = 0.35; lc.pulses = 1;}
@@ -8498,10 +8528,28 @@ function update(dt,t){
    }
  }
 
+ // Animate Mini-Safe gems & physical cane-impact hit jolts
+ for(const cr of crates){
+   if(cr.broken) continue;
+   if(cr.safeGem) cr.safeGem.rotation.y = t*3.2 + cr.ph;
+   if(cr.hitT > 0){
+     cr.hitT = Math.max(0, cr.hitT - dt);
+     const jw = Math.sin((cr.hitT/0.16)*Math.PI);
+     cr.g.scale.set(1 + jw*0.11, 1 - jw*0.10, 1 + jw*0.11);
+     cr.g.rotation.z = Math.sin(cr.hitT*95)*0.06*jw;
+   } else if(cr.g.scale.y !== 1){cr.g.scale.set(1,1,1); cr.g.rotation.z = 0;}
+ }
+
  // Update 3 Smashable Skylight Laser Vaults (lasers, hazard checks, interior lighting & safe animation!)
  let activeVault = null;
  for(const v of vaults){
    if(v.sGem) v.sGem.rotation.y = t*2.8;
+   if(v.safeHitT > 0){
+     v.safeHitT = Math.max(0, v.safeHitT - dt);
+     const jw = Math.sin((v.safeHitT/0.16)*Math.PI);
+     v.safeG.scale.set(1 + jw*0.09, 1 - jw*0.08, 1 + jw*0.09);
+     v.safeG.rotation.z = Math.sin(v.safeHitT*95)*0.05*jw;
+   } else if(v.safeG.scale.y !== 1){v.safeG.scale.set(1,1,1); v.safeG.rotation.z = 0;}
    if(v.chandelier){v.chandelier.rotation.z = Math.sin(t*1.15 + v.hx)*0.055; v.chandelier.rotation.x = Math.cos(t*0.95 + v.hz)*0.04;}
    if(v.sLoot && v.sLoot.visible) v.sLoot.rotation.y = t*3.4;
    if(!v.broken && v.glassMat) v.glassMat.emissiveIntensity = 0.56 + 0.16*Math.sin(t*2.6 + v.hx);
@@ -8522,7 +8570,8 @@ function update(dt,t){
            for(const [ax,az] of axes){
              const proj = dx*ax + dz*az;
              const perp = Math.abs(dx*(-az) + dz*ax);
-             if(Math.abs(proj) < ls.halfLen && perp < 0.38 && P.pos.y < ls.y + 0.12 && P.pos.y + 1.55 > ls.y - 0.12){
+             const slyTopL = P.pos.y + (P.ballRoll ? 0.86 : ((P.sneaking || P.rollT > 0) ? 1.10 : 1.55));
+             if(Math.abs(proj) < ls.halfLen && perp < 0.38 && P.pos.y < ls.y + 0.12 && slyTopL > ls.y - 0.12){
                hitLaser = true; break;
              }
            }
@@ -8531,7 +8580,8 @@ function update(dt,t){
          const u = 0.5 + 0.5*Math.sin(t*ls.spd + ls.ph);
          ls.curZ = ls.minZ + u*(ls.maxZ - ls.minZ);
          ls.mesh.position.z = ls.curZ;
-         if(inside && Math.abs(P.pos.x - ls.cx) < ls.halfLen && Math.abs(P.pos.z - ls.curZ) < 0.36 && P.pos.y < ls.y + 0.14 && P.pos.y + 1.55 > ls.y - 0.14){
+         const slyTopL = P.pos.y + (P.ballRoll ? 0.86 : ((P.sneaking || P.rollT > 0) ? 1.10 : 1.55));
+         if(inside && Math.abs(P.pos.x - ls.cx) < ls.halfLen && Math.abs(P.pos.z - ls.curZ) < 0.36 && P.pos.y < ls.y + 0.14 && slyTopL > ls.y - 0.14){
            hitLaser = true;
          }
        }
@@ -8730,7 +8780,7 @@ function update(dt,t){
  } else snapBurst.material.opacity=0;
  if(P.nav.mode!=='hang'){zipSpark.material.opacity=0;}
  if(!(P.nav.mode==='rail' && P.nav.grinding)){bootSpark.material.opacity=0;}
- if(P.nav.mode!=='hang' && !(P.nav.mode==='rail' && P.nav.grinding)){SFX.setZip(0);}
+ if(P.nav.mode!=='hang' && !(P.nav.mode==='rail' && P.nav.grinding) && !(P.nav.mode==='pipe' && P.nav.climbVel < -1.2)){SFX.setZip(0);}
  // Animate 30 Green Clue Bottles, touch-shatter check, proximity Sly 2 clink audio & flying glass shards!
  let nearBottleDist = 999;
  for(const bt of bottles){
@@ -9011,8 +9061,8 @@ function update(dt,t){
          const nX = isXWall ? (so.x + nx*(so.hw + 0.34)) : (so.x + nextP);
          const nZ = isXWall ? (so.z + nextP) : (so.z + nz*(so.hd + 0.34));
          const gsW = groundAt(nX, nZ, p.y + STEP);
-         if(gsW && Math.abs(gsW.top - p.y) < 0.40){
-           p.set(nX, gsW.top, nZ); curPerp = nextP;
+         if(gsW && Math.abs(gsW._hitY - p.y) < 0.40){
+           p.set(nX, gsW._hitY, nZ); curPerp = nextP;
          }
        }
        nav.wallPeek = (Math.abs(curPerp) >= span - 0.62) ? Math.sign(curPerp) : 0;
@@ -9025,7 +9075,7 @@ function update(dt,t){
        p.x += wx*bSpd*dt; p.z += wz*bSpd*dt;
        resolveWalls();
        const gsB = groundAt(p.x, p.z, p.y + STEP);
-       if(gsB && Math.abs(gsB.top - p.y) < 0.45) p.y = gsB.top;
+       if(gsB && Math.abs(gsB._hitY - p.y) < 0.45) p.y = gsB._hitY;
        else {p.x -= wx*bSpd*dt; p.z -= wz*bSpd*dt;}
        P.face += wrap(Math.atan2(wx, wz) - P.face)*(1 - Math.exp(-12*dt));
      }
@@ -9217,8 +9267,12 @@ function update(dt,t){
      // Harmonic gravity + responsive pump torque (stays positive past 90° so holding forward drives cleanly through 3:00 up to 1:30!)
      const pumpGain = (inFwd * nav.pendVel >= -0.25) ? 11.8 : 9.4;
      const angAcc = -(g_h / L_h) * Math.sin(nav.pendAng) - 0.32 * nav.pendVel + inFwd * pumpGain;
+     const prevHookAng = nav.pendAng;
      nav.pendVel = Math.max(-6.8, Math.min(6.8, nav.pendVel + angAcc * dt));
      nav.pendAng += nav.pendVel * dt;
+     if((prevHookAng <= 0 && nav.pendAng > 0) || (prevHookAng >= 0 && nav.pendAng < 0)){
+       if(Math.abs(nav.pendVel) > 1.8) SFX.hookWhoosh(Math.abs(nav.pendVel)/6.0);
+     }
      sp = Math.abs(nav.pendVel) * L_h;
      P.face += wrap(nav.hookYaw - P.face) * (1 - Math.exp(-14 * dt));
 
@@ -9253,7 +9307,14 @@ function update(dt,t){
      const tgtCV = climbIn > 0 ? climbIn*5.8 : climbIn*8.2;
      nav.climbVel += (tgtCV - nav.climbVel)*(1-Math.exp(-16*dt));
      nav.y += nav.climbVel * dt;
-     if(nav.climbVel > 0.2) nav.climbPh += nav.climbVel * dt * 2.6;
+     if(nav.climbVel > 0.2){
+       const prevCl = Math.sin(nav.climbPh);
+       nav.climbPh += nav.climbVel * dt * 2.6;
+       const curCl = Math.sin(nav.climbPh);
+       if((prevCl<=0 && curCl>0) || (prevCl>=0 && curCl<0)) SFX.pipeGrab(true);
+     } else if(nav.climbVel < -1.2){
+       SFX.setZip(Math.min(0.65, Math.abs(nav.climbVel)/11));
+     }
      p.set(pp.x + pp.nx*0.36, nav.y, pp.z + pp.nz*0.36);
      P.face += wrap(Math.atan2(-pp.nx, -pp.nz)-P.face)*(1-Math.exp(-18*dt));
      if(nav.y >= pp.topY - 0.35){
@@ -9519,7 +9580,7 @@ function update(dt,t){
      P.jumps=0;P.flip=0;P.tripleSpin=0;
      if(P.diving){P.diving=false; P.airSlamPrimed=0; triggerSlamShockwave(true);}
      else if(P.airSlamPrimed>0){P.airSlamPrimed=0;triggerSlamShockwave(false);}
-     else if(-prevVy>5){SFX.step(false);triggerDust(p.x,p.y,p.z,0.7+impact*0.7);}
+     else if(-prevVy>5){const lSurf = activeVault ? 'vault' : (p.y < -5.8 ? 'street' : 'roof'); SFX.land(impact, lSurf, P.rain && !activeTunnel); triggerDust(p.x,p.y,p.z,0.7+impact*0.7);}
      if(P.buf>0){P.buf=0;pressJump();jumpHeld=false}
    }
    if(P.airSlamPrimed>0) P.airSlamPrimed-=dt;
@@ -9690,7 +9751,7 @@ function update(dt,t){
        rs.age = 0; rs.dur = 0.34 + Math.random()*0.22;
        const rx = p.x + (Math.random()-.5)*14, rz = p.z + (Math.random()-.5)*14;
        const gsR = groundAt(rx, rz, p.y + 4.0);
-       if(gsR){rs.m.position.set(rx, gsR.top + 0.04, rz); rs.m.visible = true;}
+       if(gsR){rs.m.position.set(rx, gsR._hitY + 0.04, rz); rs.m.visible = true;}
        else rs.m.visible = false;
      }
      if(rs.m.visible){
@@ -10490,7 +10551,6 @@ function update(dt,t){
    rig.rotation.set(0, P.face, 0);
  }
 
- const legL=legs.find(l=>l.s>0), legR=legs.find(l=>l.s<0);
  legL.hip.rotation.set(J.lHX, 0, J.lHZ); legL.knee.rotation.x=J.lKX; legL.foot.rotation.set(J.lFX, J.lFY, 0);
  legR.hip.rotation.set(J.rHX, 0, J.rHZ); legR.knee.rotation.x=J.rKX; legR.foot.rotation.set(J.rFX, J.rFY, 0);
  // --- LIGHTWEIGHT 2-BONE ANALYTICAL LEG IK SOLVER (Ground Edges, Steps, Skylights, Vents & Chimneys!) ---
@@ -10505,8 +10565,8 @@ function update(dt,t){
    legR.hip.getWorldPosition(_hR); legR.foot.getWorldPosition(_fR);
    const gL = groundAt(_fL.x, _fL.z, p.y + 0.56);
    const gR = groundAt(_fR.x, _fR.z, p.y + 0.56);
-   const rawOffL = gL ? Math.max(-0.34, Math.min(0.40, gL.top - p.y)) : 0;
-   const rawOffR = gR ? Math.max(-0.34, Math.min(0.40, gR.top - p.y)) : 0;
+   const rawOffL = gL ? Math.max(-0.34, Math.min(0.40, gL._hitY - p.y)) : 0;
+   const rawOffR = gR ? Math.max(-0.34, Math.min(0.40, gR._hitY - p.y)) : 0;
    const ikR = 1 - Math.exp(-18*dt);
    J.ikOffL += (rawOffL - J.ikOffL)*ikR;
    J.ikOffR += (rawOffR - J.ikOffR)*ikR;
@@ -10548,7 +10608,6 @@ function update(dt,t){
    J.ikDrop *= (1-ikR); J.ikOffL *= (1-ikR); J.ikOffR *= (1-ikR);
  }
 
- const armL=arms.find(a=>a.s>0), armR=arms.find(a=>a.s<0);
  armL.sh.rotation.set(J.lSX, J.lSY, J.lSZ); armL.el.rotation.x=J.lEX;
  armR.sh.rotation.set(J.rSX, J.rSY, J.rSZ); armR.el.rotation.x=J.rEX;
  // Anatomically Correct 5-Finger Articulation (Palm = -Z, Rx(+curl) curls fingers naturally into the palm!)
@@ -10591,10 +10650,10 @@ function update(dt,t){
  P.blinkT -= dt;
  if(P.blinkT < -0.12) P.blinkT = 3.2 + Math.random()*2.2;
  const blinkScale = P.blinkT < 0 ? Math.max(0.08, 1 - Math.sin((-P.blinkT/0.12)*Math.PI)*0.92) : 1;
- const eyeFocus = (P.atk>0 || isSlidingNow || P.diving) ? 0.82 : 1.0;
+ const eyeFocus = (P.atk>0 || isSlidingNow || P.diving) ? 0.80 : ((P.sneaking || onWall) ? 0.84 : 1.0);
  for(const em of eyeMeshes) em.scale.y = blinkScale * eyeFocus;
  if(brows.length){
-   const intense = (P.atk>0 || P.diving || P.rollT>0 || sp>7.2) ? 1 : 0;
+   const intense = (P.atk>0 || P.diving || P.rollT>0 || sp>7.2 || P.sneaking || onWall) ? 1 : 0;
    const thrill  = (onHook || P.jumps>=3 || P.tripleFx>0) ? 1 : 0;
    for(const br of brows){
      const cock = (!intense && !thrill && br.s>0) ? 0.011 : 0;
@@ -10727,16 +10786,17 @@ function update(dt,t){
  // Ground Contact Shadow (always shown on Low Graphics since real-time shadowMap is off!) & Airborne Drop Reticle
  if(!P.grounded && nav.mode==='none'){
    const gsBelow = groundAt(p.x, p.z, p.y + 0.15);
-   if(gsBelow && (p.y - gsBelow.top) > 0.08){
-     const alt = p.y - gsBelow.top;
+   if(gsBelow && (p.y - gsBelow._hitY) > 0.08){
+     const alt = p.y - gsBelow._hitY;
      dropShadow.visible = true;
-     dropShadow.position.set(p.x, gsBelow.top + 0.035, p.z);
+     dropShadow.position.set(p.x, gsBelow._hitY + 0.035, p.z);
      dropShadow.scale.setScalar(Math.max(0.42, 1.02 - alt*0.042));
      dropShadow.material.opacity = Math.max(0.14, 0.62 - alt*0.028);
    } else dropShadow.visible = false;
-   if(P.near && (P.near.type==='spire' || P.near.type==='rail')){
+   if(P.near && (P.near.type==='spire' || P.near.type==='rail' || P.near.type==='hook' || P.near.type==='bar')){
+     const rpN = P.near.wirePos || P.near.snapPos;
      dropRing.visible = true;
-     dropRing.position.set(P.near.snapPos.x, P.near.snapPos.y + 0.05, P.near.snapPos.z);
+     dropRing.position.set(rpN.x, rpN.y + 0.05, rpN.z);
      dropRing.scale.setScalar(0.95 + Math.sin(t*9)*0.12);
      dropRing.material.opacity = 0.72;
    } else dropRing.visible = false;
