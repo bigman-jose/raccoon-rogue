@@ -532,13 +532,27 @@ const SFX=(()=>{
     },
     crateBreak(isChest=false){
       init();
-      const j=jit(0.08);
-      noise(0.16,920*j,240*j,1.2,0.20,0);
-      tone(165*j,64*j,0.15,'triangle',0.20,0);
-      tone(310*j,120*j,0.12,'sawtooth',0.08,0.015);
+      const j=jit(0.085);
+      // Hollow wooden plank snap + resonant timber crack + tumbling wood splinters!
+      noise(0.14,760*j,210*j,1.35,0.24,0);
+      noise(0.18,1320*j,360*j,1.75,0.15,0.035);
+      tone(195*j,74*j,0.13,'triangle',0.22,0);
+      tone(132*j,54*j,0.16,'sine',0.16,0.02);
+      tone(285*j,108*j,0.11,'sawtooth',0.075,0.012);
       if(isChest){
         [659,880,1174,1568].forEach((f,i)=>tone(f,f*1.02,0.22,'triangle',0.10,0.04+i*0.055));
       }
+    },
+    safeHit(){
+      init();
+      // Crisp metallic safe clink-clink-clink + steel plate ring!
+      const j=jit(0.04);
+      [0, 0.068, 0.136].forEach((dl, idx)=>{
+        const p = (1 + idx*0.08) * j;
+        tone(1620*p, 1480*p, 0.055, 'triangle', 0.14, dl);
+        tone(2540*p, 2320*p, 0.045, 'sine', 0.095, dl+0.008);
+        noise(0.035, 3200*p, 1650*p, 2.6, 0.075, dl);
+      });
     },
     relayShort(){
       init();
@@ -959,7 +973,7 @@ function roofWithVault(rx, rz, rw, rd, top, ci, hx, hz, hw, hd, vx, vz, vw, vd, 
     name:cfg.name, rx, rz, roofTop:top, floorY,
     hx, hz, hw, hd, vx, vz, vw, vd, vMinX, vMaxX, vMinZ, vMaxZ,
     glassMesh, glassMat, exitInds, lidSolid, shaftBeam, lightCol:cfg.trimCol,
-    safeG, sDoor, sDial, sGem, sLoot, safeX:cfg.safeX, safeZ:cfg.safeZ, safeHp:2, safeBroken:false,
+    safeG, sDoor, sDial, sGem, sLoot, safeX:cfg.safeX, safeZ:cfg.safeZ, safeHp:5, safeMaxHp:5, safeBroken:false,
     lasers, broken:false, laserHitCd:0
   });
 }
@@ -1450,18 +1464,42 @@ const coinMat=applyMoonRim(new T.MeshToonMaterial({color:0xffd842,gradientMap:ce
 const splinterGeo=new T.BoxGeometry(0.32,0.08,0.11);
 const splinterWoodM=new T.MeshBasicMaterial({color:0x9e6232,transparent:true,opacity:0.95});
 const splinterGoldM=new T.MeshBasicMaterial({color:0xffd44c,transparent:true,opacity:0.95});
+const miniSafeAssets=(()=>{
+  const bodyG=new T.BoxGeometry(0.92, 0.92, 0.80); bodyG.translate(0, 0.46, 0);
+  const trimG=new T.BoxGeometry(0.96, 0.11, 0.84); trimG.translate(0, 0.88, 0);
+  const dialG=new T.TorusGeometry(0.16, 0.036, 6, 12);
+  const gemG =new T.OctahedronGeometry(0.11, 0);
+  const bodyM=M(0x28324c, .4, .55), trimM=M(0xe8b82c, .3, .6), gemM=new T.MeshBasicMaterial({color:0x66ffaa});
+  return {bodyG, trimG, dialG, gemG, bodyM, trimM, gemM};
+})();
+function makeMiniSafeMesh(){
+  const ms=miniSafeAssets;
+  const g=new T.Group();
+  const b=new T.Mesh(ms.bodyG, ms.bodyM); b.castShadow=true; b.receiveShadow=true; addInkOutline(b, 0.012); g.add(b);
+  g.add(new T.Mesh(ms.trimG, ms.trimM));
+  const dl=new T.Mesh(ms.dialG, ms.trimM); dl.position.set(0, 0.46, 0.42); g.add(dl);
+  const gm=new T.Mesh(ms.gemG, ms.gemM); gm.position.set(0, 0.46, 0.45); g.add(gm);
+  return {g, gem:gm};
+}
 
-function addCrate(x, y, z, isChest=false){
-  const g=new T.Group(); g.position.set(x, y, z); world.add(g);
-  if(isChest){
-    const b=new T.Mesh(chestBodyGeo, chestMat); b.position.y=0.44; b.castShadow=true; b.receiveShadow=true; addInkOutline(b,0.015); g.add(b);
-    const t1=new T.Mesh(chestBandGeo, chestTrimM); t1.position.y=0.68; g.add(t1);
-    const t2=new T.Mesh(chestBandGeo, chestTrimM); t2.position.y=0.20; g.add(t2);
-    const gem=new T.Mesh(new T.OctahedronGeometry(0.14,0), new T.MeshBasicMaterial({color:0x66ffaa})); gem.position.set(0,0.56,0.48); g.add(gem);
+function addCrate(x, y, z, isChest=false, isSafe=false){
+  let g, safeGem=null;
+  if(isSafe){
+    const built=makeMiniSafeMesh(); g=built.g; safeGem=built.gem;
+    g.position.set(x, y, z); world.add(g);
   } else {
-    const b=new T.Mesh(crateGeo, crateWoodMat); b.position.y=0.525; b.castShadow=true; b.receiveShadow=true; g.add(b);
+    g=new T.Group(); g.position.set(x, y, z); world.add(g);
+    if(isChest){
+      const b=new T.Mesh(chestBodyGeo, chestMat); b.position.y=0.44; b.castShadow=true; b.receiveShadow=true; addInkOutline(b,0.015); g.add(b);
+      const t1=new T.Mesh(chestBandGeo, chestTrimM); t1.position.y=0.68; g.add(t1);
+      const t2=new T.Mesh(chestBandGeo, chestTrimM); t2.position.y=0.20; g.add(t2);
+      const gem=new T.Mesh(new T.OctahedronGeometry(0.14,0), new T.MeshBasicMaterial({color:0x66ffaa})); gem.position.set(0,0.56,0.48); g.add(gem);
+    } else {
+      const b=new T.Mesh(crateGeo, crateWoodMat); b.position.y=0.525; b.castShadow=true; b.receiveShadow=true; g.add(b);
+    }
   }
-  crates.push({g, x, y, z, isChest, broken:false, ph:crates.length*0.7});
+  const maxHp = isSafe ? 3 : 1;
+  crates.push({g, safeGem, x, y, z, isChest, isSafe, hp:maxHp, maxHp, broken:false, ph:crates.length*0.7});
 }
 [
   // Start Roof (3)
@@ -1478,7 +1516,14 @@ function addCrate(x, y, z, isChest=false){
   // Nightclub, Opera House, Sky-Bridges & Tour d'Or Citadel (7)
   [-49.0, 4.2,  12.5, false], [-39.5, 4.2,  27.5, true ], [ 37.5, 6.4,  37.5, false],
   [ 42.0, 6.4,  38.5, true ], [-35.5,24.8,-163.0, false], [ 35.5,24.8,-163.0, false],
-  [  6.5,29.0,-184.5, false]
+  [  6.5,29.0,-184.5, false],
+  // Little 3-Hit Loot Safes scattered across Parisian rooftops & ledges!
+  [  6.2, 0.0,  27.5, false, true ],
+  [-29.5, 3.2, -29.0, false, true ],
+  [ 48.0,11.2, -45.5, false, true ],
+  [ -4.5,14.2, -69.5, false, true ],
+  [-32.5,19.0,-118.5, false, true ],
+  [ 34.0,22.4,-144.5, false, true ]
 ].forEach(c=>addCrate(...c));
 
 function spawnLootCoins(x, y, z, count){
@@ -3477,7 +3522,7 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
     g.add(teleRing);
   }
 
-  // Alert '!' & Confusion '?' Sprites + Overhead HP Pip Bar (5 pips Standard / 9 pips Heavy Brute + Armor Shield pip!)
+  // Alert '!' & Confusion '?' Sprites + Overhead HP Pip Bar (7 pips Standard / 13 pips Heavy Brute + Armor Shield pip!)
   const alertIcon=new T.Sprite(A.alertMat.clone());
   alertIcon.position.set(0, heavy ? 2.54 : 2.38, 0); alertIcon.scale.setScalar(0.58); alertIcon.visible=false;
   g.add(alertIcon);
@@ -3485,11 +3530,11 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
   confIcon.position.set(0, heavy ? 2.54 : 2.38, 0); confIcon.scale.setScalar(0.58); confIcon.visible=false;
   g.add(confIcon);
 
-  const maxHp = heavy ? 9 : 5;
+  const maxHp = heavy ? 13 : 7;
   const hpGroup=G3(g,0, heavy ? 2.26 : 2.14, 0); hpGroup.visible=false;
   const hpPips=[];
   const pipGeo = heavy ? A.hpPipSmGeo : A.hpPipGeo;
-  const pipStep = heavy ? 0.106 : 0.135;
+  const pipStep = heavy ? 0.082 : 0.112;
   for(let hi=0;hi<maxHp;hi++){
     const pip=new T.Mesh(pipGeo, new T.MeshBasicMaterial({color:0xff4444}));
     pip.position.x = (hi - (maxHp-1)*0.5)*pipStep;
@@ -5635,7 +5680,7 @@ function doHit(isShockwave=false){
       if(P.surgeT > 0) dmg += 1;
       if(isStealth){
         dmg = dmg * 2 + (P.upg.boots ? 1 : 0);
-        dmg = Math.min(g.heavy ? 5 : 4, dmg);
+        dmg = Math.min(g.heavy ? 6 : 5, dmg);
       }
       addStyle(dmg >= 2 ? 2 : 1);
       spawnPopup(_tmpV1.set(g.pos.x, g.pos.y+(g.heavy?2.1:1.8), g.pos.z), isStealth ? ('SNEAK -'+dmg) : (interrupted ? 'CRACK -'+dmg : '-'+dmg), isStealth ? 'em' : (dmg>=2 ? 'gd' : ''));
@@ -5657,9 +5702,9 @@ function doHit(isShockwave=false){
         g.airborne = true;
         g.atkState = 'none';
         if(g.teleRing) g.teleRing.visible = false;
-        g.vx = fx_ * (P.atkUp ? 2.4 : 4.8);
-        g.vz = fz_ * (P.atkUp ? 2.4 : 4.8);
-        g.vy = P.atkUp ? 11.2 : 6.2;
+        g.vx = fx_ * (P.atkUp ? 4.4 : 6.6);
+        g.vz = fz_ * (P.atkUp ? 4.4 : 6.6);
+        g.vy = P.atkUp ? 7.4 : 4.8;
         g.coneMesh.visible = false; g.discMesh.visible = false;
         g.alertIcon.visible = false; g.hpGroup.visible = false;
         P.koCount++;
@@ -5676,23 +5721,23 @@ function doHit(isShockwave=false){
         g.alertT = 6.0;
         g.hpGroup.visible = true;
         if(P.atkUp){
-          g.airborne = true; g.launchedT = 1.85; g.vy = 10.6; g.vx = fx_*0.95; g.vz = fz_*0.95; g.stunT = 1.25;
+          g.airborne = true; g.launchedT = 1.65; g.vy = 5.4; g.vx = fx_*2.4; g.vz = fz_*2.4; g.stunT = 1.05;
         } else {
-          g.vx = fx_*2.4; g.vz = fz_*2.4; g.stunT = 1.10;
+          g.vx = fx_*4.2; g.vz = fz_*4.2; g.stunT = 0.95;
         }
         triggerDust(g.pos.x, g.pos.y, g.pos.z, 1.45);
         showToast('INTERRUPT! ARMOR CRACK!', '', 1.5);
         hitSound = Math.max(hitSound, 4);
       } else if(P.atkUp){
-        // UP-HIT -> Launch guard or Heavy Brute straight up right in front of Sly for a Slam Spike K.O. follow-up!
+        // UP-HIT -> Controlled hop + knockback (keeps enemy active/threatening rather than floating defenseless!)
         g.airborne = true;
-        g.launchedT = 1.85;
+        g.launchedT = 1.55;
         g.atkState = 'none';
         if(g.teleRing) g.teleRing.visible = false;
-        g.vy = g.heavy ? (g.armorBrokenT>0 ? 10.8 : 10.0) : 10.8;
-        g.vx = fx_ * 0.85;
-        g.vz = fz_ * 0.85;
-        g.stunT = 1.25;
+        g.vy = g.heavy ? 4.4 : 5.6;
+        g.vx = fx_ * (g.heavy ? 2.8 : 3.8);
+        g.vz = fz_ * (g.heavy ? 2.8 : 3.8);
+        g.stunT = 0.85;
         g.alertT = 5.5;
         g.hpGroup.visible = true;
         triggerDust(g.pos.x, g.pos.y, g.pos.z, 1.15);
@@ -5703,7 +5748,7 @@ function doHit(isShockwave=false){
         g.armorBrokenT = 4.0;
         g.atkState = 'none'; g.atkT = 0; g.atkCd = Math.max(g.atkCd, 1.4);
         if(g.teleRing) g.teleRing.visible = false;
-        g.vx = fx_ * 2.5; g.vz = fz_ * 2.5;
+        g.vx = fx_ * 4.4; g.vz = fz_ * 4.4;
         g.vy = 0;
         g.stunT = 0.95;
         g.alertT = 6.0;
@@ -5712,12 +5757,12 @@ function doHit(isShockwave=false){
         showToast(isStealth ? 'SNEAK ARMOR CRACK!' : 'ARMOR CRACK!', '', 1.45);
         hitSound = Math.max(hitSound, 4);
       } else {
-        // Regular swing: crisp reduced knockback so enemies stay right in front of Sly for combos!
+        // Regular swing: noticeable knockback pushback while staying grounded/active!
         const armored = g.heavy && g.armorBrokenT <= 0 && !g.airborne;
-        const kb = armored ? 0.35 : 1.0;
-        g.vx = fx_ * 2.4 * kb;
-        g.vz = fz_ * 2.4 * kb;
-        g.vy = g.airborne ? 5.2 : 0;
+        const kb = armored ? 0.42 : 1.0;
+        g.vx = fx_ * 4.2 * kb;
+        g.vz = fz_ * 4.2 * kb;
+        g.vy = g.airborne ? 2.2 : 0;
         g.stunT = Math.max(armored ? 0.24 : 0.52, (P.upg.shock && (isSlam || isShockwave)) ? 1.35 : 0);
         g.alertT = 5.5;
         g.hpGroup.visible = true;
@@ -5803,6 +5848,36 @@ function doHit(isShockwave=false){
     const dx=cr.x-P.pos.x, dz=cr.z-P.pos.z, d=Math.hypot(dx,dz);
     const hitRange = Math.max(shockRad, 3.35);
     if(d < hitRange && (isShockwave || d < 1.35 || (dx*fx_ + dz*fz_) > d * 0.10) && Math.abs((cr.y+0.5) - P.pos.y) < 2.6){
+      if(cr.isSafe){
+        const sDmg = (isSlam || isShockwave) ? 2 : 1;
+        cr.hp -= sDmg;
+        hitSpark.position.set(cr.x, cr.y+0.55, cr.z);
+        P.hitSparkT = 0.20; P.hitPunch = 0.14;
+        if(cr.hp > 0){
+          SFX.safeHit();
+          spawnPopup(_tmpV1.set(cr.x, cr.y+1.35, cr.z), 'CLINK! ('+cr.hp+' LEFT)', 'cy');
+          continue;
+        }
+        cr.broken = true;
+        cr.g.visible = false;
+        const org = new T.Vector3(cr.x, cr.y+0.55, cr.z);
+        for(let si=0;si<11;si++){
+          const sm=new T.Mesh(shardGeo, new T.MeshBasicMaterial({color:0x76e8ff,transparent:true,opacity:0.95}));
+          sm.position.copy(org);
+          const a=Math.random()*Math.PI*2, spS=2.6+Math.random()*4.2;
+          scene.add(sm);
+          splinters.push({m:sm, vx:Math.cos(a)*spS, vy:3.2+Math.random()*4.4, vz:Math.sin(a)*spS, rx:12, ry:15, age:0, dur:0.75});
+        }
+        spawnLootCoins(cr.x, cr.y, cr.z, 10);
+        P.gold += 15; saveProgress();
+        slamRing.position.set(cr.x, cr.y+0.08, cr.z); slamRing.scale.setScalar(0.55); slamRing.material.color.setHex(0x66f0ff); P.slamFx = 0.26;
+        P.camShake = Math.max(P.camShake, 0.22);
+        SFX.safeBreak();
+        addStyle(2);
+        showToast('LOOT SAFE CRACKED! +15 GOLD', 'em', 1.9);
+        spawnPopup(org.clone().add(new T.Vector3(0,1.0,0)), 'SAFE +15G!', 'gd');
+        continue;
+      }
       cr.broken = true;
       cr.g.visible = false;
       const org = new T.Vector3(cr.x, cr.y+0.55, cr.z);
@@ -5886,6 +5961,7 @@ function doHit(isShockwave=false){
         hitSpark.position.set(v.safeX, v.floorY+1.1, v.safeZ);
         P.hitSparkT = 0.20; P.hitPunch = 0.14;
         if(v.safeHp <= 0){
+          v.safeHp = 0;
           v.safeBroken = true;
           v.sDoor.rotation.y = -2.1;
           v.sLoot.visible = false;
@@ -5898,10 +5974,10 @@ function doHit(isShockwave=false){
           SFX.safeBreak();
           addStyle(3);
           showToast(v.name.toUpperCase()+' CRACKED! +35 GOLD', 'em', 2.5);
-          spawnPopup(new T.Vector3(v.safeX, v.floorY+2.2, v.safeZ), 'SAFE CRACKED! +35G', 'gd');
+          spawnPopup(_tmpV1.set(v.safeX, v.floorY+2.2, v.safeZ), 'SAFE CRACKED! +35G', 'gd');
         } else {
-          SFX.armorBreak();
-          spawnPopup(new T.Vector3(v.safeX, v.floorY+2.0, v.safeZ), 'CRACK! 1 HIT LEFT', 'cy');
+          SFX.safeHit();
+          spawnPopup(_tmpV1.set(v.safeX, v.floorY+2.0, v.safeZ), 'CLINK! '+v.safeHp+' LEFT', 'cy');
         }
       }
     }
@@ -5999,10 +6075,10 @@ function respawn(full){
     P.sonarT=0; P.sonarRingT=0; sonarBeacon.visible=false;
     P.pickCount=0; P.surgeT=0; P.smokeCd=0; P.lureCd=0; P.styleCombo=0; P.styleT=0;
     P.heist.active=false; P.heist.stage=0; $('heistBtn').classList.remove('on'); $('heistBar').classList.remove('on','urgent');
-    for(const cr of crates){cr.broken=false; cr.g.visible=true;}
+    for(const cr of crates){cr.broken=false; cr.hp=cr.maxHp||1; cr.g.visible=true;}
     for(const v of vaults){
       v.broken=false; v.glassMesh.visible=true; v.lidSolid.disabled=false; v.shaftBeam.material.opacity=0;
-      v.safeHp=2; v.safeBroken=false; v.sDoor.rotation.y=0; v.sLoot.visible=true; v.laserHitCd=0;
+      v.safeHp=v.safeMaxHp||5; v.safeBroken=false; v.sDoor.rotation.y=0; v.sLoot.visible=true; v.laserHitCd=0;
       for(const ls of v.lasers){if(ls.hub) ls.hub.visible=true; if(ls.mesh) ls.mesh.visible=true;}
     }
     for(const sl of searchlights){sl.active=true; sl.cone.visible=true; sl.pool.visible=true; sl.rLed.material.color.setHex(0xff4438); sl.rCoil.visible=true; sl.lensM.color.setHex(0xfff0aa); sl.objDia.visible=false;}
@@ -6910,39 +6986,55 @@ function update(dt,t){
        }
      }
    } else if(nav.mode==='hook'){
-     // Free-Pump 360° Pendulum beneath Parisian Streetlamp Hook (hold & pump momentum freely; jump out whenever you want!)
-     const L_h = 2.65, g_h = 21.0, w2 = g_h / L_h, maxR = 2.38;
-     // Subtle resonance bonus when pumping WITH your current swing velocity!
+     // Wide-Arc Free-Pump Pendulum + Directional Steering + Auto-Unlatch & Auto-Jump Past 45° Upward!
+     const L_h = 2.65, g_h = 20.5, w2 = g_h / L_h;
+     const maxSwingAng = Math.PI * 0.25 + 0.05; // ~45° upward swing limit before auto-unlatch & auto-jump!
+     const maxR = Math.sin(maxSwingAng) * L_h;
      const vDotIn = mag > 0.15 ? (nav.hookVx*wx + nav.hookVz*wz) : 0;
-     const pumpForce = 18.8 + (vDotIn > 0.5 ? 3.8 : 0);
-     const axH = -w2 * nav.hookX - 0.56 * nav.hookVx + (mag > 0.12 ? wx * mag * pumpForce : 0);
-     const azH = -w2 * nav.hookZ - 0.56 * nav.hookVz + (mag > 0.12 ? wz * mag * pumpForce : 0);
+     const pumpForce = 22.5 + (vDotIn > 0.4 ? 4.5 : 0);
+     const axH = -w2 * nav.hookX - 0.42 * nav.hookVx + (mag > 0.10 ? wx * mag * pumpForce : 0);
+     const azH = -w2 * nav.hookZ - 0.42 * nav.hookVz + (mag > 0.10 ? wz * mag * pumpForce : 0);
      nav.hookVx += axH * dt;
      nav.hookVz += azH * dt;
-     // Cap max tangential speed cleanly so swings feel thrilling yet totally controllable
      const hVSp = Math.hypot(nav.hookVx, nav.hookVz);
-     if(hVSp > 15.5){const scV = 15.5 / hVSp; nav.hookVx *= scV; nav.hookVz *= scV;}
+     if(hVSp > 17.5){const scV = 17.5 / hVSp; nav.hookVx *= scV; nav.hookVz *= scV;}
      nav.hookX += nav.hookVx * dt;
      nav.hookZ += nav.hookVz * dt;
      const hR = Math.hypot(nav.hookX, nav.hookZ);
-     if(hR > maxR){
-       const nxR = nav.hookX / hR, nzR = nav.hookZ / hR;
-       nav.hookX = nxR * maxR; nav.hookZ = nzR * maxR;
-       const vOut = nav.hookVx * nxR + nav.hookVz * nzR;
-       if(vOut > 0){nav.hookVx -= vOut * nxR * 1.15; nav.hookVz -= vOut * nzR * 1.15;}
-     }
+     const liftAng = Math.asin(Math.min(1.0, hR / L_h));
      sp = Math.hypot(nav.hookVx, nav.hookVz);
-     // Smoothly orient Sly toward stick steering when pumping, without flipping 180° at pendulum ends!
-     if(mag > 0.22){
-       P.face += wrap(Math.atan2(wx, wz) - P.face)*(1 - Math.exp(-8.5*dt));
+     if(mag > 0.18){
+       P.face += wrap(Math.atan2(wx, wz) - P.face)*(1 - Math.exp(-11*dt));
+     } else if(sp > 1.8){
+       P.face += wrap(Math.atan2(nav.hookVx, nav.hookVz) - P.face)*(1 - Math.exp(-6*dt));
      }
-     const fxh = Math.sin(P.face), fzh = Math.cos(P.face);
-     const fwdSwVel = nav.hookVx * fxh + nav.hookVz * fzh;
-     nav.pendVel = fwdSwVel / L_h;
-     nav.pendAng = Math.asin(Math.min(0.95, hR / L_h));
-     nav.hangSwing += ((Math.max(-0.42, Math.min(0.42, -fwdSwVel * 0.032))) - nav.hangSwing)*(1 - Math.exp(-10*dt));
-     const oyCam = -Math.sqrt(Math.max(0.55, L_h*L_h - nav.hookX*nav.hookX - nav.hookZ*nav.hookZ));
-     p.set(nav.wirePt.x + nav.hookX, nav.wirePt.y + oyCam - 0.35, nav.wirePt.z + nav.hookZ);
+     // Auto-unlatch & auto-jump smoothly once reaching ~45° upward so chained canyon swings stay effortless!
+     if(liftAng >= Math.PI * 0.25){
+       const nxR = hR > 0.01 ? nav.hookX / hR : Math.sin(P.face);
+       const nzR = hR > 0.01 ? nav.hookZ / hR : Math.cos(P.face);
+       let dirX = mag > 0.18 ? wx : (sp > 1.5 ? nav.hookVx/sp : nxR);
+       let dirZ = mag > 0.18 ? wz : (sp > 1.5 ? nav.hookVz/sp : nzR);
+       const dlH = Math.hypot(dirX, dirZ) || 1; dirX /= dlH; dirZ /= dlH;
+       const launchH = Math.min(18.0, Math.max(10.8, sp * 1.12 + 4.2));
+       const oyUp = -Math.sqrt(Math.max(0.55, L_h*L_h - nav.hookX*nav.hookX - nav.hookZ*nav.hookZ));
+       p.set(nav.wirePt.x + nav.hookX, nav.wirePt.y + oyUp - 0.35, nav.wirePt.z + nav.hookZ);
+       detachNav(0.28);
+       P.grounded = false; P.coyote = 0; P.jumps = 1; P.flip = 1.0; P.sq = -0.24;
+       P.vel.set(dirX * launchH, 13.8, dirZ * launchH);
+       P.face = Math.atan2(dirX, dirZ);
+       triggerSnapBurst(p);
+       SFX.flip();
+       addStyle(1);
+       showToast('APEX VAULT!', 'cy', 1.05);
+     } else {
+       const fxh = Math.sin(P.face), fzh = Math.cos(P.face);
+       const fwdSwVel = nav.hookVx * fxh + nav.hookVz * fzh;
+       nav.pendVel = fwdSwVel / L_h;
+       nav.pendAng = liftAng;
+       nav.hangSwing += ((Math.max(-0.42, Math.min(0.42, -fwdSwVel * 0.032))) - nav.hangSwing)*(1 - Math.exp(-10*dt));
+       const oyCam = -Math.sqrt(Math.max(0.55, L_h*L_h - nav.hookX*nav.hookX - nav.hookZ*nav.hookZ));
+       p.set(nav.wirePt.x + nav.hookX, nav.wirePt.y + oyCam - 0.35, nav.wirePt.z + nav.hookZ);
+     }
    } else if(nav.mode==='pipe'){
      const pp=nav.obj;
      const climbIn = Math.abs(iy)>0.12 ? iy : 0;
@@ -7360,6 +7452,7 @@ function update(dt,t){
  // Smooth locomotion blend weights (Stealth Walk -> Athletic Jog -> Full-Speed Bounding Sprint!)
  const gait  = smoothstep(0.15, 2.35, sp);
  const n     = smoothstep(1.60, 6.90, sp);
+ const sneakW = (!onNav && !aw && P.rollT<=0 && P.atk<=0) ? (smoothstep(0.14, 0.78, sp) * (1 - smoothstep(1.85, 3.35, sp))) : 0;
  const idleW = (!onNav) ? (1-gait)*(1-aw) : 0;
 
  // Subtle alive idle breathing, skyline glance & relaxed ear twitch (never breaks ready stance!)
@@ -7710,6 +7803,41 @@ function update(dt,t){
    thY = idleLookY - runTwist*0.42;
    thZ = -bankTurn*0.35;
    tEarP = (-P.vel.y*0.024)*aw + (Math.sin(ph*2)*0.08*n)*(1-aw) + 0.14*alertShift - 0.18*P.landLag;
+
+   // Slow-walk Wrestler-Sneak / Superhero-Brace Stance (low hips, deep bent knees, forward lean, looking up, left hand bracing low!)
+   if(sneakW > 0.01){
+     const snStep = Math.sin(ph*1.5);
+     const snY = 0.545 + Math.abs(snStep)*0.024;
+     const snX = 0.76;
+     tbY = tbY*(1-sneakW) + snY*sneakW;
+     tbX = tbX*(1-sneakW) + snX*sneakW;
+     tbZ = tbZ*(1-sneakW) + (-snStep*0.05)*sneakW;
+     tuPitch = tuPitch*(1-sneakW) + (0.14)*sneakW;
+     tuYaw   = tuYaw*(1-sneakW)   + (snStep*0.14)*sneakW;
+     tuRoll  = tuRoll*(1-sneakW)  + (0.06)*sneakW;
+
+     const snLHX = -1.36 - snStep*0.34 - snX;
+     const snLKX =  1.92 + Math.max(0, Math.cos(ph*1.5))*0.32;
+     const snRHX = -1.24 + snStep*0.34 - snX;
+     const snRKX =  1.86 + Math.max(0, -Math.cos(ph*1.5))*0.32;
+     tLHX = tLHX*(1-sneakW) + snLHX*sneakW;
+     tLKX = tLKX*(1-sneakW) + snLKX*sneakW;
+     tLFX = tLFX*(1-sneakW) + (-(snX + snLHX + snLKX)*0.65)*sneakW;
+     tRHX = tRHX*(1-sneakW) + snRHX*sneakW;
+     tRKX = tRKX*(1-sneakW) + snRKX*sneakW;
+     tRFX = tRFX*(1-sneakW) + (-(snX + snRHX + snRKX)*0.65)*sneakW;
+
+     // Non-cane hand (left arm, +X) reaches forward & down toward floor/brace with slight pump, head tilts upward!
+     tLSX = tLSX*(1-sneakW) + (-0.54 - snX*0.72 + snStep*0.14)*sneakW;
+     tLSZ = tLSZ*(1-sneakW) + (0.26)*sneakW;
+     tLEX = tLEX*(1-sneakW) + (-0.42)*sneakW;
+     tRSX = tRSX*(1-sneakW) + (-0.36 - snX*0.65 - snStep*0.12)*sneakW;
+     tRSZ = tRSZ*(1-sneakW) + (-0.42)*sneakW;
+     tREX = tREX*(1-sneakW) + (-0.72)*sneakW;
+     thX  = thX*(1-sneakW)  + (-1.12)*sneakW;
+     thY  = thY*(1-sneakW)  + (Math.sin(t*1.1)*0.12)*sneakW;
+     tEarP = tEarP*(1-sneakW) + (0.14)*sneakW;
+   }
  }
 
  // --- SPRINT-TO-STOP SKID & 180° PIVOT TURN OVERLAY ---
