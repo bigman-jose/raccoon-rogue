@@ -60,18 +60,18 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #joy{position:absolute;left:calc(28px + env(safe-area-inset-left));bottom:calc(46px + env(safe-area-inset-bottom));width:190px;height:190px;border-radius:50%;border:2px solid #ffffff80;background:#ffffff22;touch-action:none}
 #stick{position:absolute;left:60px;top:60px;width:70px;height:70px;border-radius:50%;background:#f4efe4e6;box-shadow:0 3px 12px #0006;pointer-events:none}
 #pad{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(48px + env(safe-area-inset-bottom));width:214px;height:214px;border-radius:50%;pointer-events:auto;touch-action:none}
-#pad button{position:absolute;width:86px;height:86px;padding:0;border-radius:50%;border:3px solid #ffffffaa;font-weight:700;font-size:13.5px;color:#fff;touch-action:none;pointer-events:auto}
+#pad button{position:absolute;width:86px;height:86px;padding:0;border-radius:50%;border:2.5px solid rgba(255,255,255,.42);background:rgba(128,134,152,.34);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-weight:700;font-size:13.5px;color:rgba(248,250,255,.92);touch-action:none;pointer-events:auto}
 #pad button{transition:transform .05s,filter .05s,box-shadow .10s,background .10s}
 #pad button:active,#pad button.down{filter:brightness(1.34);transform:scale(0.92)!important}
-#jump{left:64px;top:128px;background:#e8a825;color:#2a1d4a;font-size:16.5px}
-#swing{left:0;top:64px;background:#c8433c}
-#act{left:128px;top:64px;background:#3c8c5a}
-#act.ready{background:#1e9bff;border-color:#d4f4ff;box-shadow:0 0 24px #38b6ff,0 0 10px #ffffffbb;transform:scale(1.06)}
-#act.stealth{background:#e09a22;border-color:#fff2b8;box-shadow:0 0 20px #ffd24ccc;transform:scale(1.05)}
-#glide{left:64px;top:0;background:#3a4b8c;transition:background .10s,box-shadow .10s,transform .10s}
-#glide.ready{background:#2d78e6;border-color:#c8e8ff;box-shadow:0 0 16px #3b9cffaa}
-#glide.on{background:#f0b624;color:#24183f;border-color:#fff3b8;box-shadow:0 0 20px #ffd24ccc;transform:scale(1.05)}
-#upHit{left:-4px;top:-4px;width:62px!important;height:62px!important;background:#e47824;border-width:2.5px!important;font-size:11.5px!important;line-height:1.1;box-shadow:0 3px 10px #0005}
+#jump{left:64px;top:128px;font-size:16.5px}
+#swing{left:0;top:64px}
+#act{left:128px;top:64px}
+#act.ready{background:rgba(165,174,196,.52);border-color:rgba(255,255,255,.78);box-shadow:0 0 16px rgba(255,255,255,.28);transform:scale(1.04)}
+#act.stealth{background:rgba(175,182,202,.52);border-color:rgba(255,255,255,.78);box-shadow:0 0 16px rgba(255,255,255,.26);transform:scale(1.04)}
+#glide{left:64px;top:0;transition:background .10s,box-shadow .10s,transform .10s}
+#glide.ready{background:rgba(160,168,190,.48);border-color:rgba(255,255,255,.70)}
+#glide.on{background:rgba(186,194,214,.58);color:#1a1c28;border-color:rgba(255,255,255,.88);box-shadow:0 0 14px rgba(255,255,255,.25);transform:scale(1.04)}
+#upHit{left:-4px;top:-4px;width:62px!important;height:62px!important;background:rgba(128,134,152,.34);border-width:2px!important;font-size:11.5px!important;line-height:1.1;box-shadow:0 3px 10px #0004}
 #upHit:active,#upHit.down{filter:brightness(1.35);transform:scale(0.92)!important}
 .clue-badge.done{color:#ffe978;text-shadow:0 0 10px #52ff92aa}
 .guard-badge{display:inline-flex;align-items:center;gap:3px;margin-left:8px;color:#ff8b8b;font-weight:700}
@@ -84,8 +84,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #gadgets button{width:68px;height:68px;border-radius:50%;border:2.5px solid #ffffffaa;font:700 11px/1.15 inherit;color:#fff;pointer-events:auto;touch-action:none;box-shadow:0 3px 12px #0006;transition:transform .06s,filter .06s,opacity .15s}
 #gadgets button:active,#gadgets button.down{transform:scale(0.91);filter:brightness(1.34)}
 #gadgets button.cd{opacity:.52;filter:saturate(.35)}
-#smokeBtn{background:radial-gradient(circle at 35% 30%,#8a48d8,#481c7a);border-color:#d2a8ffaa}
-#lureBtn{background:radial-gradient(circle at 35% 30%,#e8ae28,#9c620c);color:#fff8dc;border-color:#ffe799bb}
+#smokeBtn{background:rgba(128,134,152,.34);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:rgba(248,250,255,.92);border-color:rgba(255,255,255,.42)}
+#lureBtn{background:rgba(128,134,152,.34);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:rgba(248,250,255,.92);border-color:rgba(255,255,255,.42)}
 #heistBar{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#1a1134e0;border:1.5px solid #ffd45a99;border-radius:12px;padding:7px 14px;font:700 12.5px inherit;color:#ffe98c;letter-spacing:.35px;text-align:center;pointer-events:none;box-shadow:0 4px 18px #0006;white-space:nowrap;max-width:72vw;overflow:hidden;text-overflow:ellipsis;display:none}
 #heistBar.on{display:block}
 #heistBar.urgent{border-color:#ff5442cc;color:#ff9e8e;animation:hbPulse .7s ease-in-out infinite alternate}
@@ -140,7 +140,7 @@ button{font-family:inherit}
 #pad button{letter-spacing:.4px;text-shadow:0 1px 3px #0007;box-shadow:0 6px 16px #0006,inset 0 2px 0 #ffffff55,inset 0 -7px 12px #0003}
 #joy{background:radial-gradient(circle,#ffffff10 0,#ffffff0c 62%,#ffffff26 100%);border-color:#ffffff70;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:border-color .12s,box-shadow .12s}
 #joy.on{border-color:#ffd866cc;box-shadow:0 0 18px #ffd86644,inset 0 0 14px #ffffff18}
-#swing.charging{background:#f0a824!important;border-color:#fff5c2!important;box-shadow:0 0 24px #ffd24ccc,0 0 10px #ffffffcc!important;transform:scale(1.07)}
+#swing.charging{background:rgba(182,190,210,.58)!important;border-color:rgba(255,255,255,.85)!important;box-shadow:0 0 18px rgba(255,255,255,.32)!important;transform:scale(1.05)}
 #stick{background:radial-gradient(circle at 36% 30%,#fffaf0,#d9cfbc);border:2px solid #fffd}
 #gadgets button{font-weight:700;font-size:10.5px;line-height:1.15}
 #binoBar button{font-weight:700;font-size:13px;min-height:42px;border-radius:12px}
@@ -164,7 +164,7 @@ button{font-family:inherit}
 #bossTrack{height:7px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}
 #bossFill{height:100%;width:100%;border-radius:4px;background:linear-gradient(90deg,#ff3478,#ff8a48);box-shadow:0 0 10px #ff4488aa;transition:width .16s,background .25s}
 #bossFill.regen{background:linear-gradient(90deg,#34e898,#62f4ff);box-shadow:0 0 12px #48ffaa}
-#glide.ball{background:radial-gradient(circle at 35% 30%,#44b8ff,#1e48c8)!important;color:#fff!important;border-color:#d8f6ff!important;box-shadow:0 0 24px #44b8ffcc,0 0 10px #ffffffcc!important;transform:scale(1.07)}
+#glide.ball{background:rgba(186,194,214,.58)!important;color:#1a1c28!important;border-color:rgba(255,255,255,.88)!important;box-shadow:0 0 18px rgba(255,255,255,.30)!important;transform:scale(1.05)}
 #distBanner{position:absolute;top:calc(44px + env(safe-area-inset-top));left:50%;transform:translateX(-50%) translateY(-5px);background:rgba(20,14,44,.62);border:1px solid rgba(255,222,130,.38);color:#ffe9a8;padding:4px 14px;border-radius:12px;font:700 12px/1.2 inherit;letter-spacing:1.3px;text-transform:uppercase;pointer-events:none;opacity:0;transition:opacity .35s,transform .35s;text-shadow:0 1px 4px #000b;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #distBanner.on{opacity:1;transform:translateX(-50%) translateY(0)}
 #distBanner.low{top:calc(98px + env(safe-area-inset-top))}
@@ -260,10 +260,10 @@ button{font-family:inherit}
         <rect x="0" y="0" width="220" height="124" fill="#03315b"/>
         <!-- Active blue health radial wedge (fills clockwise from 126deg over top to 54deg) -->
         <path id="slyHpArc" d="M 110,62 L 24.8,179.3 A 145,145 0 1,1 195.2,179.3 Z" fill="#4ca9de"/>
-        <!-- Depleted lower jumps-left dark amber wedge (54deg..126deg) -->
-        <path d="M 110,62 L 195.2,179.3 A 145,145 0 0,1 24.8,179.3 Z" fill="#4b2104"/>
-        <!-- Active orange jumps-left wedge (fills from left 126deg to right 54deg) -->
-        <path id="slyJumpArc" d="M 110,62 L 195.2,179.3 A 145,145 0 0,1 24.8,179.3 Z" fill="#d8963c"/>
+        <!-- Depleted lower jumps-left dark amber wedge (32deg..148deg, wider span) -->
+        <path d="M 110,62 L 233.0,138.8 A 145,145 0 0,1 -13.0,138.8 Z" fill="#4b2104"/>
+        <!-- Active orange jumps-left wedge (fills from left 148deg to right 32deg) -->
+        <path id="slyJumpArc" d="M 110,62 L 233.0,138.8 A 145,145 0 0,1 -13.0,138.8 Z" fill="#d8963c"/>
       </g>
       <!-- Crisp dark comic border around oval -->
       <ellipse cx="110" cy="62" rx="105.5" ry="58.5" fill="none" stroke="#0b1024" stroke-width="2.2" stroke-opacity="0.72"/>
@@ -11398,9 +11398,9 @@ function update(dt,t){
      if(jf <= 0.001){
        _elJumpArc.setAttribute('d', '');
      } else {
-       // Lower 72° orange wedge: fills left-to-right from 126° (bottom-left) counter-clockwise toward 54° (bottom-right)!
-       const a0 = 126 * Math.PI/180;
-       const a1 = (126 - 72*jf) * Math.PI/180;
+       // Wider lower 116° orange wedge: fills left-to-right from 148° (bottom-left) counter-clockwise toward 32° (bottom-right)!
+       const a0 = 148 * Math.PI/180;
+       const a1 = (148 - 116*jf) * Math.PI/180;
        const x0 = (110 + 145*Math.cos(a0)).toFixed(1), y0 = (62 + 145*Math.sin(a0)).toFixed(1);
        const x1 = (110 + 145*Math.cos(a1)).toFixed(1), y1 = (62 + 145*Math.sin(a1)).toFixed(1);
        _elJumpArc.setAttribute('d', 'M 110,62 L '+x0+','+y0+' A 145,145 0 0,0 '+x1+','+y1+' Z');
