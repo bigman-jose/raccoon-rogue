@@ -626,6 +626,26 @@ const SFX=(()=>{
       tone(120,46,0.28,'sawtooth',0.16,0);
       noise(0.22,1400,260,1.0,0.22,0);
       [523,659,784,1046,1318,1568].forEach((f,i)=>tone(f,f*1.02,0.24,'triangle',0.12,0.06+i*0.055));
+    },
+    batonWindup(){
+      init();
+      const j=jit(0.06);
+      tone(320*j,540*j,0.12,'triangle',0.08,0);
+      noise(0.08,1600*j,900*j,2.2,0.06,0.01);
+    },
+    batonSwing(){
+      init();
+      const j=jit(0.07);
+      noise(0.14,1250*j,340*j,1.7,0.13,0);
+      tone(380*j,135*j,0.11,'triangle',0.08,0);
+    },
+    pigeonScatter(){
+      init();
+      for(let i=0;i<5;i++){
+        const dl=i*0.055 + Math.random()*0.02;
+        noise(0.065,1400+i*120,620,1.6,0.075,dl);
+        if(i<2) tone(720+i*140, 560+i*90, 0.08, 'sine', 0.035, dl);
+      }
     }
   };
 })();
@@ -791,29 +811,207 @@ function makeVaultFloorMat(baseHex, accentHex, w, d){
 // ---------- Level ----------
 const world=new T.Group();scene.add(world);const solids=[];
 function mesh(g,m,x,y,z,cast=true){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;world.add(o);return o}
-function facade(col,w,h){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle=col;g.fillRect(0,0,128,128);
- for(let i=0;i<4;i++)for(let j=0;j<4;j++){g.fillStyle=Math.random()<.55?'#ffd48a':'#2a2552';g.fillRect(7+i*32,8+j*32,18,18)}
- const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(Math.max(1,Math.round(w/10)),Math.max(1,Math.round(h/10)));t.encoding=T.sRGBEncoding;t.anisotropy=4;return applyMoonRim(new T.MeshToonMaterial({map:t,gradientMap:celGrad4}), 0.14)}
+const STREET_Y = -9.6;
+const tunnels = [];
+const parapetCopingM = M(0x8891b2, .78), corniceTrimM = M(0x4a4f6d, .82), finialStoneM = M(0x98a2c2, .74);
+const tunnelWallM = M(0x363452, .88), tunnelRibM = M(0x565476, .80), tunnelArchM = M(0x6e6c8e, .76);
+
+// Painterly Parisian Haussmann Facade Texture (stone courses, arched shuttered windows, Juliette balconies & warm lit drapes!)
+function facade(col,w,h){
+  const c=document.createElement('canvas'); c.width=256; c.height=256; const g=c.getContext('2d');
+  g.fillStyle=col; g.fillRect(0,0,256,256);
+  // Horizontal limestone ashlar bands & subtle stone block joints
+  g.fillStyle='rgba(255,244,220,0.06)';
+  for(let r=0;r<8;r++) if(r%2===0) g.fillRect(0, r*32, 256, 32);
+  g.strokeStyle='rgba(22,18,38,0.22)'; g.lineWidth=2;
+  for(let r=0;r<8;r++){
+    g.beginPath(); g.moveTo(0,r*32); g.lineTo(256,r*32); g.stroke();
+    const off=(r%2)*32;
+    for(let k=0;k<5;k++){g.beginPath(); g.moveTo(k*64+off,r*32); g.lineTo(k*64+off,(r+1)*32); g.stroke();}
+  }
+  // Ornate Parisian arched windows with shutters & wrought-iron Juliette railings
+  for(let i=0;i<4;i++){
+    for(let j=0;j<4;j++){
+      const wx=14+i*64, wy=12+j*64, ww=36, wh=40;
+      g.fillStyle='rgba(20,16,36,0.52)'; g.fillRect(wx-6, wy+6, 6, wh-6); g.fillRect(wx+ww, wy+6, 6, wh-6);
+      const lit = Math.random() < 0.56;
+      if(lit){
+        const wg=g.createLinearGradient(wx, wy, wx, wy+wh);
+        wg.addColorStop(0,'#ffe7a0'); wg.addColorStop(0.65,'#f4b862'); wg.addColorStop(1,'#c6783c');
+        g.fillStyle=wg;
+      } else {
+        g.fillStyle='#232046';
+      }
+      g.beginPath();
+      g.arc(wx+ww/2, wy+12, ww/2, Math.PI, 0);
+      g.lineTo(wx+ww, wy+wh); g.lineTo(wx, wy+wh); g.closePath(); g.fill();
+      g.strokeStyle='#1d1a30'; g.lineWidth=2.5; g.stroke();
+      g.beginPath(); g.moveTo(wx+ww/2, wy+2); g.lineTo(wx+ww/2, wy+wh); g.moveTo(wx, wy+22); g.lineTo(wx+ww, wy+22); g.stroke();
+      g.fillStyle='#24223a'; g.fillRect(wx-3, wy+wh-9, ww+6, 3); g.fillRect(wx-4, wy+wh-2, ww+8, 4);
+      for(let b=0;b<5;b++) g.fillRect(wx+b*8+1, wy+wh-9, 2, 8);
+    }
+  }
+  const t=new T.CanvasTexture(c); t.wrapS=t.wrapT=T.RepeatWrapping;
+  t.repeat.set(Math.max(1,Math.round(w/11)), Math.max(1,Math.round(h/11)));
+  t.encoding=T.sRGBEncoding; t.anisotropy=4;
+  return applyMoonRim(new T.MeshToonMaterial({map:t,gradientMap:celGrad4}), 0.14);
+}
 const WALLS=['#c8664f','#3f8b8c','#d19a52','#7a6aa8','#b4577a'];
-function roof(x,z,w,d,top,ci){
- mesh(new T.BoxGeometry(w,60,d),facade(WALLS[ci%5],Math.max(w,d),60),x,top-30.4,z);
- mesh(new T.BoxGeometry(w+.5,.4,d+.5),makeSlateDeckMat(w,d),x,top-.2,z);
- const cm=M(0x8a92b0,.8);
- [[0,d/2+.1,w+.5,.3],[0,-d/2-.1,w+.5,.3],[w/2+.1,0,.3,d+.5],[-w/2-.1,0,.3,d+.5]].forEach(a=>mesh(new T.BoxGeometry(a[2],.22,a[3]),cm,x+a[0],top+.11,z+a[1]));
- solids.push({x,z,hw:w/2+.25,hd:d/2+.25,top,bottom:top-60,roof:true});}
-function block(x,z,w,d,h,base,col){mesh(new T.BoxGeometry(w,h,d),M(col,.75),x,base+h/2,z);solids.push({x,z,hw:w/2,hd:d/2,top:base+h,bottom:base});}
-// [x, z, width, depth, top height, colour] — Grand Expanded Parisian Rooftop Skyline (23 Playable Rooftops!)
+
+function addRoofTrim(x, z, w, d, top){
+  mesh(new T.BoxGeometry(w+.5,.4,d+.5), makeSlateDeckMat(w,d), x, top-.2, z);
+  mesh(new T.BoxGeometry(w+.78,.24,d+.78), corniceTrimM, x, top-.52, z, false);
+  [[0,d/2+.1,w+.5,.3],[0,-d/2-.1,w+.5,.3],[w/2+.1,0,.3,d+.5],[-w/2-.1,0,.3,d+.5]].forEach(a=>mesh(new T.BoxGeometry(a[2],.22,a[3]),parapetCopingM,x+a[0],top+.11,z+a[1]));
+  if(w>=9 && d>=9){
+    const fx=w/2+.12, fz=d/2+.12;
+    for(const [sx,sz] of [[-fx,-fz],[fx,-fz],[-fx,fz],[fx,fz]]){
+      mesh(new T.BoxGeometry(0.46,0.42,0.46), finialStoneM, x+sx, top+0.21, z+sz, false);
+    }
+  }
+}
+
+function buildTunnelArch(x, z, w, d, top, ci, tun){
+  const ceilY = tun.ceilY;
+  const floorY = STREET_Y;
+  const tunH = ceilY - floorY;
+  const fMat = facade(WALLS[ci%5], Math.max(w,d), Math.max(8, top - ceilY));
+  const lowMat = facade(WALLS[ci%5], Math.max(w,d), tunH + 4);
+
+  // 1. Upper building volume strictly ABOVE the tunnel ceiling (`bottom = ceilY`) — `solids[0]` stays StartRoof!
+  const upH = Math.max(1.0, (top - 0.4) - ceilY);
+  mesh(new T.BoxGeometry(w, upH, d), fMat, x, ceilY + upH*0.5, z);
+  addRoofTrim(x, z, w, d, top);
+  solids.push({x, z, hw:w/2+.25, hd:d/2+.25, top, bottom:ceilY, roof:true});
+
+  // 2. Flanking solid lower masonry foundations below `ceilY` leaving the tunnel passage completely open!
+  const fBot = floorY - 6.0, fH = ceilY - fBot;
+  const tGrp = new T.Group(); world.add(tGrp);
+  const lanternGlowM = new T.MeshBasicMaterial({color:tun.glowCol});
+  const sconceIronM  = M(0x232638, .5, .5);
+  const halfW = tun.halfW;
+
+  if(tun.axis === 'x'){
+    const zMin = z - d/2, zMax = z + d/2;
+    const tZ0 = tun.center - halfW, tZ1 = tun.center + halfW;
+    const nDepth = tZ0 - zMin, sDepth = zMax - tZ1;
+    if(nDepth > 0.2){
+      const cz = zMin + nDepth*0.5;
+      mesh(new T.BoxGeometry(w, fH, nDepth), lowMat, x, fBot + fH*0.5, cz);
+      solids.push({x, z:cz, hw:w/2+0.25, hd:nDepth*0.5, top:ceilY, bottom:fBot, tunnelWall:true});
+    }
+    if(sDepth > 0.2){
+      const cz = tZ1 + sDepth*0.5;
+      mesh(new T.BoxGeometry(w, fH, sDepth), lowMat, x, fBot + fH*0.5, cz);
+      solids.push({x, z:cz, hw:w/2+0.25, hd:sDepth*0.5, top:ceilY, bottom:fBot, tunnelWall:true});
+    }
+    const ceilSlab = new T.Mesh(new T.BoxGeometry(w+0.3, 0.36, halfW*2+0.4), tunnelWallM);
+    ceilSlab.position.set(x, ceilY+0.12, tun.center); tGrp.add(ceilSlab);
+    const nRibs = Math.max(3, Math.floor(w / 6.5));
+    for(let i=0;i<=nRibs;i++){
+      const rx = (x - w/2 + 0.35) + (i/nRibs)*(w - 0.70);
+      const isPortal = (i===0 || i===nRibs);
+      const rMat = isPortal ? tunnelArchM : tunnelRibM;
+      const thick = isPortal ? 0.65 : 0.36;
+      for(const sd of [-1, 1]){
+        const pil = new T.Mesh(new T.BoxGeometry(thick, tunH, 0.42), rMat);
+        pil.position.set(rx, floorY + tunH*0.5, tun.center + sd*(halfW - 0.16)); tGrp.add(pil);
+      }
+      const beam = new T.Mesh(new T.BoxGeometry(thick, 0.48, halfW*2+0.3), rMat);
+      beam.position.set(rx, ceilY - 0.20, tun.center); tGrp.add(beam);
+      for(const sd of [-1, 1]){
+        const haunch = new T.Mesh(new T.BoxGeometry(thick*0.92, 0.95, 0.95), rMat);
+        haunch.position.set(rx, ceilY - 0.48, tun.center + sd*(halfW - 0.38));
+        haunch.rotation.x = Math.PI/4; tGrp.add(haunch);
+      }
+      if(!isPortal && i%2===1){
+        for(const sd of [-1, 1]){
+          const sc = new T.Mesh(new T.BoxGeometry(0.18, 0.32, 0.18), lanternGlowM);
+          sc.position.set(rx, floorY + 2.85, tun.center + sd*(halfW - 0.46)); tGrp.add(sc);
+          const brk = new T.Mesh(new T.BoxGeometry(0.12, 0.12, 0.34), sconceIronM);
+          brk.position.set(rx, floorY + 2.68, tun.center + sd*(halfW - 0.32)); tGrp.add(brk);
+        }
+      }
+    }
+    tunnels.push({name:tun.name, minX:x-w/2-0.4, maxX:x+w/2+0.4, minZ:tZ0, maxZ:tZ1, floorY, ceilY, glowCol:tun.glowCol});
+  } else {
+    const xMin = x - w/2, xMax = x + w/2;
+    const tX0 = tun.center - halfW, tX1 = tun.center + halfW;
+    const wWidth = tX0 - xMin, eWidth = xMax - tX1;
+    if(wWidth > 0.2){
+      const cx = xMin + wWidth*0.5;
+      mesh(new T.BoxGeometry(wWidth, fH, d), lowMat, cx, fBot + fH*0.5, z);
+      solids.push({x:cx, z, hw:wWidth*0.5, hd:d/2+0.25, top:ceilY, bottom:fBot, tunnelWall:true});
+    }
+    if(eWidth > 0.2){
+      const cx = tX1 + eWidth*0.5;
+      mesh(new T.BoxGeometry(eWidth, fH, d), lowMat, cx, fBot + fH*0.5, z);
+      solids.push({x:cx, z, hw:eWidth*0.5, hd:d/2+0.25, top:ceilY, bottom:fBot, tunnelWall:true});
+    }
+    const ceilSlab = new T.Mesh(new T.BoxGeometry(halfW*2+0.4, 0.36, d+0.3), tunnelWallM);
+    ceilSlab.position.set(tun.center, ceilY+0.12, z); tGrp.add(ceilSlab);
+    const nRibs = Math.max(3, Math.floor(d / 5.0));
+    for(let i=0;i<=nRibs;i++){
+      const rz = (z - d/2 + 0.35) + (i/nRibs)*(d - 0.70);
+      const isPortal = (i===0 || i===nRibs);
+      const rMat = isPortal ? tunnelArchM : tunnelRibM;
+      const thick = isPortal ? 0.65 : 0.36;
+      for(const sd of [-1, 1]){
+        const pil = new T.Mesh(new T.BoxGeometry(0.42, tunH, thick), rMat);
+        pil.position.set(tun.center + sd*(halfW - 0.16), floorY + tunH*0.5, rz); tGrp.add(pil);
+      }
+      const beam = new T.Mesh(new T.BoxGeometry(halfW*2+0.3, 0.48, thick), rMat);
+      beam.position.set(tun.center, ceilY - 0.20, rz); tGrp.add(beam);
+      for(const sd of [-1, 1]){
+        const haunch = new T.Mesh(new T.BoxGeometry(0.95, 0.95, thick*0.92), rMat);
+        haunch.position.set(tun.center + sd*(halfW - 0.38), ceilY - 0.48, rz);
+        haunch.rotation.z = Math.PI/4; tGrp.add(haunch);
+      }
+      if(!isPortal){
+        for(const sd of [-1, 1]){
+          const sc = new T.Mesh(new T.BoxGeometry(0.18, 0.32, 0.18), lanternGlowM);
+          sc.position.set(tun.center + sd*(halfW - 0.46), floorY + 2.85, rz); tGrp.add(sc);
+          const brk = new T.Mesh(new T.BoxGeometry(0.34, 0.12, 0.12), sconceIronM);
+          brk.position.set(tun.center + sd*(halfW - 0.32), floorY + 2.68, rz); tGrp.add(brk);
+        }
+      }
+    }
+    tunnels.push({name:tun.name, minX:tX0, maxX:tX1, minZ:z-d/2-0.4, maxZ:z+d/2+0.4, floorY, ceilY, glowCol:tun.glowCol});
+  }
+}
+
+function roof(x,z,w,d,top,ci,tunCfg=null){
+  if(tunCfg){buildTunnelArch(x,z,w,d,top,ci,tunCfg); return;}
+  mesh(new T.BoxGeometry(w,60,d),facade(WALLS[ci%5],Math.max(w,d),60),x,top-30.4,z);
+  addRoofTrim(x,z,w,d,top);
+  solids.push({x,z,hw:w/2+.25,hd:d/2+.25,top,bottom:top-60,roof:true});
+}
+
+// Upgraded Architectural Rooftop Units (beveled cap trim + metal louver band — no plain bare cubes!)
+const unitCapM = M(0x3a405a, .65, .35), unitTrimM = M(0x24293d, .55, .45);
+function block(x,z,w,d,h,base,col){
+  const b=mesh(new T.BoxGeometry(w,h,d),M(col,.75),x,base+h/2,z);
+  if(h>=0.75 && h<=3.2 && w<=8 && d<=8){
+    mesh(new T.BoxGeometry(w+0.14, 0.12, d+0.14), unitCapM, x, base+h-0.05, z, false);
+    mesh(new T.BoxGeometry(w+0.06, Math.min(0.36, h*0.32), d+0.06), unitTrimM, x, base+h*0.52, z, false);
+  }
+  solids.push({x,z,hw:w/2,hd:d/2,top:base+h,bottom:base});
+}
+// [x, z, width, depth, top height, colour, optional tunnel] — Grand Expanded Parisian Skyline (23 Rooftops + 3 Smuggler Tunnels!)
 [
-  // Core ascending spine (0..9)
-  [0,16,48,44,0,0],[0,-28,14,14,0,1],[22,-28,10,10,4.4,2],[22,-56,10,12,9.2,3],[0,-66,15,14,14.2,4],
+  // Core ascending spine (0..9) — StartRoof & Roof4 feature vaulted street-level Smuggler Tunnels!
+  [0,16,48,44,0,0,{axis:'x',center:16.0,halfW:3.0,ceilY:-5.0,glowCol:0xffcf6a,name:'Cooper Alley Tunnel'}],
+  [0,-28,14,14,0,1],[22,-28,10,10,4.4,2],[22,-56,10,12,9.2,3],
+  [0,-66,15,14,14.2,4,{axis:'z',center:0.0,halfW:2.8,ceilY:-5.0,glowCol:0x54ffc2,name:'Catacomb Canal Passage'}],
   [0,-85,5.0,5.0,16.0,0],[-9.0,-98,5.0,5.0,18.0,1],[0,-112,5.0,5.0,20.0,2],[9.0,-126,5.0,5.0,22.0,3],[0,-146,18,18,25.2,4],
-  // West flanking district (West Plaza -> West Clocktower -> West Overlook)
-  [-34,-28,16,16,3.2,3],[-36,-72,16,18,12.0,2],[-36,-120,15,15,19.0,0],
+  // West flanking district — WestClock features an East-West Underpass straight to Montmartre!
+  [-34,-28,16,16,3.2,3],
+  [-36,-72,16,18,12.0,2,{axis:'x',center:-72.0,halfW:2.8,ceilY:-5.0,glowCol:0xffd86e,name:'Clocktower Underpass'}],
+  [-36,-120,15,15,19.0,0],
   // East flanking district (East Terrace -> East Bell -> East High Loft -> East Summit)
   [44,-2,17,17,3.8,1],[46,-46,16,18,11.2,4],[42,-98,15,15,17.6,2],[36,-142,13,13,22.4,1],
-  // NEW DISTRICT 3: Far-West "Montmartre Windmill"
+  // Far-West "Montmartre Windmill"
   [-66,-52,18,18,14.8,0],
-  // NEW DISTRICT 4: Northern Sky-Bridges
+  // Northern Sky-Bridges
   [-32,-166,14,14,24.8,2],[32,-166,14,14,24.8,0]
 ].forEach(a=>roof(...a));
 
@@ -885,6 +1083,7 @@ function roofWithVault(rx, rz, rw, rd, top, ci, hx, hz, hw, hd, vx, vz, vw, vd, 
   const flrMesh=new T.Mesh(new T.BoxGeometry(vw+0.8, 0.5, vd+0.8), flrM);
   flrMesh.position.set(vx, floorY-0.25, vz); flrMesh.receiveShadow=true; vGrp.add(flrMesh);
   solids.push({x:vx, z:vz, hw:vw*0.5+0.4, hd:vd*0.5+0.4, top:floorY, bottom:floorY-2.2, interior:true});
+  solids.push({x:vx, z:vz, hw:vw*0.5+0.4, hd:vd*0.5+0.4, top:floorY-2.2, bottom:top-60});
   const wH=5.4, wT=0.45;
   const addVWall=(wx, wz, ww, wd)=>{
     const wm=new T.Mesh(new T.BoxGeometry(ww, wH, wd), wallM);
@@ -993,13 +1192,23 @@ roofWithVault(  0,-186,22, 20,29.0, 1,    0.0,-181.6, 4.0, 2.6,    0.0,-183.5, 1
 
 // Clean rooftop architectural detail helpers (skylights & penthouse towers — climbable without clutter!)
 function skylight(x,z,w,d,base,tint=0x76b8e8,em=0x1b3a66){
-  block(x,z,w,d,0.55,base,0x646c88);
-  mesh(new T.BoxGeometry(w-.35,0.28,d-.35),new T.MeshStandardMaterial({color:tint,emissive:em,emissiveIntensity:.42,roughness:.25,metalness:.2}),x,base+0.64,z);
+  block(x,z,w,d,0.55,base,0x58607c);
+  mesh(new T.BoxGeometry(w-.35,0.28,d-.35),new T.MeshStandardMaterial({color:tint,emissive:em,emissiveIntensity:.48,roughness:.22,metalness:.2}),x,base+0.64,z);
+  mesh(new T.BoxGeometry(w-.28,0.32,0.09), unitTrimM, x, base+0.65, z, false);
+  mesh(new T.BoxGeometry(0.09,0.32,d-.28), unitTrimM, x, base+0.65, z, false);
 }
 const beaconMat=new T.MeshBasicMaterial({color:0xffdf88});
+const twrWinMat=new T.MeshBasicMaterial({color:0xffe298});
 function tower(x,z,w,d,h,base,col){
   block(x,z,w,d,h,base,col);
-  mesh(new T.BoxGeometry(w+.4,.28,d+.4),M(0x7c86a8,.8),x,base+h+0.05,z);
+  mesh(new T.BoxGeometry(w+.48,.30,d+.48),parapetCopingM,x,base+h+0.05,z);
+  mesh(new T.BoxGeometry(w+.68,.18,d+.68),corniceTrimM,x,base+h-0.24,z,false);
+  for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+    mesh(new T.BoxGeometry(0.32, h, 0.32), corniceTrimM, x+sx*(w*0.5-0.06), base+h*0.5, z+sz*(d*0.5-0.06), false);
+  }
+  const wy=base + h - Math.min(2.2, h*0.34);
+  mesh(new T.BoxGeometry(1.15, 1.45, d+0.08), twrWinMat, x, wy, z, false);
+  mesh(new T.BoxGeometry(w+0.08, 1.45, 1.15), twrWinMat, x, wy, z, false);
   const lx=x+(w*0.5-0.15), lz=z+(d*0.5-0.15), ly=base+h+0.19;
   mesh(new T.CylinderGeometry(.045,.06,.55,6),M(0x282d3f,.5,.4),lx,ly+0.27,lz,false);
   mesh(new T.SphereGeometry(.12,8,6),beaconMat,lx,ly+0.60,lz,false);
@@ -1078,7 +1287,7 @@ let waterTex=null;
   const wt=new T.CanvasTexture(wc);wt.wrapS=wt.wrapT=T.RepeatWrapping;wt.repeat.set(22,22);wt.encoding=T.sRGBEncoding;
   waterTex=wt;
   const water=new T.Mesh(new T.PlaneGeometry(660,660),new T.MeshStandardMaterial({map:wt,color:0x2a2958,roughness:0.26,metalness:0.35}));
-  water.rotation.x=-Math.PI/2; water.position.set(0,-22,-75); world.add(water);
+  water.rotation.x=-Math.PI/2; water.position.set(0,-13.4,-75); world.add(water);
 }
 
 // Stars + iconic glowing Sly 2 Parisian Harvest Moon hanging over the northern skyline!
@@ -1289,8 +1498,9 @@ const thermals=[];
   const thMatCol=new T.MeshBasicMaterial({color:0x52c8ff,transparent:true,opacity:0.065,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending});
   const thBaseM=new T.MeshBasicMaterial({color:0x8cf2ff,transparent:true,opacity:0.24,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending});
   for(const [tx,ty,tz,th,tr] of [
-    [-6.5,  0.0,   2.5, 25.5, 2.9], // Start Courtyard Thermal -> soars above West Penthouse, Spine & Nightclub
-    [10.5, -2.0, -42.0, 34.5, 3.1], // Central Avenue Thermal -> soars above Roof 4, East Bell & West Clocktower
+    [-6.5,  0.0,   2.5, 25.5, 2.9], // Start Roof Thermal -> soars above West Penthouse, Spine & Nightclub
+    [-15.5,-9.6, -13.5, 36.0, 3.0], // Grand Boulevard Street Thermal -> lifts from street right up to rooftops!
+    [10.5, -9.6, -42.0, 44.0, 3.1], // Central Avenue Street Thermal -> lifts from street all the way to Clocktower & Roof 4!
     [-16.0,14.0,-138.0, 38.5, 3.1]  // Northern Citadel Thermal -> soars above Goal Lookout, Sky-Bridges & Tour d'Or
   ]){
     const grp=new T.Group(); grp.position.set(tx,ty,tz); world.add(grp);
@@ -1408,6 +1618,14 @@ const springs=[];
   addSpring(-38.0,  3.2, -33.2, 26.4); // West Plaza -> rockets up to West Clocktower!
   addSpring( 46.5,  3.8,  -7.5, 25.8); // East Terrace -> rockets up to East Bell Roof!
   addSpring(  0.0, 25.2,-150.5, 25.4); // Goal Roof -> rockets straight up to Lookout / Tour d'Or Sky-Bridge!
+  // 7 Street-Level Bistro Spring Canopies (fast launch back up from Parisian streets onto rooftops!)
+  addSpring(-30.0, -9.6,  22.5, 27.5); // West Château Alley -> launches up to Start Roof / Le Château!
+  addSpring( 30.0, -9.6,  26.0, 28.5); // East Opera Alley -> launches up to Start Roof / Opera House!
+  addSpring( -4.0, -9.6, -13.5, 27.5); // Grand Boulevard -> launches up to Start Roof / Roof 1!
+  addSpring(-16.5, -9.6, -28.0, 28.5); // West Plaza Boulevard -> launches up to West Plaza / Roof 1!
+  addSpring( 32.0, -9.6, -14.0, 28.5); // East Avenue -> launches up to Roof 2 / East Terrace!
+  addSpring(-17.5, -9.6, -66.0, 31.5); // Central West Courtyard -> launches high toward Clocktower / Roof 4!
+  addSpring( 17.0, -9.6, -96.0, 31.5); // Northern Promenade -> launches up toward East High Loft / Spine!
   for(const vs of vSpringQueue){
     addSpring(vs.x, vs.y, vs.z, vs.power);
     const spObj=springs[springs.length-1];
@@ -1495,7 +1713,8 @@ function addCrate(x, y, z, isChest=false, isSafe=false){
       const t2=new T.Mesh(chestBandGeo, chestTrimM); t2.position.y=0.20; g.add(t2);
       const gem=new T.Mesh(new T.OctahedronGeometry(0.14,0), new T.MeshBasicMaterial({color:0x66ffaa})); gem.position.set(0,0.56,0.48); g.add(gem);
     } else {
-      const b=new T.Mesh(crateGeo, crateWoodMat); b.position.y=0.525; b.castShadow=true; b.receiveShadow=true; g.add(b);
+      const b=new T.Mesh(crateGeo, crateWoodMat); b.position.y=0.525; b.castShadow=true; b.receiveShadow=true; addInkOutline(b, 0.011); g.add(b);
+      const strap=new T.Mesh(new T.BoxGeometry(1.08, 0.10, 1.08), unitTrimM); strap.position.y=0.525; g.add(strap);
     }
   }
   const maxHp = isSafe ? 3 : 1;
@@ -1523,7 +1742,18 @@ function addCrate(x, y, z, isChest=false, isSafe=false){
   [ 48.0,11.2, -45.5, false, true ],
   [ -4.5,14.2, -69.5, false, true ],
   [-32.5,19.0,-118.5, false, true ],
-  [ 34.0,22.4,-144.5, false, true ]
+  [ 34.0,22.4,-144.5, false, true ],
+  // 5 Underground Smuggler Tunnel & Parisian Street 3-Hit Safes!
+  [  0.0, -9.6,  14.0, false, true ], // Inside Cooper Alley Tunnel (north alcove)
+  [ -1.6, -9.6, -66.0, false, true ], // Inside Catacomb Canal Passage (west alcove)
+  [-36.0, -9.6, -70.4, false, true ], // Inside Clocktower Underpass (north alcove)
+  [ 30.0, -9.6, -44.0, false, true ], // East Avenue Courtyard
+  [-50.0, -9.6, -28.0, false, true ], // West Windmill Approach
+  // 8 Street-Level Wooden Loot Crates tucked neatly against alley walls!
+  [-26.2, -9.6,  -2.0, false], [ 26.2, -9.6,   2.0, false],
+  [-10.5, -9.6,  -8.2, false], [ 11.5, -9.6, -24.5, false],
+  [-24.2, -9.6, -42.0, false], [ 34.2, -9.6, -34.0, false],
+  [-11.5, -9.6, -82.0, false], [ 16.5, -9.6, -72.0, false]
 ].forEach(c=>addCrate(...c));
 
 function spawnLootCoins(x, y, z, count){
@@ -1655,42 +1885,157 @@ let moulinBlades=null;
   const rE=new T.Mesh(new T.BoxGeometry(0.16,0.16,6.8),goldRail); rE.position.set( 3.3,10.55,0); tg.add(rE);
 }
 
-// 11. Mid-Level Parisian Street & Courtyard Depth Below Rooftops (34 lower mid-rise roofs + 5 stone viaduct bridges!)
+// 11. PLAYABLE PARISIAN COBBLESTONE STREET FLOOR (`STREET_Y = -9.6`), STONE QUAY WALLS, LAMPS, CAFÉS & LIVING PIGEONS!
+const pigeons=[];
 {
-  const midBuildings=[
-    [-16,-15,12,12,-10.5],[ 14,-13,12,11,-11.5],[-18,-46,14,14,-8.5],[  8,-44,13,13,-9.0],
-    [ 32,-16,12,12,-10.0],[ 34,-29,11,12, -9.5],[-22,-95,14,14,-6.5],[ 22,-92,14,14,-7.5],
-    [ 24,-74,12,12, -8.0],[-18,-132,14,14,-4.5],[ 22,-130,14,14,-5.5],[-52,-48,16,16,-6.0],
-    [-54,-96,16,16, -5.0],[ 62,-22,16,16, -6.5],[ 62,-74,16,16,-5.5],[ 56,-122,15,15,-4.5],
-    [-48, 10,16,16,-11.0],[ 46, 24,16,16,-10.5],[  0,-50,12,10,-10.0],[-15,-78,11,11,-7.0],
-    [ 15,-80,11,11, -7.5],[-17,-110,11,11,-6.0],[ 18,-112,11,11,-6.0],[  0,-128,11,10,-5.0],
-    // 10 EXTRA mid-level buildings filling the canyons under the 4 new districts!
-    [-56, -8,14,14, -9.0],[-64, 18,15,15, -7.5],[ 62, 16,15,15, -8.5],[ 28, 46,14,14, -9.5],
-    [-32, 46,15,14, -9.5],[-60,-82,15,15, -6.0],[-54,-148,16,16,-4.5],[ 54,-154,16,16,-4.5],
-    [-18,-172,13,13,-3.5],[ 18,-172,13,13,-3.5]
-  ];
-  const lowerRoofM=M(0x3a3758,.88), lampGlowM=new T.MeshBasicMaterial({color:0xffd478});
-  midBuildings.forEach((b,idx)=>{
-    const [mx,mz,mw,md,mtop]=b;
-    const h=44;
-    mesh(new T.BoxGeometry(mw,h,md),facade(WALLS[(idx+2)%5],mw,h),mx,mtop-h/2,mz,false);
-    const rh=2.4+(idx%3)*0.9;
-    const cap=new T.Mesh(new T.CylinderGeometry(Math.min(mw,md)*0.34,Math.min(mw,md)*0.68,rh,4),lowerRoofM);
-    cap.position.set(mx,mtop+rh/2,mz);cap.rotation.y=Math.PI/4;world.add(cap);
-    if(idx%3===0){
-      const lamp=new T.Mesh(new T.SphereGeometry(0.28,6,6),lampGlowM);
-      lamp.position.set(mx+mw*0.35,mtop+0.6,mz+md*0.35);world.add(lamp);
+  const cobTex=(()=>{
+    const c=document.createElement('canvas'); c.width=128; c.height=128; const g=c.getContext('2d');
+    g.fillStyle='#353752'; g.fillRect(0,0,128,128);
+    const cols=['#434666','#3a3d5a','#4b4f72','#383b56'];
+    for(let r=0;r<8;r++){
+      const off=(r%2)*10;
+      for(let k=-1;k<8;k++){
+        g.fillStyle=cols[(r*5+k+8)%4];
+        g.fillRect(k*20+off+1, r*16+1, 18, 14);
+      }
     }
-  });
-  // 5 Stone Viaduct Arches spanning deep Parisian canals & alleyways below the ziplines!
-  const bridgeM=M(0x4a4564,.88);
-  for(const [bx,by,bz,span,ry] of [[0,-11.5,-13.5,24,0],[-20,-9.0,-46,26,0.35],[24,-8.0,-64,28,-0.25],[-30,-10.0,16,22,1.55],[0,-5.0,-166,30,0]]){
-    const bg=new T.Group(); bg.position.set(bx,by,bz); bg.rotation.y=ry; world.add(bg);
-    const deck=new T.Mesh(new T.BoxGeometry(span,1.2,4.2),bridgeM); bg.add(deck);
-    for(const sx of [-span*0.32, 0, span*0.32]){
-      const pier=new T.Mesh(new T.BoxGeometry(2.2,14,4.0),bridgeM); pier.position.set(sx,-7.5,0); bg.add(pier);
+    g.strokeStyle='rgba(16,14,30,0.48)'; g.lineWidth=1.5;
+    for(let r=0;r<=8;r++){g.beginPath(); g.moveTo(0,r*16); g.lineTo(128,r*16); g.stroke();}
+    const t=new T.CanvasTexture(c); t.wrapS=t.wrapT=T.RepeatWrapping; t.repeat.set(34, 52); t.encoding=T.sRGBEncoding; t.anisotropy=4;
+    return t;
+  })();
+  const streetMat = applyMoonRim(new T.MeshToonMaterial({map:cobTex, gradientMap:celGrad4}), 0.14);
+  const stW=154, stD=252, stX=-7, stZ=-78;
+  const stMesh=new T.Mesh(new T.BoxGeometry(stW, 4.2, stD), streetMat);
+  stMesh.position.set(stX, STREET_Y - 2.1, stZ); stMesh.receiveShadow=true; world.add(stMesh);
+  solids.push({x:stX, z:stZ, hw:stW*0.5, hd:stD*0.5, top:STREET_Y, bottom:STREET_Y - 4.2, street:true});
+
+  // Sculpted Parisian Stone Quai Parapet Balustrades framing the waterfront Seine Canal rim!
+  const quayM=M(0x6c7292, .78), quayCapM=M(0x8890b2, .72), quayLampM=new T.MeshBasicMaterial({color:0xffe290});
+  const addQuayWall=(qx, qz, qw, qd)=>{
+    mesh(new T.BoxGeometry(qw, 1.15, qd), quayM, qx, STREET_Y + 0.575, qz, false);
+    mesh(new T.BoxGeometry(qw+0.16, 0.18, qd+0.16), quayCapM, qx, STREET_Y + 1.18, qz, false);
+    solids.push({x:qx, z:qz, hw:qw*0.5, hd:qd*0.5, top:STREET_Y + 1.24, bottom:STREET_Y});
+  };
+  addQuayWall(stX,  47.5, stW, 1.0);
+  addQuayWall(stX,-203.5, stW, 1.0);
+  addQuayWall(-83.5, stZ, 1.0, stD);
+  addQuayWall( 69.5, stZ, 1.0, stD);
+  for(let qz=-188; qz<=36; qz+=28){
+    for(const qx of [-83.5, 69.5]){
+      mesh(new T.BoxGeometry(0.95, 1.65, 0.95), quayCapM, qx, STREET_Y+0.82, qz, false);
+      mesh(new T.SphereGeometry(0.24, 8, 6), quayLampM, qx, STREET_Y+1.92, qz, false);
     }
   }
+
+  // Subtle Avenue Flagstone Curb Runners guiding eyes cleanly along the main Parisian boulevards!
+  const runnerM=M(0x4f5476, .84);
+  for(const [rx,rz,rw,rd] of [
+    [-6, -13.5, 118, 4.4],
+    [-30,  16.0, 4.4, 52],
+    [ 30,  16.0, 4.4, 58],
+    [ 12, -52.0, 4.4, 72],
+    [-18, -68.0, 4.4, 86],
+    [  0,-118.0, 62, 4.6]
+  ]){
+    const rM=new T.Mesh(new T.BoxGeometry(rw, 0.06, rd), runnerM);
+    rM.position.set(rx, STREET_Y+0.02, rz); rM.receiveShadow=true; world.add(rM);
+  }
+
+  // 22 Perimeter Parisian Gooseneck Streetlamps with warm glowing pools (strictly hugging building edges — ZERO lane clutter!)
+  const lpPoleM=M(0x232738, .48, .55), lpGlobeM=new T.MeshBasicMaterial({color:0xffe494});
+  const lpPoolGeo=new T.CircleGeometry(3.2, 16); lpPoolGeo.rotateX(-Math.PI/2);
+  const lpPoolM=new T.MeshBasicMaterial({color:0xffd472, transparent:true, opacity:0.12, depthWrite:false, blending:T.AdditiveBlending});
+  const lpPoleGeo=new T.CylinderGeometry(0.065, 0.11, 4.4, 7);
+  const lpArmGeo=new T.BoxGeometry(0.85, 0.09, 0.09);
+  const lpCapGeo=new T.ConeGeometry(0.32, 0.28, 6);
+  const lpLanGeo=new T.CylinderGeometry(0.18, 0.14, 0.34, 6);
+  function addStreetLamp(x, z, rotY=0){
+    const lg=new T.Group(); lg.position.set(x, STREET_Y, z); lg.rotation.y=rotY; world.add(lg);
+    const pole=new T.Mesh(lpPoleGeo, lpPoleM); pole.position.y=2.2; lg.add(pole);
+    const arm=new T.Mesh(lpArmGeo, lpPoleM); arm.position.set(0.38, 4.35, 0); lg.add(arm);
+    const cap=new T.Mesh(lpCapGeo, lpPoleM); cap.position.set(0.76, 4.24, 0); lg.add(cap);
+    const lan=new T.Mesh(lpLanGeo, lpGlobeM); lan.position.set(0.76, 3.96, 0); lg.add(lan);
+    const pool=new T.Mesh(lpPoolGeo, lpPoolM); pool.position.set(0.76, 0.06, 0); lg.add(pool);
+  }
+  [
+    [-25.4, 12.2, Math.PI], [-25.4, 19.8, Math.PI],
+    [ 25.4, 12.2, 0],       [ 25.4, 19.8, 0],
+    [-14.0, -7.2, -Math.PI/2], [ 14.0, -7.2, -Math.PI/2],
+    [ -8.2,-20.2,  Math.PI/2], [  8.2,-20.2,  Math.PI/2],
+    [-34.8, 10.5, 0],       [-34.8, 28.0, 0],
+    [ 33.8, 23.0, Math.PI], [ 33.8, 38.0, Math.PI],
+    [-25.0,-34.0, 0],       [ 34.4, -8.5, Math.PI],
+    [ -3.8,-58.2, Math.PI/2], [  3.8,-73.8, -Math.PI/2],
+    [-27.0,-68.5, 0],       [-45.0,-68.5, Math.PI],
+    [ 37.0,-46.0, Math.PI], [-27.5,-118.0, 0],
+    [ 28.5,-140.0, Math.PI], [ -9.8,-146.0, Math.PI]
+  ].forEach(l=>addStreetLamp(...l));
+
+  // 10 Tucked Parisian Sidewalk Café Bistro Sets (marble table + twin chairs + warm candle, flush against storefronts!)
+  const cafTopM=M(0xe6e0d4, .55), cafIronM=M(0x262a3e, .5, .5), cafCndM=new T.MeshBasicMaterial({color:0xffe478});
+  const cafTopGeo=new T.CylinderGeometry(0.46, 0.46, 0.06, 10);
+  const cafLegGeo=new T.CylinderGeometry(0.04, 0.14, 0.72, 6);
+  const cafSeatGeo=new T.CylinderGeometry(0.22, 0.22, 0.05, 8);
+  const cafBackGeo=new T.BoxGeometry(0.36, 0.46, 0.05);
+  function addCafeTable(x, z, rotY=0){
+    const cg=new T.Group(); cg.position.set(x, STREET_Y, z); cg.rotation.y=rotY; world.add(cg);
+    const tL=new T.Mesh(cafLegGeo, cafIronM); tL.position.y=0.36; cg.add(tL);
+    const tT=new T.Mesh(cafTopGeo, cafTopM); tT.position.y=0.73; cg.add(tT);
+    const cn=new T.Mesh(new T.CylinderGeometry(0.035,0.04,0.14,6), cafCndM); cn.position.y=0.83; cg.add(cn);
+    for(const s of [-1,1]){
+      const st=new T.Mesh(cafSeatGeo, cafIronM); st.position.set(s*0.64, 0.44, 0); cg.add(st);
+      const bk=new T.Mesh(cafBackGeo, cafIronM); bk.position.set(s*0.80, 0.68, 0); bk.rotation.y=Math.PI/2; cg.add(bk);
+    }
+  }
+  [
+    [-34.6, 13.0, 0], [-34.6, 25.0, 0],
+    [ 33.6, 26.5, 0], [ 33.6, 35.5, 0],
+    [-16.0, -7.2, Math.PI/2], [ 16.0, -7.2, Math.PI/2],
+    [ 34.4,  2.5, 0], [-25.0,-24.0, 0],
+    [ 36.8,-41.5, 0], [-26.8,-66.0, 0]
+  ].forEach(c=>addCafeTable(...c));
+
+  // 5 Flocks of Living Cel-Shaded Parisian Pigeons (calm when sneaking slowly, burst upward if sprinting!)
+  const pigBodyM=M(0x7c86a2, .75), pigWingM=M(0x4c5470, .78), pigBeakM=M(0xe6a832, .5);
+  const pigBodyG=new T.SphereGeometry(0.14, 7, 6); pigBodyG.scale(0.85, 0.9, 1.35);
+  const pigHeadG=new T.SphereGeometry(0.085, 6, 6);
+  const pigWingG=new T.BoxGeometry(0.24, 0.03, 0.16);
+  function addPigeonFlock(cx, cy, cz, count=4){
+    for(let i=0;i<count;i++){
+      const a=(i/count)*Math.PI*2 + Math.random()*0.6, r=0.35 + Math.random()*0.65;
+      const px=cx+Math.cos(a)*r, pz=cz+Math.sin(a)*r;
+      const g=new T.Group(); g.position.set(px, cy+0.11, pz); g.rotation.y=Math.random()*6.28; world.add(g);
+      const bd=new T.Mesh(pigBodyG, pigBodyM); g.add(bd);
+      const hd=new T.Mesh(pigHeadG, pigBodyM); hd.position.set(0, 0.11, 0.12); g.add(hd);
+      const bk=new T.Mesh(new T.ConeGeometry(0.025, 0.08, 4), pigBeakM); bk.rotation.x=Math.PI/2; bk.position.set(0, 0.10, 0.21); g.add(bk);
+      const wL=new T.Mesh(pigWingG, pigWingM); wL.position.set( 0.14, 0.04, 0); g.add(wL);
+      const wR=new T.Mesh(pigWingG, pigWingM); wR.position.set(-0.14, 0.04, 0); g.add(wR);
+      pigeons.push({g, hd, wL, wR, homeX:px, homeY:cy+0.11, homeZ:pz, state:'perch', flyT:0, vx:0, vy:0, vz:0, ph:Math.random()*6.28});
+    }
+  }
+  addPigeonFlock(-10.0,  0.0,  26.0, 4);
+  addPigeonFlock(  0.0, -9.6, -13.5, 4);
+  addPigeonFlock(-30.0, -9.6,  16.0, 3);
+  addPigeonFlock( 44.0,  3.8,   1.5, 3);
+  addPigeonFlock( -3.0, 25.2,-142.0, 4);
+
+  // Clean Peripheral Parisian Backdrop Buildings strictly OUTSIDE the quay walls (zero street interference!)
+  const periphBuildings=[
+    [-98, 20,18,22, 4.0],[-98,-35,20,22, 8.5],[-98,-90,20,24,12.0],[-98,-155,20,24,16.0],
+    [ 86, 20,18,22, 5.0],[ 86,-35,20,22, 9.5],[ 86,-95,20,24,13.5],[ 86,-155,20,24,17.0],
+    [-40, 64,22,16, 3.0],[ 10, 66,24,16, 4.5],[ 52, 64,20,16, 5.5],
+    [-46,-220,22,18,18.0],[  0,-224,26,18,22.0],[ 46,-220,22,18,18.0]
+  ];
+  const lowerRoofM=M(0x363354,.88);
+  periphBuildings.forEach((b,idx)=>{
+    const [mx,mz,mw,md,mtop]=b;
+    const h=42;
+    mesh(new T.BoxGeometry(mw,h,md),facade(WALLS[(idx+2)%5],mw,h),mx,mtop-h/2,mz,false);
+    const rh=3.2+(idx%3)*1.1;
+    const cap=new T.Mesh(new T.CylinderGeometry(Math.min(mw,md)*0.34,Math.min(mw,md)*0.68,rh,4),lowerRoofM);
+    cap.position.set(mx,mtop+rh/2,mz); cap.rotation.y=Math.PI/4; world.add(cap);
+  });
 }
 
 const targets=[]; // Populated with 20 sculpted Crimson Sly-Model Patrolling Guards right after Sly's rig helpers!
@@ -1917,6 +2262,15 @@ addPipe( 45.75,  6.6, 13.75,  35.5, -1, 0,  47.2, 13.65,  35.5);
 addPipe(-66.85, 15.0, 25.15, -55.5,  1, 0, -68.2, 25.05, -55.5);
 addPipe(  0.00, 29.2, 39.35,-185.65, 0, 1,   0.0, 39.25,-187.2);
 addPipe( -6.00, 24.0, 29.15,-175.55, 0, 1,  -6.0, 29.05,-177.2);
+// 8 Street-Level-to-Roof Climbable Drainpipes (walk up on street & press USE/F to climb right back up!)
+addPipe(-24.40, -9.4,  0.15,  22.0, -1,  0, -22.8,  0.10,  22.0); // Street West -> Start Roof
+addPipe( 24.40, -9.4,  0.15,  10.0,  1,  0,  22.8,  0.10,  10.0); // Street East -> Start Roof
+addPipe(  0.00, -9.4,  0.15,  -6.40, 0, -1,   0.0,  0.10,  -4.8); // Grand Blvd -> Start Roof North
+addPipe(  0.00, -9.4,  0.15, -20.60, 0,  1,   0.0,  0.10, -22.2); // Grand Blvd -> Roof 1 South
+addPipe(-25.60, -9.4,  3.35, -28.0,  1,  0, -27.2,  3.30, -28.0); // West Blvd -> West Plaza
+addPipe( 35.10, -9.4,  3.95,  -2.0, -1,  0,  36.8,  3.90,  -2.0); // East Ave -> East Terrace
+addPipe(-35.60, -9.4,  4.35,  16.0,  1,  0, -37.2,  4.30,  16.0); // Château Alley -> Le Château
+addPipe( 34.60, -9.4,  6.55,  28.0, -1,  0,  36.2,  6.50,  28.0); // Opera Alley -> Opera House
 for(const vp of vPipeQueue) addPipe(...vp);
 
 // 3D Blue Lock-On Indicator Halo
@@ -3393,7 +3747,105 @@ const guardAssets=(()=>{
   const pouchNeckGeo=new T.CylinderGeometry(0.055,0.085,0.06,7);
   const pouchMat=applyMoonRim(new T.MeshToonMaterial({color:sCol(0xf0be26),gradientMap:celGrad4,emissive:sCol(0x664000),emissiveIntensity:0.44,flatShading:true}), 0.44);
 
-  return {gRed,gRedD,gHeavyRed,gIron,gBrass,gPants,gFur,gFurL,gFlash,gLens,gShock,alertMat,torsoGeo,pelvisGeo,beltGeo,collarGeo,neckGeo,headGeo,maskBandGeo,capGeo,visorGeo,earGeo,thighGeo,calfGeo,bootGeo,sleeveGeo,forearmGeo,cuffGeo,gloveGeo,gTailGeo,batonGeo,lensGeo,coneGeo,discGeo,hpPipGeo,hpPipSmGeo,armorDiaGeo,cuirassGeo,pauldronGeo,helmetGeo,crestGeo,halberdShaftGeo,halberdBladeGeo,halberdGlowGeo,teleOuterGeo,teleFillGeo,pouchGeo,pouchNeckGeo,pouchMat};
+  // --- SLY-STYLE ANIMAL GUARD ARCHETYPES (Parisian Trench-Coat Weasel Gendarmes & Bulldog/Boar Heavy Brutes!) ---
+  const wCoatM    = FM(0x23345c, .74, .06);
+  const wLapelM   = FM(0xb82432, .72, .04);
+  const wFurM     = FM(0x9e7448, .86);
+  const wCreamM   = FM(0xdcc6a0, .86);
+  const wGloveM   = FM(0x282638, .55, .15);
+  const bFurM     = FM(0x7c6054, .88);
+  const bJowlM    = FM(0x9c8274, .86);
+  const bTuskM    = FM(0xf4ecd8, .35);
+  const bCoatM    = FM(0x521826, .68, .08);
+
+  const wTorsoGeo = toFaceted(buildLoft([
+    {y:-0.20, rx:0.195, rz:0.165, oz:-0.015},
+    {y:-0.02, rx:0.155, rz:0.128},
+    {y: 0.08, rx:0.118, rz:0.096},
+    {y: 0.24, rx:0.152, rz:0.110, oz:0.008},
+    {y: 0.44, rx:0.198, rz:0.118, oz:0.005},
+    {y: 0.54, rx:0.148, rz:0.102},
+    {y: 0.59, rx:0.082, rz:0.078}
+  ], 12, true, true));
+  const wHeadGeo = (()=>{
+    const g=new T.SphereGeometry(0.145, 10, 8);
+    const p=g.attributes.position;
+    for(let i=0;i<p.count;i++){
+      let x=p.getX(i), y=p.getY(i), z=p.getZ(i);
+      if(z>0.02){z *= 1.38; y *= 0.90;}
+      if(Math.abs(x)>0.08 && y<-0.01){x *= 1.18;}
+      p.setXYZ(i, x*0.92, y*0.96, z);
+    }
+    p.needsUpdate=true;
+    return toFaceted(g);
+  })();
+  const wSnoutGeo = toFaceted(buildLoft([
+    {y:0.00, rx:0.068, rz:0.052},
+    {y:0.11, rx:0.044, rz:0.036},
+    {y:0.20, rx:0.022, rz:0.020}
+  ], 8, true, true));
+  wSnoutGeo.rotateX(Math.PI*0.52);
+  const wKepiGeo = toFaceted(buildLoft([
+    {y:0.075, rx:0.138, rz:0.146, oz:0.006},
+    {y:0.145, rx:0.148, rz:0.154, oz:0.010},
+    {y:0.215, rx:0.154, rz:0.162, oz:0.014},
+    {y:0.228, rx:0.115, rz:0.120, oz:0.014}
+  ], 10, true, true));
+  const wKepiBandGeo = toFaceted(buildLoft([
+    {y:0.082, rx:0.144, rz:0.152, oz:0.006},
+    {y:0.132, rx:0.149, rz:0.156, oz:0.009}
+  ], 10, false, false));
+  const wEarGeo = toFaceted(buildLoft([
+    {y:-0.01, rx:0.044, rz:0.020},
+    {y: 0.11, rx:0.038, rz:0.016},
+    {y: 0.22, rx:0.006, rz:0.006}
+  ], 6, true, true));
+  const wTailGeo = toFaceted(buildLoft([
+    {y:0.00, rx:0.042, rz:0.042},
+    {y:0.35, rx:0.085, rz:0.085},
+    {y:0.78, rx:0.095, rz:0.095},
+    {y:1.08, rx:0.022, rz:0.022}
+  ], 8, true, true));
+  wTailGeo.rotateX(-Math.PI*0.46);
+
+  const bTorsoGeo = toFaceted(buildLoft([
+    {y:-0.08, rx:0.165, rz:0.135},
+    {y: 0.08, rx:0.185, rz:0.155},
+    {y: 0.28, rx:0.275, rz:0.195, oz:0.022},
+    {y: 0.48, rx:0.305, rz:0.205, oz:0.018},
+    {y: 0.58, rx:0.225, rz:0.155, oz:0.010},
+    {y: 0.63, rx:0.115, rz:0.105}
+  ], 12, true, true));
+  const bHeadGeo = toFaceted(buildLoft([
+    {y:-0.12, rx:0.175, rz:0.168, oz:0.035},
+    {y:-0.02, rx:0.185, rz:0.178, oz:0.028},
+    {y: 0.08, rx:0.170, rz:0.168, oz:0.010},
+    {y: 0.16, rx:0.135, rz:0.140, oz:0.000}
+  ], 10, true, true));
+  const bJawGeo = toFaceted(new T.BoxGeometry(0.24, 0.11, 0.17));
+  const bTuskGeo = toFaceted(new T.ConeGeometry(0.024, 0.115, 6));
+  const bEarGeo = toFaceted(buildLoft([
+    {y:0.00, rx:0.044, rz:0.026},
+    {y:0.06, rx:0.038, rz:0.022},
+    {y:0.10, rx:0.018, rz:0.014}
+  ], 6, true, true));
+  const bTailGeo = toFaceted(buildLoft([
+    {y:0.00, rx:0.055, rz:0.055},
+    {y:0.18, rx:0.042, rz:0.042},
+    {y:0.30, rx:0.014, rz:0.014}
+  ], 7, true, true));
+  bTailGeo.rotateX(-Math.PI*0.35);
+
+  return {
+    gRed,gRedD,gHeavyRed,gIron,gBrass,gPants,gFur,gFurL,gFlash,gLens,gShock,alertMat,
+    torsoGeo,pelvisGeo,beltGeo,collarGeo,neckGeo,headGeo,maskBandGeo,capGeo,visorGeo,earGeo,
+    thighGeo,calfGeo,bootGeo,sleeveGeo,forearmGeo,cuffGeo,gloveGeo,gTailGeo,batonGeo,lensGeo,
+    coneGeo,discGeo,hpPipGeo,hpPipSmGeo,armorDiaGeo,cuirassGeo,pauldronGeo,helmetGeo,crestGeo,
+    halberdShaftGeo,halberdBladeGeo,halberdGlowGeo,teleOuterGeo,teleFillGeo,pouchGeo,pouchNeckGeo,pouchMat,
+    wCoatM,wLapelM,wFurM,wCreamM,wGloveM,bFurM,bJowlM,bTuskM,bCoatM,
+    wTorsoGeo,wHeadGeo,wSnoutGeo,wKepiGeo,wKepiBandGeo,wEarGeo,wTailGeo,
+    bTorsoGeo,bHeadGeo,bJawGeo,bTuskGeo,bEarGeo,bTailGeo
+  };
 })();
 
 function addGuard(roofTopY, wps, bounds, heavy=false){
@@ -3401,70 +3853,102 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
   const g=new T.Group();
   const pos=new T.Vector3(wps[0][0], roofTopY, wps[0][1]);
   g.position.copy(pos);
-  const coatM = heavy ? A.gHeavyRed : A.gRed;
-  const sx = heavy ? 1.30 : 1.05, sy = heavy ? 1.20 : 1.05, sz = heavy ? 1.28 : 1.05;
+  const coatM = heavy ? A.bCoatM : A.wCoatM;
+  const sx = heavy ? 1.34 : 1.02, sy = heavy ? 1.16 : 1.10, sz = heavy ? 1.32 : 1.02;
   g.scale.set(sx, sy, sz);
   world.add(g);
 
-  const gBody=G3(g,0,0.92,0);
-  addPart(gBody,A.torsoGeo,coatM,0.007);
-  addPart(gBody,A.pelvisGeo,coatM,0.006);
-  addPart(gBody,A.beltGeo,heavy ? A.gBrass : goldM,0.005);
-  addPart(gBody,A.collarGeo,heavy ? A.gBrass : goldM,0.005);
-  addPart(gBody,A.neckGeo,A.gFur,0.004);
+  const gBody=G3(g, 0, heavy ? 0.88 : 0.94, 0);
   if(heavy){
-    addPart(gBody,A.cuirassGeo,A.gIron,0.007);
-    addPart(gBody,new T.BoxGeometry(0.16,0.12,0.03),A.gBrass,0.004,0,0.34,0.148);
+    // Massive barrel-chested Bulldog/Boar Riot Enforcer torso + riveted iron cuirass & brass crest!
+    addPart(gBody, A.bTorsoGeo, A.bCoatM, 0.0075);
+    addPart(gBody, A.beltGeo, A.gBrass, 0.005);
+    const cu=addPart(gBody, A.cuirassGeo, A.gIron, 0.007); cu.scale.set(1.22, 1.08, 1.32); cu.position.y=0.04;
+    addPart(gBody, new T.BoxGeometry(0.18, 0.14, 0.04), A.gBrass, 0.004, 0, 0.38, 0.205);
+    addPart(gBody, A.neckGeo, A.bFurM, 0.004, 0, 0.05, 0.02);
+  } else {
+    // Sleek Parisian Trench-Coat Weasel Gendarme (flared coat skirt, crimson lapels, double-breasted brass buttons!)
+    addPart(gBody, A.wTorsoGeo, A.wCoatM, 0.007);
+    addPart(gBody, A.beltGeo, A.wGloveM, 0.005);
+    addPart(gBody, new T.BoxGeometry(0.065, 0.055, 0.03), A.gBrass, 0.003, 0, 0.055, 0.112);
+    addPart(gBody, A.collarGeo, A.wLapelM, 0.005);
+    for(const by of [0.22, 0.34, 0.44]){
+      for(const bx of [-0.048, 0.048]){
+        const btn=new T.Mesh(new T.SphereGeometry(0.015, 6, 5), A.gBrass);
+        btn.position.set(bx, by, 0.116); gBody.add(btn);
+      }
+    }
+    addPart(gBody, A.neckGeo, A.wFurM, 0.004);
   }
 
-  const gHead=G3(gBody,0,0.77,0);
-  addPart(gHead,A.headGeo,A.gFurL,0.007);
-  addPart(gHead,A.maskBandGeo,maskBlackM,0);
+  const gHead=G3(gBody, 0, heavy ? 0.78 : 0.77, heavy ? 0.04 : 0.01);
+  const gEars=[];
   if(heavy){
-    addPart(gHead,A.helmetGeo,A.gIron,0.007);
-    addPart(gHead,A.crestGeo,A.gBrass,0.005,0,0.23,0.01);
-    const vis=addPart(gHead,A.visorGeo,A.gBrass,0.005,0,0.092,0.155); vis.rotation.x=0.18;
+    // Sculpted Bulldog/Boar Head: wide heavy jowls, scowling brow, twin ivory lower tusks, cropped ears & Riot Helmet!
+    addPart(gHead, A.bHeadGeo, A.bFurM, 0.007);
+    addPart(gHead, A.bJawGeo, A.bJowlM, 0.005, 0, -0.065, 0.148);
+    for(const s of [-1, 1]){
+      const tk=addPart(gHead, A.bTuskGeo, A.bTuskM, 0.003, s*0.072, -0.010, 0.215);
+      tk.rotation.set(0.28, 0, -s*0.18);
+      const ear=addPart(gHead, A.bEarGeo, A.bFurM, 0.005, s*0.175, 0.048, 0.01);
+      ear.rotation.set(0.08, s*0.55, -s*0.85);
+      gEars.push({m:ear, s, baseZ:-s*0.85});
+      const eye=new T.Mesh(new T.SphereGeometry(0.030, 8, 6), s>0?eyeMatL:eyeMatR);
+      eye.position.set(s*0.074, 0.036, 0.165); eye.rotation.y=s*0.25; gHead.add(eye);
+    }
+    addPart(gHead, new T.BoxGeometry(0.22, 0.042, 0.08), A.bFurM, 0.003, 0, 0.072, 0.168);
+    addPart(gHead, new T.BoxGeometry(0.082, 0.052, 0.052), blk, 0.003, 0, -0.012, 0.232);
+    const hlm=addPart(gHead, A.helmetGeo, A.gIron, 0.007); hlm.scale.set(1.06, 1.0, 1.06); hlm.position.y=0.01;
+    addPart(gHead, A.crestGeo, A.gBrass, 0.005, 0, 0.24, 0.01);
+    const vis=addPart(gHead, A.visorGeo, A.gBrass, 0.005, 0, 0.098, 0.172); vis.rotation.x=0.22;
   } else {
-    addPart(gHead,A.capGeo,A.gRed,0.007);
-    const vis=addPart(gHead,A.visorGeo,A.gRedD,0.005,0,0.095,0.145); vis.rotation.x=0.14;
+    // Sculpted Parisian Weasel/Hound Gendarme Head: pointed snout, cream jaw, sharp notched ears & Tall French Kepi Cap!
+    addPart(gHead, A.wHeadGeo, A.wFurM, 0.007);
+    addPart(gHead, A.wSnoutGeo, A.wCreamM, 0.005, 0, -0.024, 0.135);
+    const nose=new T.Mesh(new T.SphereGeometry(0.024, 6, 6), blk); nose.position.set(0, -0.022, 0.345); gHead.add(nose);
+    addPart(gHead, new T.BoxGeometry(0.18, 0.030, 0.06), A.wFurM, 0.003, 0, 0.062, 0.138);
+    for(const s of [-1, 1]){
+      const ear=addPart(gHead, A.wEarGeo, A.wFurM, 0.005, s*0.132, 0.068, -0.018);
+      ear.rotation.set(-0.18, s*0.65, -s*0.42);
+      gEars.push({m:ear, s, baseZ:-s*0.42});
+      const eye=new T.Mesh(new T.SphereGeometry(0.031, 8, 6), s>0?eyeMatL:eyeMatR);
+      eye.position.set(s*0.066, 0.030, 0.145); eye.rotation.y=s*0.42; gHead.add(eye);
+    }
+    addPart(gHead, A.wKepiGeo, A.wCoatM, 0.0065);
+    addPart(gHead, A.wKepiBandGeo, A.wLapelM, 0);
+    const vis=addPart(gHead, A.visorGeo, A.wGloveM, 0.005, 0, 0.088, 0.155); vis.scale.set(0.88, 1, 0.92); vis.rotation.x=0.16;
+    addPart(gHead, new T.OctahedronGeometry(0.032, 0), A.gBrass, 0.002, 0, 0.158, 0.168);
   }
-  // Side-facing ears + nose + eyes
-  for(const s of [-1,1]){
-    const ear=addPart(gHead,A.earGeo,A.gFur,0.005,s*0.155,0.075,-0.01);
-    ear.rotation.set(-0.04,s*1.12,-s*0.24);
-    const eye=new T.Mesh(new T.SphereGeometry(0.032,8,6), s>0?eyeMatL:eyeMatR);
-    eye.position.set(s*0.072,0.032,0.145); eye.rotation.y=s*0.35; gHead.add(eye);
-  }
-  const nose=new T.Mesh(new T.SphereGeometry(0.025,6,6),blk); nose.position.set(0,-0.015,0.245); gHead.add(nose);
 
   // Legs
   const gLegs=[];
   for(const s of [-1,1]){
-    const hip=G3(gBody,s*0.104,-0.035,0);
-    addPart(hip,A.thighGeo,A.gPants,0.007);
-    const knee=G3(hip,0,-0.44,0);
-    addPart(knee,A.calfGeo,heavy ? A.gIron : coatM,0.006);
-    const foot=G3(knee,0,-0.45,0);
-    addPart(foot,A.bootGeo,heavy ? A.gIron : coatM,0.006);
+    const hip=G3(gBody, s*(heavy ? 0.125 : 0.098), -0.035, 0);
+    addPart(hip, A.thighGeo, heavy ? A.gPants : A.wCoatM, 0.007);
+    const knee=G3(hip, 0, -0.44, 0);
+    addPart(knee, A.calfGeo, heavy ? A.gIron : A.wGloveM, 0.006);
+    const foot=G3(knee, 0, -0.45, 0);
+    addPart(foot, A.bootGeo, heavy ? A.gIron : A.wGloveM, 0.006);
     gLegs.push({hip,knee,foot,s});
   }
 
-  // Arms + Right-Hand Flashlight Baton (Standard) or Shock-Halberd Lantern (Heavy Brute!)
+  // Arms + Right-Hand Brass Inspector Flashlight-Baton (Weasel) or Glowing Shock-Halberd (Bulldog Brute!)
   const gArms=[];
   let coneMat=null, discMat=null, coneMesh=null, discMesh=null;
   for(const s of [-1,1]){
-    const sh=G3(gBody,s*(heavy?0.235:0.205),0.44,0);
-    addPart(sh,A.sleeveGeo,coatM,0.006);
+    const sh=G3(gBody, s*(heavy ? 0.285 : 0.200), heavy ? 0.48 : 0.44, 0);
+    addPart(sh, A.sleeveGeo, coatM, 0.006);
     if(heavy){
-      const pl=addPart(sh,A.pauldronGeo,A.gIron,0.007,s*0.035,0.015,0);
+      const pl=addPart(sh, A.pauldronGeo, A.gIron, 0.007, s*0.042, 0.022, 0);
+      pl.scale.set(1.18, 1.12, 1.15);
       pl.rotation.z = -s*0.36;
-      addPart(sh,new T.SphereGeometry(0.026,6,6),A.gBrass,0,s*0.135,0.045,0.02);
+      addPart(sh, new T.ConeGeometry(0.032, 0.11, 5), A.gBrass, 0.003, s*0.145, 0.085, 0.0);
     }
-    const el=G3(sh,0,-0.30,0);
-    addPart(el,A.forearmGeo,A.gFur,0.005);
-    addPart(el,A.cuffGeo,heavy ? A.gBrass : goldM,0.005);
-    const hand=G3(el,0,-0.268,0);
-    addPart(hand,A.gloveGeo,heavy ? A.gIron : A.gRed,0.005);
+    const el=G3(sh, 0, -0.30, 0);
+    addPart(el, A.forearmGeo, heavy ? A.bFurM : A.wCoatM, 0.005);
+    addPart(el, A.cuffGeo, heavy ? A.gBrass : A.wLapelM, 0.005);
+    const hand=G3(el, 0, -0.268, 0);
+    addPart(hand, A.gloveGeo, heavy ? A.gIron : A.wGloveM, 0.005);
     if(s<0){
       if(heavy){
         const hs=new T.Mesh(A.halberdShaftGeo,A.gIron); hs.position.set(0,-0.055,-0.04); hand.add(hs);
@@ -3472,6 +3956,7 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
         const hg=new T.Mesh(A.halberdGlowGeo,A.gShock); hg.position.set(0,-0.055,-0.04); hand.add(hg);
       } else {
         const baton=new T.Mesh(A.batonGeo,A.gFlash); baton.position.set(0,-0.055,-0.02); hand.add(baton);
+        const bRing=new T.Mesh(new T.CylinderGeometry(0.042,0.042,0.05,8), A.gBrass); bRing.rotation.x=Math.PI/2; bRing.position.set(0,-0.055,0.31); hand.add(bRing);
         const lens=new T.Mesh(A.lensGeo,A.gLens); lens.position.set(0,-0.055,-0.02); hand.add(lens);
       }
     } else if(!heavy){
@@ -3486,10 +3971,14 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
     gArms.push({sh,el,hand,s});
   }
 
-  // Tail + Pickpocketable Golden Loot Pouch clipped to rear belt!
-  const gTail=new T.Mesh(A.gTailGeo,tailMat);
-  gTail.position.set(0,-0.02,-0.12);
-  gBody.add(gTail);
+  // Species-Specific Tail (Sleek Weasel Tail with Cream Tip vs Stubby Bulldog/Boar Tail!) + Pickpocketable Gold Pouch!
+  const gTail=G3(gBody, 0, -0.02, -0.14);
+  if(heavy){
+    addPart(gTail, A.bTailGeo, A.bFurM, 0.005);
+  } else {
+    addPart(gTail, A.wTailGeo, A.wFurM, 0.005);
+    const tip=new T.Mesh(new T.ConeGeometry(0.068, 0.26, 7), A.wCreamM); tip.position.set(0, 0.14, -0.94); tip.rotation.x=-Math.PI*0.46; gTail.add(tip);
+  }
   const gPouch=G3(gBody, 0.135, 0.01, -0.115);
   const pSack=new T.Mesh(A.pouchGeo, A.pouchMat); pSack.position.y=-0.06; gPouch.add(pSack);
   const pNeck=new T.Mesh(A.pouchNeckGeo, A.gRedD); pNeck.position.y=0.04; gPouch.add(pNeck);
@@ -3552,7 +4041,7 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
   g.rotation.y = face0;
 
   guards.push({
-    g, body:gBody, head:gHead, legL:gLegs[1], legR:gLegs[0], armL:gArms[1], armR:gArms[0], tail:gTail,
+    g, body:gBody, head:gHead, ears:gEars, legL:gLegs[1], legR:gLegs[0], armL:gArms[1], armR:gArms[0], tail:gTail, hitRecoilT:0, swungHit:false,
     coneMat, discMat, coneMesh, discMesh, alertIcon, confIcon, hpGroup, hpPips, armorPip, teleRing, teleFill,
     radioProp:gArms[1].hand.userData.radioProp||null, radioLed:gArms[1].hand.userData.radioLed||null,
     pouch:gPouch, pouchGlint:pGlint, hasLoot:true,
@@ -3587,7 +4076,14 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
   [14.8, [[-61.0,-57.5], [-61.0,-52.0]], [-73.8, -58.2, -59.8, -44.2], true ], // Montmartre Windmill — HEAVY BRUTE
   [24.8, [[-29.0,-162.5],[-29.0,-170.0]],[-37.8, -26.2,-171.8,-160.2], false], // West Sky-Bridge
   [24.8, [[ 29.0,-162.5],[ 29.0,-170.0]],[ 26.2,  37.8,-171.8,-160.2], false], // East Sky-Bridge
-  [29.0, [[ -7.5,-178.0],[  7.5,-178.0]],[ -9.8,   9.8,-194.8,-177.2], true ], // Tour d'Or Grand Citadel — HEAVY BRUTE
+  [29.0, [[ -7.5,-178.0],[  7.5,-178.0]],[ -9.8,   9.8,-194.8,-177.2], true ], // Tour d'Or Grand Citadel — BULLDOG BRUTE
+  // 6 NEW Street-Level Parisian Animal Patrols (4 Weasel Gendarmes + 2 Bulldog Brutes!)
+  [-9.6, [[-16.0, -13.5], [  6.0, -13.5]], [-24.0,  16.0, -18.5,  -8.5], false], // Grand Boulevard West
+  [-9.6, [[-30.0,   4.0], [-30.0,  28.0]], [-34.5, -25.5,  -4.0,  34.0], false], // Le Château Street
+  [-9.6, [[ 30.0,   8.0], [ 30.0,  34.0]], [ 25.5,  34.5,   2.0,  40.0], false], // Opera House Street
+  [-9.6, [[ 12.2, -40.0], [ 12.2, -64.0]], [  8.5,  16.0, -72.0, -34.0], true ], // Central Avenue — BULLDOG BRUTE
+  [-9.6, [[-19.0, -52.0], [-19.0, -82.0]], [-26.5, -10.5, -88.0, -42.0], false], // Clocktower Plaza
+  [-9.6, [[-20.0,-118.5], [ 20.0,-118.5]], [-25.0,  25.0,-122.5,-115.0], true ]  // Northern Promenade — BULLDOG BRUTE
 ].forEach(cfg=>addGuard(...cfg));
 
 // ---------- RIVAL ROOFTOP BOSS: INSPECTOR FOXX (Sculpted Interpol Pursuit & Duel Encounter!) ----------
@@ -5024,7 +5520,7 @@ function findNearestBlueSparkle(){
   // Optional Cane-Length Ledge Hook-and-Pull (press USE/F while airborne ~0.55m..2.45m from a roof/tower parapet!)
   if(airborne && P.nav.ledgeCd<=0 && !P.gliding){
     for(const so of solids){
-      if(so.disabled || so.interior) continue;
+      if(so.disabled || so.interior || so.street) continue;
       if(!so.roof && (so.top - so.bottom < 3.6)) continue;
       const dy = so.top - p.y;
       if(dy < 0.85 || dy > 2.75) continue;
@@ -5078,7 +5574,7 @@ function findLedgeGrab(){
   const outMin = P.gliding ? 0.02 : 0.06, outMax = P.gliding ? 0.88 : 0.62;
   const minDot = P.gliding ? 0.22 : 0.45;
   for(const so of solids){
-    if(so.disabled || so.interior) continue;
+    if(so.disabled || so.interior || so.street) continue;
     if(!so.roof && (so.top - so.bottom < 3.6)) continue;
     const dy = so.top - p.y;
     if(dy < dyMin || dy > dyMax) continue;
@@ -5687,6 +6183,7 @@ function doHit(isShockwave=false){
       if(g.hp - dmg <= 0 || dmg >= 2) P.camShake = Math.max(P.camShake, g.hp-dmg<=0 ? 0.24 : 0.16);
 
       g.hp -= dmg;
+      g.hitRecoilT = 0.30;
       g.regenIdleT = 0;
       g.regenTickT = 0;
       hitSpark.position.set(g.pos.x - fx_*0.25, g.pos.y + (g.heavy?1.25:1.05), g.pos.z - fz_*0.25);
@@ -6088,12 +6585,12 @@ function respawn(full){
     for(let i=lureCoins.length-1;i>=0;i--){scene.remove(lureCoins[i].m); lureCoins.splice(i,1);}
     for(let i=tagMarkers.length-1;i>=0;i--){tagMarkers[i].m.material.dispose(); scene.remove(tagMarkers[i].m); tagMarkers.splice(i,1);}
     for(const g of guards){
-      g.hp=g.maxHp; g.regenIdleT=0; g.regenTickT=0; g.armorBrokenT=0; g.atkState='none'; g.atkT=0; g.atkCd=0;
+      g.hp=g.maxHp; g.regenIdleT=0; g.regenTickT=0; g.armorBrokenT=0; g.atkState='none'; g.atkT=0; g.atkCd=0; g.hitRecoilT=0; g.swungHit=false;
       g.dead=false; g.koT=0; g.airborne=false; g.launchedT=0; g.spiked=false; g.spikeHitFloor=false; g.vx=g.vy=g.vz=0;
       g.stunT=0; g.alertT=0; g.waitT=0; g.spinA=0; g.wpIdx=1%g.wps.length;
       g.pos.copy(g.spawnPos); g.face=g.spawnFace;
       g.g.position.copy(g.pos); g.g.rotation.set(0,g.face,0); g.g.scale.set(g.sx, g.sy, g.sz); g.g.visible=true;
-      g.body.rotation.set(0,0,0); g.body.position.y=0.92;
+      g.body.rotation.set(0,0,0); g.body.position.y=g.heavy?0.88:0.94;
       g.coneMesh.visible=true; g.discMesh.visible=true;
       g.coneMat.color.setHex(g.baseConeCol); g.discMat.color.setHex(g.baseConeCol);
       g.alertIcon.visible=false; g.confIcon.visible=false; g.hpGroup.visible=false;
@@ -6136,7 +6633,8 @@ const wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI};
 
 function clampGuardObstacles(g){
   for(const so of solids){
-    if(so.roof) continue;
+    if(so.disabled || so.street) continue;
+    if(so.roof && Math.abs(so.top - g.baseY) < 0.25) continue;
     if(so.top <= g.baseY + 0.15 || so.bottom >= g.baseY + 1.8) continue;
     const rad = g.heavy ? 0.56 : 0.42;
     const cx = Math.max(so.x - so.hw, Math.min(so.x + so.hw, g.pos.x));
@@ -6232,7 +6730,12 @@ function update(dt,t){
  // Parisian District Nameplate Detection (8 iconic districts across the 23 rooftops!)
  {
    let dName='';
-   if(P.pos.z < -158) dName = "Tour d'Or Citadel";
+   for(const tn of tunnels){
+     if(P.pos.x>=tn.minX && P.pos.x<=tn.maxX && P.pos.z>=tn.minZ && P.pos.z<=tn.maxZ && P.pos.y<tn.ceilY-0.2){dName=tn.name; break;}
+   }
+   if(dName){}
+   else if(P.pos.y < -5.8) dName = 'Parisian Streets';
+   else if(P.pos.z < -158) dName = "Tour d'Or Citadel";
    else if(P.pos.z < -134 && Math.abs(P.pos.x) < 22) dName = 'Cooper Vault Plaza';
    else if(P.pos.x < -52) dName = 'Montmartre Windmill';
    else if(P.pos.x < -30 && P.pos.z > 4) dName = 'Le Château Noir';
@@ -6455,10 +6958,20 @@ function update(dt,t){
      }
    }
  }
+ let activeTunnel = null;
+ for(const tn of tunnels){
+   if(P.pos.x >= tn.minX && P.pos.x <= tn.maxX && P.pos.z >= tn.minZ && P.pos.z <= tn.maxZ && P.pos.y >= tn.floorY - 0.8 && P.pos.y < tn.ceilY - 0.2){
+     activeTunnel = tn; break;
+   }
+ }
  if(activeVault){
    vaultLight.color.setHex(activeVault.lightCol);
    vaultLight.intensity = 1.55;
    vaultLight.position.set(activeVault.vx, activeVault.floorY + 4.3, activeVault.vz);
+ } else if(activeTunnel){
+   vaultLight.color.setHex(activeTunnel.glowCol);
+   vaultLight.intensity = 1.35;
+   vaultLight.position.set(P.pos.x, activeTunnel.ceilY - 0.7, P.pos.z);
  } else {
    vaultLight.intensity = 0;
  }
@@ -7160,6 +7673,10 @@ function update(dt,t){
        P.vel.y = 0;
      }
    }
+   if(activeTunnel && P.vel.y > 0 && p.y > activeTunnel.ceilY - 1.95){
+     p.y = activeTunnel.ceilY - 1.95;
+     P.vel.y = 0;
+   }
    if(P.grounded&&!P.wasG){
      const impact=Math.min(1,-prevVy/20);
      P.sq=Math.min(.42,-prevVy/40);
@@ -7173,7 +7690,7 @@ function update(dt,t){
    if(P.airSlamPrimed>0) P.airSlamPrimed-=dt;
    P.landW = Math.max(0, P.landW - dt*5.2);
    if(!P.grounded&&P.coyote<=0&&P.jumps===0)P.jumps=1;
-   if(p.y<-16)respawn(false);
+   if(p.y<-14.2)respawn(false);
    if(!P.won&&Math.abs(p.x-goalPos.x)<1.9&&Math.abs(p.z-goalPos.z)<1.9&&Math.abs(p.y+1-goalPos.y)<2.4){
      P.won=true;msgT=6;SFX.win();
      const clrT = Math.max(0.1, t - P.t0);
@@ -7249,9 +7766,9 @@ function update(dt,t){
  fx+=(camTargetX-fx)*(1-Math.exp(-camFollowXZ*dt));
  fz+=(camTargetZ-fz)*(1-Math.exp(-camFollowXZ*dt));
  fy+=(camTargetY-fy)*(1-Math.exp(-(isHookCam?6.5:(P.grounded||nav.mode!=='none'?9:(P.gliding?6.5:3.5)))*dt));
- const tgtDist = activeVault ? 4.9 : (isHookCam ? 8.7 : (P.gliding ? 8.3 : (isFlatSwing ? 8.4 : (isSlidingNow ? 8.0 : 7.4))));
+ const tgtDist = activeVault ? 4.9 : (activeTunnel ? 4.6 : (isHookCam ? 8.7 : (P.gliding ? 8.3 : (isFlatSwing ? 8.4 : (isSlidingNow ? 8.0 : 7.4)))));
  camDistCur += (tgtDist - camDistCur)*(1 - Math.exp(-7.5*dt));
- const tgtPitchCap = activeVault ? 0.42 : 0.95;
+ const tgtPitchCap = activeVault ? 0.42 : (activeTunnel ? 0.28 : 0.95);
  camPitchCap += (tgtPitchCap - camPitchCap)*(1 - Math.exp(-7.5*dt));
  const dist = camDistCur;
  const effPitch = Math.min(camPitch, camPitchCap);
@@ -7275,7 +7792,7 @@ function update(dt,t){
      const dp=(vx*lx+vy*ly+vz*lz)/distS;
      if(dp > scanDot){scanDot=dp; scanBest={ref,getPos,alive,label,sub,col,dist:Math.round(distS)};}
    };
-   for(const g of guards) checkScan(g, g.pos.x, g.pos.y+2.5, g.pos.z, ()=>_scanV.set(g.pos.x,g.pos.y+2.5,g.pos.z), ()=>!g.dead, g.heavy?'HEAVY ARMORED BRUTE':'CRIMSON GUARD', g.hp+'/'+g.maxHp+' HP · '+(g.hasLoot?'Pickpocket behind (+'+(g.heavy?25:15)+'G)':'Sneak back-strike ×2'), g.heavy?0xff9a38:0xff5858);
+   for(const g of guards) checkScan(g, g.pos.x, g.pos.y+2.5, g.pos.z, ()=>_scanV.set(g.pos.x,g.pos.y+2.5,g.pos.z), ()=>!g.dead, g.heavy?'BULLDOG RIOT BRUTE':'WEASEL GENDARME', g.hp+'/'+g.maxHp+' HP · '+(g.hasLoot?'Pickpocket behind (+'+(g.heavy?25:15)+'G)':'Sneak back-strike ×2'), g.heavy?0xff9a38:0xff5858);
    for(const bt of bottles) checkScan(bt, bt.g.position.x, bt.g.position.y+1.2, bt.g.position.z, ()=>_scanV.set(bt.g.position.x,bt.g.position.y+1.2,bt.g.position.z), ()=>!bt.got, 'GREEN CLUE BOTTLE', 'Break to unlock the Cooper Vault', 0x58ff9c);
    for(const sl of searchlights) checkScan(sl, sl.rx, sl.ry+2.1, sl.rz, ()=>_scanV.set(sl.rx,sl.ry+2.1,sl.rz), ()=>sl.active, 'SECURITY POWER RELAY', 'Smash with cane to kill spotlight (+10G)', 0x62e6ff);
    for(const cr of crates) if(cr.isChest) checkScan(cr, cr.x, cr.y+1.4, cr.z, ()=>_scanV.set(cr.x,cr.y+1.4,cr.z), ()=>!cr.broken, 'TREASURE CHEST', '8 Gold + Golden Cane Surge!', 0xffd848);
@@ -8137,6 +8654,40 @@ function update(dt,t){
    bellRingMesh.material.opacity = (1 - bu)*0.68;
  } else bellRingMesh.material.opacity = 0;
  if(moulinBlades) moulinBlades.rotation.z = -t*0.58;
+ // Animate Living Cel-Shaded Parisian Pigeons (calm when sneaking slowly, scatter upward if Sly sprints close!)
+ {
+   let spookedNow = false;
+   for(const pg of pigeons){
+     if(pg.state === 'perch'){
+       const peck = Math.pow(Math.max(0, Math.sin(t*2.8 + pg.ph)), 10);
+       pg.hd.position.y = 0.11 - peck*0.05;
+       pg.hd.position.z = 0.12 + peck*0.04;
+       pg.wL.rotation.z = 0; pg.wR.rotation.z = 0;
+       const dxB = p.x - pg.g.position.x, dzB = p.z - pg.g.position.z, dyB = Math.abs(p.y - pg.homeY);
+       if(dyB < 1.8 && (dxB*dxB + dzB*dzB) < 7.2 && sp > 3.4){
+         pg.state = 'fly'; pg.flyT = 3.2 + Math.random()*1.4;
+         const dB = Math.hypot(dxB, dzB) || 1;
+         pg.vx = (-dxB/dB)*4.2 + (Math.random()-.5)*2.5;
+         pg.vz = (-dzB/dB)*4.2 + (Math.random()-.5)*2.5;
+         pg.vy = 4.6 + Math.random()*1.8;
+         pg.g.rotation.y = Math.atan2(pg.vx, pg.vz);
+         spookedNow = true;
+       }
+     } else {
+       pg.flyT -= dt;
+       const fl = Math.sin(t*26 + pg.ph)*0.85;
+       pg.wL.rotation.z = fl; pg.wR.rotation.z = -fl;
+       pg.g.position.x += pg.vx*dt; pg.g.position.y += pg.vy*dt; pg.g.position.z += pg.vz*dt;
+       pg.vy *= Math.exp(-0.55*dt);
+       if(pg.flyT <= 0){
+         pg.state = 'perch';
+         pg.g.position.set(pg.homeX, pg.homeY, pg.homeZ);
+         pg.g.rotation.y = Math.random()*6.28;
+       }
+     }
+   }
+   if(spookedNow) SFX.pigeonScatter();
+ }
  for(const sm of smokePuffs){
    const u=(sm.ph + t*0.14) % 1;
    sm.sp.position.set(sm.bx + Math.sin(t*0.9 + sm.ph*6)*0.45*u, sm.by + u*3.8, sm.bz + Math.cos(t*0.7 + sm.ph*5)*0.35*u);
@@ -8262,6 +8813,8 @@ function update(dt,t){
      g.discMesh.visible = (g.atkState === 'none');
      g.body.rotation.set(0, 0, 0);
 
+     if(g.hitRecoilT > 0) g.hitRecoilT = Math.max(0, g.hitRecoilT - dt);
+     const recoilW = g.hitRecoilT > 0 ? Math.sin((g.hitRecoilT/0.30)*Math.PI) : 0;
      if(g.stunT > 0){
        g.stunT -= dt;
        g.atkState = 'none';
@@ -8270,7 +8823,54 @@ function update(dt,t){
        g.pos.z = Math.max(minZ, Math.min(maxZ, g.pos.z + g.vz*dt));
        clampGuardObstacles(g);
        g.vx *= Math.exp(-9*dt); g.vz *= Math.exp(-9*dt);
-       g.body.rotation.x = -0.28 * Math.min(1, g.stunT*2.5);
+       g.body.rotation.x = -0.32 * Math.min(1, g.stunT*2.5) - recoilW*0.24;
+       g.body.rotation.z = Math.sin(t*24)*0.10*Math.min(1, g.stunT*2);
+       g.head.rotation.x = -0.28*recoilW;
+       g.armL.sh.rotation.set(-0.65 - recoilW*0.5, 0, 0.52); g.armR.sh.rotation.set(-0.55 - recoilW*0.5, 0, -0.52);
+     } else if(!g.heavy && g.atkState !== 'none'){
+       // Readable Standard Weasel Guard Flashlight-Baton Strike (0.34s windup -> 0.18s lunge swing -> 0.36s recover!)
+       g.atkT -= dt;
+       g.alertT = Math.max(g.alertT, 2.5);
+       g.alertIcon.visible = true;
+       g.alertIcon.position.y = 2.38 + Math.sin(t*18)*0.07;
+       if(g.atkState === 'windup'){
+         const u = 1 - Math.max(0, g.atkT)/0.34;
+         const dxP = P.pos.x - g.pos.x, dzP = P.pos.z - g.pos.z;
+         if(u < 0.65) g.face += wrap(Math.atan2(dxP, dzP) - g.face)*(1 - Math.exp(-10*dt));
+         g.body.position.y = 0.94 + u*0.04;
+         g.body.rotation.set(-0.20*u, -0.35*u, 0);
+         g.armR.sh.rotation.set(-2.55*u - 0.6*(1-u), 0, -0.28); g.armR.el.rotation.x = -0.55;
+         g.armL.sh.rotation.set(-0.35, 0, 0.45); g.armL.el.rotation.x = -0.55;
+         if(g.atkT <= 0){
+           g.atkState = 'swing'; g.atkT = 0.18; g.swungHit = false;
+           SFX.batonSwing();
+         }
+       } else if(g.atkState === 'swing'){
+         const u = 1 - Math.max(0, g.atkT)/0.18;
+         g.body.position.y = 0.90;
+         g.body.rotation.set(0.32*u, 0.42*u, 0);
+         g.armR.sh.rotation.set(-2.55 + u*2.65, 0, -0.14); g.armR.el.rotation.x = -0.15;
+         g.armL.sh.rotation.set(0.45*u, 0, 0.38);
+         const hitX = g.pos.x + Math.sin(g.face)*0.85, hitZ = g.pos.z + Math.cos(g.face)*0.85;
+         const dH = Math.hypot(P.pos.x - hitX, P.pos.z - hitZ);
+         if(!g.swungHit && u > 0.25 && dH < 1.38 && Math.abs(P.pos.y - g.pos.y) < 1.6 && P.hurtCd<=0 && P.invulnT<=0 && P.nav.mode==='none'){
+           g.swungHit = true;
+           const awayD = Math.max(0.01, Math.hypot(P.pos.x - g.pos.x, P.pos.z - g.pos.z));
+           const awayX = (P.pos.x - g.pos.x)/awayD, awayZ = (P.pos.z - g.pos.z)/awayD;
+           P.vel.set(awayX*8.4, 5.8, awayZ*8.4);
+           P.grounded = false; P.jumps = 1; P.sq = 0.26; P.hurtCd = 1.15;
+           $('hurtFlash').classList.add('on');
+           P.camShake = Math.max(P.camShake, 0.18);
+           SFX.hurt();
+         }
+         if(g.atkT <= 0){g.atkState = 'recover'; g.atkT = 0.36; g.atkCd = 1.05;}
+       } else {
+         const r = Math.max(0, g.atkT)/0.36;
+         g.body.position.y = 0.92;
+         g.body.rotation.set(0.24*r, 0.28*r, 0);
+         g.armR.sh.rotation.set(-0.20, 0, -0.18); g.armR.el.rotation.x = -0.35;
+         if(g.atkT <= 0) g.atkState = 'none';
+       }
      } else if(g.heavy && g.atkState !== 'none'){
        // Heavy Armored Brute Telegraphed Overhead Halberd Smash (0.55s windup -> ground shockwave -> 0.68s punish window!)
        g.atkT -= dt;
@@ -8399,15 +8999,11 @@ function update(dt,t){
              clampGuardObstacles(g);
              if(Math.hypot(g.pos.x-prevX, g.pos.z-prevZ) > 0.004) moving = 1.0;
            }
-           // Standard Guard Contact Knockback (Heavy Brutes rely on their fair telegraphed smash instead!)
-           if(!g.heavy && distP < 0.92 && Math.abs(P.pos.y - g.pos.y) < 1.5 && P.atk<=0 && P.hurtCd<=0 && P.invulnT<=0 && P.nav.mode==='none'){
-             const awayX = distP>0.01 ? dxP/distP : Math.sin(g.face);
-             const awayZ = distP>0.01 ? dzP/distP : Math.cos(g.face);
-             P.vel.set(awayX*8.2, 5.6, awayZ*8.2);
-             P.grounded = false; P.jumps = 1; P.sq = 0.25; P.hurtCd = 1.15;
-             g.stunT = 0.65;
-             $('hurtFlash').classList.add('on');
-             SFX.hurt();
+           // Fair Readable Standard Weasel Baton Strike Windup!
+           if(!g.heavy && sameLvl && distP < 1.95 && g.atkCd <= 0 && P.nav.mode==='none'){
+             g.atkState = 'windup';
+             g.atkT = 0.34;
+             SFX.batonWindup();
            }
          }
        } else if(g.lureT > 0 && g.lurePos){
@@ -8459,17 +9055,29 @@ function update(dt,t){
        }
      }
 
-     // Grounded Guard Walk/Chase Limb Animation (skipped during active Heavy Brute windup/recover pose!)
-     if(g.atkState === 'none' && g.radioT <= 0){
-       g.walkPh += dt * (moving > 0.8 ? (g.heavy?9.2:11.5) : (moving > 0.1 ? (g.heavy?5.2:6.2) : 0));
-       const sw = Math.sin(g.walkPh) * (moving > 0.8 ? 0.78 : 0.45) * (moving > 0 ? 1 : 0);
-       g.body.position.y = 0.92 + Math.abs(Math.sin(g.walkPh))*0.045*(moving>0?1:0);
-       g.body.rotation.x = 0.14 + moving*0.18;
-       g.legL.hip.rotation.x = -sw - 0.18; g.legL.knee.rotation.x = Math.max(0, Math.cos(g.walkPh))*0.75*(moving>0?1:0) + 0.24;
-       g.legR.hip.rotation.x =  sw - 0.18; g.legR.knee.rotation.x = Math.max(0,-Math.cos(g.walkPh))*0.75*(moving>0?1:0) + 0.24;
-       g.armL.sh.rotation.set( sw*0.8, 0,  0.22); g.armL.el.rotation.x = -0.45;
-       g.armR.sh.rotation.set(-0.78 - sw*0.25, 0, -0.18); g.armR.el.rotation.x = -0.42;
-       g.tail.rotation.y = Math.sin(t*3.0 + g.walkPh*0.5)*0.24;
+     // Species-Distinct Grounded Guard Animations (Bulldog Heavy Swagger vs Weasel Slinky Prowl + Flashlight Sweep & Ear Perk!)
+     if(g.atkState === 'none' && g.radioT <= 0 && g.stunT <= 0){
+       const isChasing = moving > 0.8;
+       g.walkPh += dt * (isChasing ? (g.heavy ? 8.8 : 11.8) : (moving > 0.1 ? (g.heavy ? 4.8 : 6.4) : 0));
+       const mv = moving > 0 ? 1 : 0;
+       const sw = Math.sin(g.walkPh) * (isChasing ? (g.heavy ? 0.68 : 0.84) : (g.heavy ? 0.38 : 0.48)) * mv;
+       const idleBreathe = Math.sin(t*(g.heavy ? 2.6 : 3.4) + g.spawnPos.x)*0.014*(1-mv);
+       g.body.position.y = (g.heavy ? 0.88 : 0.94) + Math.abs(Math.sin(g.walkPh))*(g.heavy ? 0.036 : 0.052)*mv + idleBreathe;
+       g.body.rotation.x = (g.heavy ? 0.18 : 0.12) + moving*(g.heavy ? 0.18 : 0.24) - recoilW*0.20;
+       g.body.rotation.z = g.heavy ? (Math.sin(g.walkPh)*0.11*mv) : (Math.sin(g.walkPh)*0.04*mv);
+       g.body.rotation.y = g.heavy ? (Math.sin(g.walkPh)*0.14*mv) : (Math.sin(g.walkPh)*0.08*mv);
+       g.legL.hip.rotation.x = -sw - (g.heavy ? 0.14 : 0.20); g.legL.knee.rotation.x = Math.max(0, Math.cos(g.walkPh))*(g.heavy ? 0.65 : 0.82)*mv + 0.24;
+       g.legR.hip.rotation.x =  sw - (g.heavy ? 0.14 : 0.20); g.legR.knee.rotation.x = Math.max(0,-Math.cos(g.walkPh))*(g.heavy ? 0.65 : 0.82)*mv + 0.24;
+       g.armL.sh.rotation.set( sw*(g.heavy ? 0.65 : 0.88), 0, g.heavy ? 0.34 : 0.20); g.armL.el.rotation.x = g.heavy ? -0.52 : -0.45;
+       const flashSweep = (!g.heavy && g.alertT <= 0) ? Math.sin(t*2.1 + g.spawnPos.z)*0.22 : 0;
+       g.armR.sh.rotation.set(-0.82 - sw*0.24, flashSweep, g.heavy ? -0.26 : -0.16); g.armR.el.rotation.x = -0.38;
+       g.head.rotation.z = (g.lureT > 0 || g.waitT > 0) ? Math.sin(t*2.8)*0.14 : 0;
+       g.head.rotation.x = -recoilW*0.24;
+       g.tail.rotation.y = Math.sin(t*(g.heavy ? 4.2 : 3.2) + g.walkPh*0.5)*(g.heavy ? 0.18 : 0.34);
+     }
+     if(g.ears){
+       const earReact = g.stunT > 0 ? 0.42 : (g.alertT > 0 ? -0.22 : (g.lureT > 0 ? -0.14 : Math.sin(t*3.6 + g.spawnPos.x)*0.05));
+       for(const er of g.ears) er.m.rotation.z = er.baseZ - er.s * earReact;
      }
    }
 
