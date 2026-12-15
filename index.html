@@ -288,7 +288,7 @@ button{font-family:inherit}
   </div>
   <div id="thiefNet">
     <div id="tnCard">
-      <div id="tnHead"><h2>★ THIEFNET TERMINAL</h2><span id="tnGold">● 0</span><button id="tnClose">Close<span class="kh"> [N]</span></button></div>
+      <div id="tnHead"><h2 style="display:flex;align-items:center;gap:8px"><svg width="34" height="17" viewBox="-4 -4 208 104" style="filter:drop-shadow(0 0 4px #4ca9deaa)"><use href="#sly-logo"/></svg>THIEFNET TERMINAL</h2><span id="tnGold">● 0</span><button id="tnClose">Close<span class="kh"> [N]</span></button></div>
       <div id="tnProg"><div id="tnProgLbl"><span>MASTER THIEF COMPLETION</span><span id="tnPct">0%</span></div><div id="tnProgTrack"><div id="tnProgFill"></div></div></div>
       <div id="tnStats"></div>
       <div class="tnGrid" id="tnGrid"></div>
@@ -297,7 +297,7 @@ button{font-family:inherit}
   </div>
   <div id="jobBoard">
     <div id="jbCard">
-      <div id="jbHead"><h2>★ COOPER VAN JOB BOARD</h2><button id="jbClose">Close<span class="kh"> [H]</span></button></div>
+      <div id="jbHead"><h2 style="display:flex;align-items:center;gap:8px"><svg width="34" height="17" viewBox="-4 -4 208 104" style="filter:drop-shadow(0 0 4px #ffd85aaa)"><use href="#sly-logo"/></svg>COOPER VAN JOB BOARD</h2><button id="jbClose">Close<span class="kh"> [H]</span></button></div>
       <div class="jbGrid">
         <div class="jbItem"><div><h3>1. Midnight Vault Heist</h3><p>Smash 3 Security Relays, claim the Cooper Vault Relic, and outrun Inspector Foxx back to the Van.</p></div><button class="jbGo" data-job="vault">START · +50G</button></div>
         <div class="jbItem"><div><h3>2. Smuggler Tunnel Sweep</h3><p>Drop to street level, raid all 3 Underground Smuggler Tunnel Safes, and extract to the Cooper Van.</p></div><button class="jbGo" data-job="tunnels">START · +65G</button></div>
@@ -1182,7 +1182,132 @@ function block(x,z,w,d,h,base,col){
     [-19.5,-144.0,  9.5, 11.0, 21.4, 2, 'corner' ],
     [ 19.5,-144.0,  9.5, 11.0, 21.4, 4, 'corner' ]
   ].forEach(b=>addInfillTownhouse(...b));
+
+  // === INTENTIONAL ZONE A: THE TIGHTROPE QUARTER (4 Dense Old-Quarter Alley Townhouses — 3.5–5.5m Wall-Kick Alleys!) ===
+  [
+    [-30.5,  -8.5,  8.0,  8.0,  2.6, 0, 'terrace'], // TQ_South (links StartRoof, Chateau, Inf_W1 & WestPlaza)
+    [-21.5, -52.5,  8.0,  8.5,  6.8, 3, 'mansard'], // TQ_Mid   (links Roof1, Inf_C1, WestPlaza & Inf_W2)
+    [-19.5, -83.5,  8.5,  9.5, 12.6, 1, 'corner' ], // TQ_North (links Roof4, WestClock, Inf_W4 & Step1)
+    [-53.5, -84.0,  9.0, 10.0, 14.6, 4, 'mansard']  // TQ_West  (links WestClock directly to Montmartre Windmill)
+  ].forEach(b=>addInfillTownhouse(...b));
+
+  // === INTENTIONAL ZONE B: THE GRAND SKY-RUN (3 Wide-Spaced Parisian Seine Waterfront Vista Towers — 22–34m Soaring Spans!) ===
+  [
+    [ 76.0,  24.0, 16.0, 16.0, 10.8, 2], // Seine Observatory Deck (East of Opera House)
+    [ 78.0, -28.0, 16.0, 20.0, 16.8, 4], // Grand Promenade Pavilion (East of EastTerr / EastBell)
+    [ 76.0, -94.0, 16.0, 16.0, 24.4, 1]  // Sky-Run Beacon Deck (East of EastLoft -> connects to Tour d'Or!)
+  ].forEach(a=>roof(...a));
 }
+
+// ---------- True Sloped Parisian Mansard Chutes & Ball-Roll Launch Ramps (`addRamp`) + Ornate Sky-Arches (`addSkyBridge`) ----------
+const rampDeckTex=(()=>{
+  const c=document.createElement('canvas'); c.width=128; c.height=128; const g=c.getContext('2d');
+  g.fillStyle='#4a5474'; g.fillRect(0,0,128,128);
+  for(let r=0;r<4;r++){
+    g.fillStyle=r%2?'#525d80':'#454e6c';
+    g.fillRect(0, r*32, 128, 30);
+    g.strokeStyle='rgba(20,18,36,0.45)'; g.lineWidth=2; g.strokeRect(0, r*32, 128, 32);
+  }
+  // Subtle golden Parisian directional chevrons signaling a Ball-Roll speed slope / launch ramp!
+  g.strokeStyle='rgba(255,214,88,0.68)'; g.lineWidth=7; g.lineCap='round'; g.lineJoin='round';
+  for(const cy of [34, 86]){
+    g.beginPath(); g.moveTo(30, cy+16); g.lineTo(64, cy-12); g.lineTo(98, cy+16); g.stroke();
+  }
+  const t=new T.CanvasTexture(c); t.encoding=T.sRGBEncoding; t.anisotropy=4;
+  return t;
+})();
+const rampTopMat  = applyMoonRim(new T.MeshToonMaterial({map:rampDeckTex, gradientMap:celGrad4}), 0.22);
+const rampSideMat = M(0x525672, .80);
+const rampTrimMat = M(0xe8b62c, .38, .55);
+
+// dir = 'N'|'S'|'E'|'W' points toward the HIGH edge of the ramp!
+function addRamp(x, z, w, d, lowY, highY, dir='N', isLaunch=true){
+  const rise = Math.max(0.4, highY - lowY);
+  const run  = (dir==='N'||dir==='S') ? d : w;
+  const span = (dir==='N'||dir==='S') ? w : d;
+  const sh = new T.Shape();
+  sh.moveTo(-run*0.5, 0);
+  sh.lineTo( run*0.5, 0);
+  sh.lineTo( run*0.5, rise);
+  sh.closePath();
+  const geo = new T.ExtrudeGeometry(sh, {depth:span, bevelEnabled:false});
+  geo.translate(0, 0, -span*0.5);
+  // Orient so local +X (high end) points along `dir`!
+  const rotY = dir==='E' ? 0 : (dir==='N' ? Math.PI/2 : (dir==='W' ? Math.PI : -Math.PI/2));
+  const grp = new T.Group();
+  grp.position.set(x, lowY, z);
+  grp.rotation.y = rotY;
+  world.add(grp);
+  const bodyM = new T.Mesh(geo, rampSideMat);
+  bodyM.castShadow = true; bodyM.receiveShadow = true;
+  addInkOutline(bodyM, 0.012);
+  grp.add(bodyM);
+  // Sloped top deck plate with golden speed chevrons + twin iron curb rails!
+  const diag = Math.hypot(run, rise);
+  const ang  = Math.atan2(rise, run);
+  const deck = new T.Mesh(new T.BoxGeometry(diag, 0.14, span+0.12), rampTopMat);
+  deck.position.set(0, rise*0.5 + 0.02, 0);
+  deck.rotation.z = ang;
+  deck.receiveShadow = true;
+  grp.add(deck);
+  for(const sd of [-1, 1]){
+    const rail = new T.Mesh(new T.BoxGeometry(diag, 0.16, 0.14), rampTrimMat);
+    rail.position.set(0, rise*0.5 + 0.10, sd*(span*0.5 + 0.04));
+    rail.rotation.z = ang;
+    grp.add(rail);
+  }
+  // Downhill unit gravity vector (points opposite `dir`, scaled by sin(ang))!
+  const sinA = rise / diag, tanA = rise / run;
+  const ux = dir==='E' ? 1 : (dir==='W' ? -1 : 0);
+  const uz = dir==='S' ? 1 : (dir==='N' ? -1 : 0);
+  solids.push({
+    x, z, hw:w*0.5, hd:d*0.5, top:highY, bottom:lowY,
+    ramp:true, rampDir:dir, lowY, highY,
+    slopeNx: -ux * sinA, slopeNz: -uz * sinA,
+    upX: ux, upZ: uz, slopeTan: tanA, isLaunch
+  });
+}
+
+// Ornate Parisian Stone Sky-Arch / Wrought-Iron Rooftop Footbridge (cohesive multi-building connector!)
+function addSkyBridge(ax, az, bx, bz, y, w=2.6){
+  const dx=bx-ax, dz=bz-az, len=Math.hypot(dx,dz);
+  const cx=(ax+bx)*0.5, cz=(az+bz)*0.5;
+  const isX = Math.abs(dx) >= Math.abs(dz);
+  const bw = isX ? len : w, bd = isX ? w : len;
+  mesh(new T.BoxGeometry(bw, 0.34, bd), makeSlateDeckMat(bw, bd), cx, y-0.17, cz);
+  const railM = M(0x282d42, .45, .55), archStone = M(0x6e7694, .78);
+  if(isX){
+    for(const sd of [-1,1]){
+      mesh(new T.BoxGeometry(len, 0.09, 0.09), railM, cx, y+0.78, cz+sd*(w*0.5-0.08), false);
+      for(let i=-1;i<=1;i++) mesh(new T.BoxGeometry(0.10, 0.78, 0.10), railM, cx+i*(len*0.34), y+0.39, cz+sd*(w*0.5-0.08), false);
+    }
+    mesh(new T.BoxGeometry(len, 0.24, w+0.26), archStone, cx, y-0.42, cz, false);
+  } else {
+    for(const sd of [-1,1]){
+      mesh(new T.BoxGeometry(0.09, 0.09, len), railM, cx+sd*(w*0.5-0.08), y+0.78, cz, false);
+      for(let i=-1;i<=1;i++) mesh(new T.BoxGeometry(0.10, 0.78, 0.10), railM, cx+sd*(w*0.5-0.08), y+0.39, cz+i*(len*0.34), false);
+    }
+    mesh(new T.BoxGeometry(w+0.26, 0.24, len), archStone, cx, y-0.42, cz, false);
+  }
+  solids.push({x:cx, z:cz, hw:bw*0.5, hd:bd*0.5, top:y, bottom:y-0.55, roof:true});
+}
+
+// --- Place 10 Sloped Ball-Roll Launch Ramps & Mansard Chutes across Paris! ---
+addRamp(  0.0,  -1.8, 4.4, 7.6,  0.0,  2.8, 'N', true ); // StartRoof North -> Ball-Roll catapult over Grand Blvd to Roof 1!
+addRamp( 19.6,   4.5, 7.6, 4.2,  0.0,  2.6, 'E', true ); // StartRoof East -> launches toward East Terrace / Opera!
+addRamp(-39.6,  14.0, 6.2, 4.0,  4.2,  6.8, 'E', true ); // Le Château East -> launches back over Neon Alley to StartRoof!
+addRamp(-68.5, -47.0, 4.4, 7.6, 14.8, 18.2, 'S', true ); // Montmartre Windmill South Launch Lip -> rockets to Inf_W3 / WestPlaza!
+addRamp( 51.0,  26.0, 6.8, 4.2,  6.4,  9.4, 'E', true ); // Opera House East Launch -> catapults into Seine Thermal -> Observatory!
+addRamp( 76.0, -33.2, 4.6, 8.8, 16.8, 20.6, 'N', false); // Grand Promenade North Speed Chute (roll SOUTH downhill past 32 m/s!)
+addRamp( 76.0, -21.8, 4.6, 6.8, 16.8, 19.8, 'S', true ); // Grand Promenade South Launch Lip -> rockets across to Seine Observatory!
+addRamp( 71.5, -94.0, 6.4, 4.4, 24.4, 27.4, 'W', true ); // Sky-Run Beacon West Launch -> soars straight onto East High Loft!
+addRamp( 47.4, -40.2, 4.2, 6.2, 11.2, 13.8, 'S', true ); // East Belfry South Launch -> catapults down to Inf_E2 / East Terrace!
+addRamp(  5.2,-178.5, 4.2, 6.4, 29.0, 32.0, 'S', true ); // Tour d'Or Citadel Grand Summit Launch -> massive reverse skyline glide!
+
+// --- Place 3 Cohesive Parisian Old-Quarter Sky-Bridges inside the Tightrope Quarter! ---
+addSkyBridge(-26.5,  -8.5, -24.0,  -8.5,  2.6, 2.6); // TQ_South <-> StartRoof West parapet arch
+addSkyBridge(-25.5, -52.5, -32.0, -52.5,  7.0, 2.4); // TQ_Mid <-> Inf_W2 stone footbridge
+addSkyBridge(-44.0, -80.0, -49.0, -80.0, 14.2, 2.4); // WestClock <-> TQ_West wrought-iron catwalk
 
 // ---------- 3 Smashable Skylight Interiors (Le Château Noir, Parisienne Opera & Tour d'Or Laser Vaults!) ----------
 const vaults=[];
@@ -1422,6 +1547,10 @@ tower(-50.5,  25.5, 4.8, 4.8,  8.2,  4.2, 0x562b6a); // NEW Le Château DJ Loft 
 tower( 48.5,  35.5, 5.2, 5.2,  7.2,  6.4, 0x466d6c); // NEW Opera House Balcony Tower (top y=13.6)
 tower(-69.5, -55.5, 5.0, 5.0, 10.2, 14.8, 0x863644); // NEW Montmartre Windmill Tower (top y=25.0)
 tower(  0.0,-189.0, 6.4, 6.4, 10.2, 29.0, 0x3e4866); // NEW Tour d'Or Summit Deck (top y=39.2 — `Top` spawn!)
+// 3 Grand Sky-Run Waterfront Vista Towers (epic soaring & express-zipline launch perches!)
+tower( 80.5,  28.5, 4.8, 4.8,  7.8, 10.8, 0x3e6678); // Seine Observatory Tower (top y=18.6)
+tower( 82.5, -22.5, 4.8, 4.8,  8.2, 16.8, 0x624672); // Grand Promenade Pavilion Tower (top y=25.0)
+tower( 80.5, -98.5, 5.0, 5.0,  9.8, 24.4, 0x3a4d74); // Sky-Run Beacon Spire Tower (top y=34.2)
 
 // Distant Parisian twilight skyline (huge panoramic ring clearing all 23 expanded rooftops!)
 const mansardM=M(0x2d2b48,.85);
@@ -1650,6 +1779,25 @@ let vaultDoorL=null, vaultDoorR=null, vaultRelic=null, vaultOpen=0;
   const archRing=new T.Mesh(new T.TorusGeometry(2.3,0.18,8,20,Math.PI),trimM); archRing.position.set(0,4.8,0.55); vg.add(archRing);
   const emblemMat=applyMoonRim(new T.MeshToonMaterial({color:0xe8bc30,gradientMap:celGrad4,emissive:0x604200,emissiveIntensity:0.55}), 0.42);
   const emblem=new T.Mesh(new T.OctahedronGeometry(0.68,0),emblemMat); emblem.position.set(0,6.2,0.4); vg.add(emblem);
+  {
+    const c=document.createElement('canvas'); c.width=256; c.height=160; const g2=c.getContext('2d');
+    g2.fillStyle='#e8b828'; g2.beginPath(); g2.ellipse(128,80,118,68,0,0,Math.PI*2); g2.fill();
+    g2.lineWidth=8; g2.strokeStyle='#181428'; g2.stroke();
+    g2.save(); g2.translate(48, 42); g2.scale(0.80, 0.80);
+    g2.fillStyle='#ffffff';
+    g2.beginPath(); g2.moveTo(0.3,38.6); g2.lineTo(199.7,38.6); g2.quadraticCurveTo(163.5,81,100,95.7); g2.quadraticCurveTo(36.5,81,0.3,38.6); g2.closePath(); g2.fill();
+    g2.fillStyle='#0208b4';
+    g2.beginPath(); g2.moveTo(0,0.3); g2.lineTo(43,14.2); g2.quadraticCurveTo(100,-8.3,157,14.2); g2.lineTo(200,0.3); g2.lineTo(186.6,28.4); g2.lineTo(199.7,38.6); g2.quadraticCurveTo(165,69.5,121.5,76.4); g2.lineTo(100,67.6); g2.lineTo(78.5,76.4); g2.quadraticCurveTo(35,69.5,0.3,38.6); g2.lineTo(13.4,28.4); g2.closePath(); g2.fill();
+    g2.fillStyle='#ffffff';
+    g2.beginPath(); g2.moveTo(16.1,43.2); g2.lineTo(39.5,37.0); g2.lineTo(77.2,68.1); g2.quadraticCurveTo(44.6,61.3,16.1,43.2); g2.closePath(); g2.fill();
+    g2.beginPath(); g2.moveTo(183.9,43.2); g2.lineTo(160.5,37.0); g2.lineTo(122.8,68.1); g2.quadraticCurveTo(155.4,61.3,183.9,43.2); g2.closePath(); g2.fill();
+    g2.fillStyle='#0208b4';
+    g2.beginPath(); g2.moveTo(90.6,79.8); g2.quadraticCurveTo(100,77.2,109.4,79.8); g2.quadraticCurveTo(104.5,86.2,100,88.2); g2.quadraticCurveTo(95.5,86.2,90.6,79.8); g2.closePath(); g2.fill();
+    g2.restore();
+    const tx=new T.CanvasTexture(c); tx.encoding=T.sRGBEncoding;
+    const med=new T.Mesh(new T.PlaneGeometry(2.4, 1.5), new T.MeshBasicMaterial({map:tx, transparent:true}));
+    med.position.set(0, 5.2, 0.72); vg.add(med);
+  }
   vaultGlowMeshes.push(emblemMat);
   // Twin hinged heavy iron-and-gold Cooper Vault Doors (swing open smoothly when 30/30 Clue Bottles are broken!)
   vaultDoorL=new T.Group(); vaultDoorL.position.set(-2.25, 0, 0.25); vg.add(vaultDoorL);
@@ -1683,7 +1831,10 @@ const thermals=[];
     [-6.5,  0.0,   2.5, 25.5, 2.9], // Start Roof Thermal -> soars above West Penthouse, Spine & Nightclub
     [-15.5,-9.6, -13.5, 36.0, 3.0], // Grand Boulevard Street Thermal -> lifts from street right up to rooftops!
     [10.5, -9.6, -42.0, 44.0, 3.1], // Central Avenue Street Thermal -> lifts from street all the way to Clocktower & Roof 4!
-    [-16.0,14.0,-138.0, 38.5, 3.1]  // Northern Citadel Thermal -> soars above Goal Lookout, Sky-Bridges & Tour d'Or
+    [-16.0,14.0,-138.0, 38.5, 3.1]  // Northern Citadel Thermal -> soars above Goal Lookout, Sky-Bridges & Tour d'Or,
+    [ 61.5, -9.6,  24.0, 38.0, 3.2], // Grand Sky-Run South Thermal -> lifts Opera Ball-Roll launch right up to Seine Observatory!
+    [ 62.5, -9.6, -24.0, 44.0, 3.2], // Grand Sky-Run Mid Thermal -> bridges East Belfry & Grand Promenade Pavilion!
+    [ 60.5, -9.6, -96.0, 48.0, 3.3]  // Grand Sky-Run North Thermal -> links East High Loft & Sky-Run Beacon!
   ]){
     const grp=new T.Group(); grp.position.set(tx,ty,tz); world.add(grp);
     const col=new T.Mesh(new T.CylinderGeometry(tr*0.76, tr*0.92, th, 14, 1, true), thMatCol);
@@ -1810,6 +1961,8 @@ const springs=[];
   addSpring( 32.0, -9.6, -14.0, 28.5); // East Avenue -> launches up to Roof 2 / East Terrace!
   addSpring(-17.5, -9.6, -66.0, 31.5); // Central West Courtyard -> launches high toward Clocktower / Roof 4!
   addSpring( 17.0, -9.6, -96.0, 31.5); // Northern Promenade -> launches up toward East High Loft / Spine!
+  addSpring( 65.5, -9.6,   0.0, 30.0); // Grand Sky-Run Promenade -> rockets straight onto Observatory / East Terrace!
+  addSpring( 71.5, 16.8, -35.0, 25.5); // Grand Promenade Deck -> bounces high onto Pavilion Tower / Express Zipline!
   for(const vs of vSpringQueue){
     addSpring(vs.x, vs.y, vs.z, vs.power);
     const spObj=springs[springs.length-1];
@@ -1842,6 +1995,38 @@ scene.add(vanBeacon);
   const hlM=new T.MeshBasicMaterial({color:0xfff0a8});
   for(const hx of [-0.76, 0.76]){
     const hl=new T.Mesh(new T.SphereGeometry(0.16,8,6),hlM); hl.position.set(hx,0.82,2.22); vg.add(hl);
+  }
+  // Authentic Sly Cooper Raccoon Emblem stamped cleanly on both side panels of the Cooper Gang Van!
+  const slyDecalTex=(()=>{
+    const c=document.createElement('canvas'); c.width=256; c.height=144; const g2=c.getContext('2d');
+    g2.save(); g2.translate(28, 22); g2.scale(1.0, 1.0);
+    // Crisp dark outline + exact Sly Cooper logo vector path!
+    g2.lineJoin='miter'; g2.lineWidth=11; g2.strokeStyle='#101222'; g2.fillStyle='#ffffff';
+    g2.beginPath();
+    g2.moveTo(0,0.3); g2.lineTo(43,14.2); g2.quadraticCurveTo(100,-8.3,157,14.2); g2.lineTo(200,0.3);
+    g2.lineTo(186.6,28.4); g2.lineTo(199.7,38.6); g2.quadraticCurveTo(163.5,81,100,95.7);
+    g2.quadraticCurveTo(36.5,81,0.3,38.6); g2.lineTo(13.4,28.4); g2.closePath();
+    g2.stroke(); g2.fill();
+    g2.fillStyle='#0208b4';
+    g2.beginPath();
+    g2.moveTo(0,0.3); g2.lineTo(43,14.2); g2.quadraticCurveTo(100,-8.3,157,14.2); g2.lineTo(200,0.3);
+    g2.lineTo(186.6,28.4); g2.lineTo(199.7,38.6); g2.quadraticCurveTo(165,69.5,121.5,76.4);
+    g2.lineTo(100,67.6); g2.lineTo(78.5,76.4); g2.quadraticCurveTo(35,69.5,0.3,38.6); g2.lineTo(13.4,28.4); g2.closePath();
+    g2.fill();
+    g2.fillStyle='#ffffff';
+    g2.beginPath(); g2.moveTo(16.1,43.2); g2.lineTo(39.5,37.0); g2.lineTo(77.2,68.1); g2.quadraticCurveTo(44.6,61.3,16.1,43.2); g2.closePath(); g2.fill();
+    g2.beginPath(); g2.moveTo(183.9,43.2); g2.lineTo(160.5,37.0); g2.lineTo(122.8,68.1); g2.quadraticCurveTo(155.4,61.3,183.9,43.2); g2.closePath(); g2.fill();
+    g2.fillStyle='#0208b4';
+    g2.beginPath(); g2.moveTo(90.6,79.8); g2.quadraticCurveTo(100,77.2,109.4,79.8); g2.quadraticCurveTo(104.5,86.2,100,88.2); g2.quadraticCurveTo(95.5,86.2,90.6,79.8); g2.closePath(); g2.fill();
+    g2.restore();
+    const tx=new T.CanvasTexture(c); tx.encoding=T.sRGBEncoding; return tx;
+  })();
+  const decalMat=new T.MeshBasicMaterial({map:slyDecalTex, transparent:true});
+  for(const sd of [-1, 1]){
+    const dec=new T.Mesh(new T.PlaneGeometry(1.75, 0.98), decalMat);
+    dec.position.set(sd*1.205, 1.38, -0.35);
+    dec.rotation.y = sd>0 ? Math.PI/2 : -Math.PI/2;
+    vg.add(dec);
   }
 }
 
@@ -2111,7 +2296,7 @@ const pigeons=[];
     return t;
   })();
   const streetMat = applyMoonRim(new T.MeshToonMaterial({map:cobTex, gradientMap:celGrad4}), 0.14);
-  const stW=154, stD=252, stX=-7, stZ=-78;
+  const stW=190, stD=252, stX=11, stZ=-78;
   const stMesh=new T.Mesh(new T.BoxGeometry(stW, 4.2, stD), streetMat);
   stMesh.position.set(stX, STREET_Y - 2.1, stZ); stMesh.receiveShadow=true; world.add(stMesh);
   solids.push({x:stX, z:stZ, hw:stW*0.5, hd:stD*0.5, top:STREET_Y, bottom:STREET_Y - 4.2, street:true});
@@ -2126,9 +2311,9 @@ const pigeons=[];
   addQuayWall(stX,  47.5, stW, 1.0);
   addQuayWall(stX,-203.5, stW, 1.0);
   addQuayWall(-83.5, stZ, 1.0, stD);
-  addQuayWall( 69.5, stZ, 1.0, stD);
+  addQuayWall(105.5, stZ, 1.0, stD);
   for(let qz=-188; qz<=36; qz+=28){
-    for(const qx of [-83.5, 69.5]){
+    for(const qx of [-83.5, 105.5]){
       mesh(new T.BoxGeometry(0.95, 1.65, 0.95), quayCapM, qx, STREET_Y+0.82, qz, false);
       mesh(new T.SphereGeometry(0.24, 8, 6), quayLampM, qx, STREET_Y+1.92, qz, false);
     }
@@ -2321,7 +2506,7 @@ const pigeons=[];
   // Clean Peripheral Parisian Backdrop Buildings strictly OUTSIDE the quay walls (zero street interference!)
   const periphBuildings=[
     [-98, 20,18,22, 4.0],[-98,-35,20,22, 8.5],[-98,-90,20,24,12.0],[-98,-155,20,24,16.0],
-    [ 86, 20,18,22, 5.0],[ 86,-35,20,22, 9.5],[ 86,-95,20,24,13.5],[ 86,-155,20,24,17.0],
+    [122, 20,18,22, 5.0],[122,-35,20,22, 9.5],[122,-95,20,24,13.5],[122,-155,20,24,17.0],
     [-40, 64,22,16, 3.0],[ 10, 66,24,16, 4.5],[ 52, 64,20,16, 5.5],
     [-46,-220,22,18,18.0],[  0,-224,26,18,22.0],[ 46,-220,22,18,18.0]
   ];
@@ -2470,6 +2655,11 @@ addSpire(-44.0, -1.6,  -4.5, 4.0);  addSpire( 45.5,  1.4,  14.0, 3.8);
 addSpire(-34.5,  7.2, -50.0, 3.8);  addSpire( 46.5,  6.8, -24.5, 3.8);
 addSpire(-61.0,  6.2, -24.0, 4.2);  addSpire(-33.5, 14.8, -96.5, 3.8);
 addSpire( 46.0, 13.8, -73.0, 3.8);  addSpire(-19.5, 21.4,-144.0, 3.8);
+// Tightrope Quarter Dense Spire Hop-Chain (6) & Grand Sky-Run Pinnacles (2)
+addSpire(-27.2,  2.6,  -5.5, 3.6);  addSpire(-33.5,  2.6, -11.5, 3.8);
+addSpire(-18.2,  6.8, -49.2, 3.8);  addSpire(-24.8,  6.8, -55.8, 4.0);
+addSpire(-16.0, 12.6, -79.5, 3.8);  addSpire(-49.8, 14.6, -79.8, 4.0);
+addSpire( 70.0, 10.8,  18.0, 4.0);  addSpire( 71.5, 24.4, -88.0, 4.2);
 
 // --- Place 44 Dual-Mode Wires & High-Speed Sky-King Ziplines (12m – 98.1m!) ---
 addRail( -7.5,  3.85,  17.5,   8.5,  3.85,  17.5, 3.85);
@@ -2537,6 +2727,25 @@ addRail(-19.5,  22.80,-144.0,  -8.5, 26.60,-146.0, 1.40);
 addRail( 19.5,  22.80,-144.0,   8.5, 26.60,-146.0, 1.40);
 addRail(-16.0,  -4.60, -13.5,   8.0, -4.60, -13.5, 5.00);
 addRail(-30.0,  -4.60,   4.0, -30.0, -4.60,  26.0, 5.00);
+// === ZONE A: TIGHTROPE QUARTER DENSE CRISSCROSS WEB (10 tight 8m-16m lines!) ===
+addRail(-24.2,   1.60,  -4.0, -28.0,  4.00,  -6.5, 1.40);
+addRail(-33.5,   4.00,  -6.0, -42.5,  0.00,  -5.0, 1.40);
+addRail(-30.5,   4.00, -12.0, -32.0,  4.60, -21.0, 1.40);
+addRail(-26.8,   4.60, -33.5, -21.5,  8.20, -48.5, 1.40);
+addRail(-17.8,   8.20, -51.5,  -4.5,  5.20, -47.0, 1.40);
+addRail(-21.5,   8.20, -56.2, -28.5, 13.40, -68.0, 1.40);
+addRail(-19.5,  14.00, -79.0,  -6.8, 15.60, -68.0, 1.40);
+addRail(-23.2,  14.00, -83.5, -31.5, 16.20, -93.0, 1.40);
+addRail(-15.8,  14.00, -83.5,  -2.2, 17.40, -85.0, 1.40);
+addRail(-53.5,  16.00, -79.2, -61.0, 16.20, -60.5, 1.40);
+// === ZONE B: GRAND SKY-RUN LONG EXPRESS ZIPLINES & BOOT-SLIDES (7 soaring 28m-78m spans!) ===
+addRail( 78.2,  19.80,  26.5,  50.0,  7.80,  28.0, 1.40); // Seine Observatory Tower -> Opera House 30m express!
+addRail( 78.2,  19.80,  28.5,  20.0,  1.60,  22.0, 1.40); // Seine Observatory Tower -> Start Roof 61m mega-zipline!
+addRail( 80.2,  26.20, -20.5,  76.0, 12.20,  18.0, 1.40); // Grand Promenade Tower -> Seine Observatory 41m express!
+addRail( 80.2,  26.20, -24.5,  48.0,  5.20,  -2.0, 1.40); // Grand Promenade Tower -> East Terrace 44m speed-plunge!
+addRail( 78.2,  35.40, -96.5,  78.0, 18.20, -34.0, 1.40); // Sky-Run Beacon Tower -> Grand Promenade 65m mega-slide!
+addRail( 78.2,  35.40, -98.5,  46.0, 12.60, -46.0, 1.40); // Sky-Run Beacon Tower -> East Belfry 65m vista plunge!
+addRail( 38.0,  26.20,-166.0,  76.0, 25.80, -88.0, 1.40); // East Sky-Bridge -> Sky-Run Beacon 86m high sky-cable!
 
 // 4. Suspended Parisian Streetlamp Grapple-Swings (single-arc canyon pendulum vaults!)
 const lampGlobeM=new T.MeshBasicMaterial({color:0xffe494});
@@ -2547,14 +2756,89 @@ const hkLanG=new T.CylinderGeometry(0.28,0.22,0.48,6);
 const hkBaseG=new T.CylinderGeometry(0.20,0.08,0.16,6);
 const hkRingG=new T.TorusGeometry(0.25,0.052,8,18);
 const hkRingM=M(0xf0be2e,.30,.68);
+const hkShortChainG = new T.CylinderGeometry(0.032, 0.032, 2.35, 6);
+function addHookSuspension(hx, hy, hz){
+  const topY = hy + 3.05;
+  // 1. Check if directly over a solid rooftop -> erect a graceful Parisian wrought-iron courtyard arch rooted into the roof!
+  let underRoof = null;
+  for(const so of solids){
+    if(!so.roof || so.disabled) continue;
+    if(Math.abs(hx - so.x) <= so.hw - 0.5 && Math.abs(hz - so.z) <= so.hd - 0.5 && so.top < hy - 0.5){
+      if(!underRoof || so.top > underRoof.top) underRoof = so;
+    }
+  }
+  const addWire=(ax,ay,az,bx,by,bz)=>{
+    const a=new T.Vector3(ax,ay,az), b=new T.Vector3(bx,by,bz);
+    const d=b.clone().sub(a), len=d.length();
+    if(len < 0.2) return;
+    const m=new T.Mesh(new T.CylinderGeometry(0.026, 0.026, len, 6), cableM);
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0), d.divideScalar(len));
+    world.add(m);
+  };
+  const addMast=(mx, botY, topMastY, mz)=>{
+    const h = Math.max(0.5, topMastY - botY);
+    const p = new T.Mesh(new T.CylinderGeometry(0.068, 0.092, h, 7), ironM);
+    p.position.set(mx, botY + h*0.5, mz); p.castShadow=true; world.add(p);
+    const fin = new T.Mesh(fpFinG, fpGoldM); fin.position.set(mx, topMastY + 0.06, mz); world.add(fin);
+  };
+  if(underRoof){
+    const rY = underRoof.top;
+    const span = Math.min(4.2, Math.max(2.6, Math.min(underRoof.hw, underRoof.hd) - 1.2));
+    const useX = underRoof.hw >= underRoof.hd;
+    const p1x = hx - (useX?span:0), p1z = hz - (useX?0:span);
+    const p2x = hx + (useX?span:0), p2z = hz + (useX?0:span);
+    addMast(p1x, rY, topY + 0.65, p1z);
+    addMast(p2x, rY, topY + 0.65, p2z);
+    addWire(p1x, topY + 0.55, p1z, hx, topY, hz);
+    addWire(p2x, topY + 0.55, p2z, hx, topY, hz);
+    return;
+  }
+  // 2. Over a Parisian alley/boulevard -> find flanking roofs along X or Z and string a real overhead catenary cable between them!
+  const findPair=(axisX)=>{
+    let nNeg=null, nPos=null, dNeg=1e9, dPos=1e9;
+    for(const so of solids){
+      if(!so.roof || so.disabled) continue;
+      if(axisX){
+        if(Math.abs(hz - so.z) > so.hd + 3.5) continue;
+        const eR = so.x + so.hw, eL = so.x - so.hw;
+        if(eR <= hx + 0.4 && (hx - eR) < dNeg){dNeg = hx - eR; nNeg = {so, ax:eR - 0.15, az:Math.max(so.z-so.hd+0.5, Math.min(so.z+so.hd-0.5, hz))};}
+        if(eL >= hx - 0.4 && (eL - hx) < dPos){dPos = eL - hx; nPos = {so, ax:eL + 0.15, az:Math.max(so.z-so.hd+0.5, Math.min(so.z+so.hd-0.5, hz))};}
+      } else {
+        if(Math.abs(hx - so.x) > so.hw + 3.5) continue;
+        const eF = so.z + so.hd, eB = so.z - so.hd;
+        if(eF <= hz + 0.4 && (hz - eF) < dNeg){dNeg = hz - eF; nNeg = {so, ax:Math.max(so.x-so.hw+0.5, Math.min(so.x+so.hw-0.5, hx)), az:eF - 0.15};}
+        if(eB >= hz - 0.4 && (eB - hz) < dPos){dPos = eB - hz; nPos = {so, ax:Math.max(so.x-so.hw+0.5, Math.min(so.x+so.hw-0.5, hx)), az:eB + 0.15};}
+      }
+    }
+    if(nNeg && nPos && dNeg < 24 && dPos < 24) return {a:nNeg, b:nPos, score:dNeg + dPos};
+    return null;
+  };
+  const px = findPair(true), pz = findPair(false);
+  const pair = (px && pz) ? (px.score <= pz.score ? px : pz) : (px || pz);
+  if(pair){
+    for(const end of [pair.a, pair.b]){
+      const ancY = Math.max(topY + 0.75, end.so.top + 0.9);
+      if(ancY > end.so.top + 0.25) addMast(end.ax, end.so.top, ancY, end.az);
+      addWire(end.ax, ancY - 0.08, end.az, hx, topY, hz);
+    }
+    return;
+  }
+  // 3. Fallback: tall street-level Parisian gooseneck mast rooted cleanly into cobblestone floor (`STREET_Y`)!
+  addMast(hx + 2.4, STREET_Y, topY + 0.85, hz);
+  addWire(hx + 2.4, topY + 0.75, hz, hx, topY, hz);
+  const arm = new T.Mesh(new T.BoxGeometry(2.5, 0.10, 0.10), ironM);
+  arm.position.set(hx + 1.2, topY + 0.12, hz); world.add(arm);
+}
 function addLampHook(x, y, z){
   const g=new T.Group(); g.position.set(x, y, z); world.add(g);
-  const chain=new T.Mesh(hkChainG,ironM); chain.position.y=2.65; g.add(chain);
+  const chain=new T.Mesh(hkShortChainG,ironM); chain.position.y=1.90; g.add(chain);
   const cap=new T.Mesh(hkCapG,ironM); cap.position.y=0.72; g.add(cap);
   const lantern=new T.Mesh(hkLanG,lampGlobeM); lantern.position.y=0.38; g.add(lantern);
   const halo=new T.Sprite(lampHaloM); halo.position.y=0.36; halo.scale.setScalar(1.95); g.add(halo);
   const base=new T.Mesh(hkBaseG,ironM); base.position.y=0.08; g.add(base);
   const ring=new T.Mesh(hkRingG,hkRingM); ring.position.y=-0.22; g.add(ring);
+  addHookSuspension(x, y, z);
   const ringPos=new T.Vector3(x, y-0.22, z);
   const id='hook_'+hooks.length;
   hooks.push({id, pos:ringPos, g, ring, ph:hooks.length*0.95});
@@ -2587,7 +2871,18 @@ function addLampHook(x, y, z){
   [-51.5, 19.6,  -56.0],
   [ 44.0, 11.4,   20.4],
   [ 45.0, 14.2,  -16.0],
-  [ 44.5, 21.6,  -63.0]
+  [ 44.5, 21.6,  -63.0],
+  // === ZONE A: TIGHTROPE QUARTER CLUSTERED ALLEY SWING-HOOKS (6) ===
+  [-30.0,  9.2,  -15.5],
+  [-26.5, 11.4,  -41.5],
+  [-14.0, 13.8,  -55.5],
+  [-28.0, 17.6,  -78.0],
+  [-48.0, 21.0,  -71.5],
+  [-12.0, 19.6,  -76.5],
+  // === ZONE B: GRAND SKY-RUN BOULEVARD SOARING HOOKS (3) ===
+  [ 62.5, 16.2,   24.0],
+  [ 62.5, 22.4,  -28.0],
+  [ 60.5, 29.8,  -94.0]
 ].forEach(h=>addLampHook(...h));
 
 // 5. 14 Classic Sly Cooper Horizontal Parisian Flagpole Spin-Bars (360° gymnastic wall-pole swings + fluttering pennants!)
@@ -2650,7 +2945,15 @@ function addFlagpole(x, y, z, nx, nz, ci=0, baseY=null){
   [-36.00,  6.8,  17.5,  1,  0, 1,  4.2], // Le Château East parapet stanchion
   [ 35.00,  8.8,  29.5, -1,  0, 0,  6.4], // Opera West parapet stanchion
   [-57.00, 17.6, -52.0,  1,  0, 1, 14.8], // Windmill East parapet stanchion
-  [ -3.60, 28.4,-149.5,  1,  0, 2, null]  // Goal Lookout Tower wall-bolted
+  [ -3.60, 28.4,-149.5,  1,  0, 2, null], // Goal Lookout Tower wall-bolted
+  // Tightrope Quarter Dense Alley Spin-Bars (4 — anchored squarely onto new alley roofs/walls!)
+  [-34.50,  4.8,  -8.5, -1,  0, 0,  2.6], // TQ_South West parapet stanchion
+  [-17.50,  9.0, -52.5,  1,  0, 1,  6.8], // TQ_Mid East parapet stanchion
+  [-15.25, 14.8, -83.5,  1,  0, 2, 12.6], // TQ_North East parapet stanchion
+  [-58.00, 16.8, -84.0, -1,  0, 0, 14.6], // TQ_West West parapet stanchion
+  // Grand Sky-Run Vista Tower Wall-Bolted Spin-Bars (2)
+  [ 78.10, 16.4,  28.5, -1,  0, 1, null], // Seine Observatory Tower West wall-bolted
+  [ 80.10, 22.8, -22.5, -1,  0, 2, null]  // Grand Promenade Tower West wall-bolted
 ].forEach(fp=>addFlagpole(...fp));
 
 // --- Place 16 Climbable Pipes ---
@@ -2697,6 +3000,13 @@ addPipe( -5.40, -9.4,  3.95, -47.00, -1,  0,  -3.8,  3.90, -47.0);
 addPipe(-31.60, -9.4,  7.35, -50.00,  1,  0, -33.2,  7.30, -50.0);
 addPipe( 38.60, -9.4,  6.95, -24.50, -1,  0,  40.2,  6.90, -24.5);
 addPipe(-57.60, -9.4,  6.35, -24.00,  1,  0, -59.2,  6.30, -24.0);
+// Grand Sky-Run Vista Tower Climbable Pipes & Street Access Drainpipes
+addPipe( 77.95, 11.0, 18.75,  28.5, -1,  0,  79.4, 18.65,  28.5); // Seine Observatory Tower pipe
+addPipe( 79.95, 17.0, 25.15, -22.5, -1,  0,  81.4, 25.05, -22.5); // Grand Promenade Tower pipe
+addPipe( 77.85, 24.6, 34.35, -98.5, -1,  0,  79.4, 34.25, -98.5); // Sky-Run Beacon Tower pipe
+addPipe( 67.60, -9.4, 10.95,  24.0, -1,  0,  69.2, 10.90,  24.0); // Street -> Seine Observatory
+addPipe( 69.60, -9.4, 16.95, -28.0, -1,  0,  71.2, 16.90, -28.0); // Street -> Grand Promenade
+addPipe( 67.60, -9.4, 24.55, -94.0, -1,  0,  69.2, 24.50, -94.0); // Street -> Sky-Run Beacon
 
 // ---------- 14 Classic Sly Cooper Jump-In Wooden Hiding Barrels (Rooftops, Streets & Tunnel Alcoves!) ----------
 const barrels=[];
@@ -5513,7 +5823,7 @@ const P={
   airSlamPrimed:0,slamFx:0,hitSparkT:0,hitPunch:0,hitStop:0,dustT:0,thermalCd:0,
   gold:0,coinChain:0,coinChainT:0,surgeT:0,pickCount:0,
   smokeCd:0,smokeRingT:0,lureCd:0,lureRingT:0,stealthed:false,barrelMoving:false,barrelStepPh:0,shadowCover:false,
-  rollT:0,rollDur:0.36,rollCd:0,rollDirX:0,rollDirZ:1,invulnT:0,ballRoll:false,ballAng:0,ballDustT:0,ballBounceCd:0,
+  rollT:0,rollDur:0.36,rollCd:0,rollDirX:0,rollDirZ:1,invulnT:0,ballRoll:false,ballAng:0,ballDustT:0,ballBounceCd:0,lastRamp:null,rampCd:0,
   gadgetAnim:'',gadgetT:0,gadgetDur:0.28,
   diving:false,wallKickCd:0,wallKickAnim:0,
   styleCombo:0,styleT:0,camShake:0,
@@ -7486,14 +7796,36 @@ function triggerSlamShockwave(isDive=false){
   }
   doHit(true);
 }
-function groundAt(x,z,maxY){let b=null;const rr=R*.6;for(const s of solids)if(!s.disabled&&s.top<=maxY&&(!b||s.top>b.top)&&Math.abs(x-s.x)<s.hw+rr&&Math.abs(z-s.z)<s.hd+rr)b=s;return b}
+function solidTopAt(s, x, z){
+  if(!s.ramp) return s.top;
+  let u=0;
+  if(s.rampDir==='N') u = ((s.z + s.hd) - z) / (s.hd*2);
+  else if(s.rampDir==='S') u = (z - (s.z - s.hd)) / (s.hd*2);
+  else if(s.rampDir==='E') u = (x - (s.x - s.hw)) / (s.hw*2);
+  else u = ((s.x + s.hw) - x) / (s.hw*2);
+  u = Math.max(0, Math.min(1, u));
+  return s.lowY + (s.highY - s.lowY) * u;
+}
+function groundAt(x,z,maxY){
+  let b=null, bestY=-1e9;
+  const rr=R*.6;
+  for(const s of solids){
+    if(s.disabled) continue;
+    if(Math.abs(x-s.x)>=s.hw+rr || Math.abs(z-s.z)>=s.hd+rr) continue;
+    const sy = solidTopAt(s, x, z);
+    if(sy <= maxY && sy > bestY){bestY = sy; b = s; b._hitY = sy;}
+  }
+  return b;
+}
 // True Circle-vs-AABB Minimum-Translation-Vector (MTV) wall resolver:
 // Eliminates the IEEE-754 1-ULP axis-split wall teleport bug permanently & slides smoothly around all corners!
 function resolveWalls(){
   const p=P.pos, EPS=1e-4;
   for(let iter=0;iter<2;iter++){
     for(const s of solids){
-      if(s.disabled || s.top <= p.y + STEP || s.bottom >= p.y + HGT) continue;
+      if(s.disabled || s.bottom >= p.y + HGT) continue;
+      const sTopAt = s.ramp ? solidTopAt(s, p.x, p.z) : s.top;
+      if(sTopAt <= p.y + STEP + (s.ramp ? 0.42 : 0)) continue;
       const cx = Math.max(s.x - s.hw, Math.min(s.x + s.hw, p.x));
       const cz = Math.max(s.z - s.hd, Math.min(s.z + s.hd, p.z));
       const vx = p.x - cx, vz = p.z - cz;
@@ -7842,9 +8174,11 @@ function update(dt,t){
    else if(P.pos.y < -5.8) dName = 'Parisian Streets';
    else if(P.pos.z < -158) dName = "Tour d'Or Citadel";
    else if(P.pos.z < -134 && Math.abs(P.pos.x) < 22) dName = 'Cooper Vault Plaza';
-   else if(P.pos.x < -52) dName = 'Montmartre Windmill';
-   else if(P.pos.x < -30 && P.pos.z > 4) dName = 'Le Château Noir';
+   else if(P.pos.x > 60) dName = 'Grand Sky-Run Promenade';
+   else if(P.pos.x < -58) dName = 'Montmartre Windmill';
+   else if(P.pos.x < -32 && P.pos.z > 4) dName = 'Le Château Noir';
    else if(P.pos.x > 30 && P.pos.z > 16) dName = 'Parisienne Opera';
+   else if(P.pos.x < -14 && P.pos.z < -2 && P.pos.z > -98) dName = 'Tightrope Quarter';
    else if(P.pos.x < -22) dName = 'Clocktower Quarter';
    else if(P.pos.x > 28) dName = 'East Belfry';
    else dName = 'Cooper Alley';
@@ -8872,10 +9206,12 @@ function update(dt,t){
        const coastDrag = Math.exp(-1.25 * dt);
        P.vel.x *= coastDrag; P.vel.z *= coastDrag;
      }
-     const curGsB = g ? groundAt(p.x, p.z, p.y + STEP) : null;
-     if(curGsB && curGsB.slopeNx){
-       P.vel.x += curGsB.slopeNx * GRAV * 0.72 * dt;
-       P.vel.z += curGsB.slopeNz * GRAV * 0.72 * dt;
+     const curGsB = g ? groundAt(p.x, p.z, p.y + STEP + 0.45) : null;
+     if(curGsB && (curGsB.slopeNx || curGsB.slopeNz)){
+       P.vel.x += curGsB.slopeNx * GRAV * 1.15 * dt;
+       P.vel.z += curGsB.slopeNz * GRAV * 1.15 * dt;
+       const sSp = Math.hypot(P.vel.x, P.vel.z);
+       if(sSp > 34.0){P.vel.x = (P.vel.x/sSp)*34.0; P.vel.z = (P.vel.z/sSp)*34.0;}
      }
      P.vel.y -= (P.vel.y<0?GRAV*1.25:GRAV)*dt; if(P.vel.y<-30)P.vel.y=-30;
      const rollSpNow = Math.hypot(P.vel.x, P.vel.z);
@@ -8990,14 +9326,48 @@ function update(dt,t){
      }
    }
    p.x+=P.vel.x*dt; p.z+=P.vel.z*dt; resolveWalls();
-   const ny=p.y+P.vel.y*dt, gs=groundAt(p.x,p.z,p.y+STEP);
+   if(P.rampCd > 0) P.rampCd = Math.max(0, P.rampCd - dt);
+   const ny=p.y+P.vel.y*dt, gs=groundAt(p.x,p.z,p.y+STEP+(P.grounded?0.48:0.12));
+   const gsTop = gs ? solidTopAt(gs, p.x, p.z) : -1e9;
    P.wasG=P.grounded;
-   if(P.vel.y<=0&&gs&&ny<=gs.top){
-     p.y=gs.top;P.vel.y=0;P.grounded=true;
-     if(gs.roof)P.last=gs;
+   const stickTol = (P.wasG && gs && gs.ramp && P.vel.y <= 0.5) ? 0.52 : 0.0;
+   if(P.vel.y<=0.5 && gs && ny<=gsTop+stickTol){
+     p.y=gsTop; P.vel.y=0; P.grounded=true;
+     if(gs.roof) P.last=gs;
+     if(gs.ramp) P.lastRamp=gs; else P.lastRamp=null;
      if(P.gliding) setGlide(false);
+     // Trigger crisp ballistic ramp launch when rolling/sprinting fast off the high lip of a Launch Ramp!
+     if(gs.ramp && gs.isLaunch && P.rampCd<=0){
+       const upSpd = P.vel.x*gs.upX + P.vel.z*gs.upZ;
+       const alongU = gs.rampDir==='N' ? ((gs.z+gs.hd)-p.z)/(gs.hd*2)
+                    : (gs.rampDir==='S' ? (p.z-(gs.z-gs.hd))/(gs.hd*2)
+                    : (gs.rampDir==='E' ? (p.x-(gs.x-gs.hw))/(gs.hw*2) : ((gs.x+gs.hw)-p.x)/(gs.hw*2)));
+       if(upSpd > 8.2 && alongU >= 0.86){
+         const boostY = Math.min(23.5, upSpd * gs.slopeTan * 1.32 + (P.ballRoll ? 6.4 : 4.2));
+         P.vel.y = boostY;
+         P.vel.x += gs.upX * (P.ballRoll ? 3.5 : 2.2);
+         P.vel.z += gs.upZ * (P.ballRoll ? 3.5 : 2.2);
+         P.grounded = false; P.jumps = 1; P.flip = 1.25; P.sq = -0.30; P.rampCd = 0.42;
+         triggerSnapBurst(p); triggerDust(p.x, p.y, p.z, 1.45);
+         SFX.spring(); addStyle(2); P.chain++; P.chainT=3.4;
+         showToast(P.ballRoll ? 'BALL RAMP LAUNCH!' : 'RAMP LAUNCH!', 'cy', 1.25);
+         spawnPopup(_tmpV1.set(p.x, p.y+1.8, p.z), 'LAUNCH!', 'cy');
+       }
+     }
    } else {
-     p.y=ny;P.grounded=false;
+     // Also catch ramp-off edge launch if fast ball/runner stepped straight past the lip between frames!
+     if(P.wasG && P.lastRamp && P.lastRamp.isLaunch && P.rampCd<=0){
+       const lr = P.lastRamp;
+       const upSpd = P.vel.x*lr.upX + P.vel.z*lr.upZ;
+       if(upSpd > 7.5){
+         P.vel.y = Math.max(P.vel.y, Math.min(23.5, upSpd * lr.slopeTan * 1.32 + (P.ballRoll ? 6.4 : 4.2)));
+         P.jumps = 1; P.flip = 1.20; P.rampCd = 0.42;
+         triggerSnapBurst(p); SFX.spring(); addStyle(2);
+         showToast(P.ballRoll ? 'BALL RAMP LAUNCH!' : 'RAMP LAUNCH!', 'cy', 1.25);
+       }
+     }
+     P.lastRamp = null;
+     p.y=ny; P.grounded=false;
    }
    if(activeVault && P.vel.y > 0){
      const inHole = (Math.abs(p.x - activeVault.hx) < activeVault.hw*0.5 - 0.15 && Math.abs(p.z - activeVault.hz) < activeVault.hd*0.5 - 0.15);
