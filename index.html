@@ -542,7 +542,56 @@ const SFX=(()=>{
         pulseT = intensity > 0.8 ? 0.56 : 0.78;
       }
     },
-    win(){init();[523,659,784,1046].forEach((f,i)=>tone(f,f*1.01,0.24,'triangle',0.12,i*0.09));}
+    win(){init();[523,659,784,1046].forEach((f,i)=>tone(f,f*1.01,0.24,'triangle',0.12,i*0.09));},
+    skid(){init();noise(0.14,920,340,1.4,0.12,0);tone(160,92,0.10,'triangle',0.06,0);},
+    shimmy(){init();noise(0.055,620,280,1.9,0.05,0);tone(240,180,0.04,'triangle',0.035,0);},
+    belfryBell(){
+      init();
+      tone(220,218,2.20,'sine',0.22,0);
+      tone(440,437,1.75,'triangle',0.13,0);
+      tone(528,524,1.35,'sine',0.10,0.01);
+      tone(659,654,1.05,'sine',0.08,0.015);
+      tone(880,872,0.72,'triangle',0.06,0.02);
+      noise(0.14,2200,740,1.5,0.14,0);
+    },
+    alarmTick(){init();tone(1680,1520,0.035,'square',0.045,0);tone(2240,2060,0.03,'sine',0.035,0.025);},
+    alarmRing(){
+      init();
+      for(let i=0;i<6;i++){
+        tone(i%2?2480:2120, i%2?2440:2080, 0.055, 'triangle', 0.09, i*0.055);
+      }
+      noise(0.18,3200,1800,2.2,0.06,0);
+    },
+    takedown(){
+      init();
+      tone(280,72,0.20,'triangle',0.24,0);
+      noise(0.14,1800,380,1.2,0.18,0);
+      tone(880,1318,0.14,'sine',0.11,0.04);
+      tone(1318,1976,0.18,'triangle',0.10,0.09);
+    },
+    sniperLock(){init();tone(980,1760,0.14,'sine',0.075,0);tone(1480,2240,0.14,'triangle',0.055,0.06);},
+    sniperShot(){init();noise(0.14,3400,620,1.1,0.20,0);tone(1680,220,0.16,'sawtooth',0.14,0);},
+    radioChirp(){
+      init();
+      noise(0.07,2800,1400,2.4,0.085,0);
+      tone(1320,1760,0.065,'square',0.055,0.02);
+      tone(1760,1180,0.08,'square',0.05,0.095);
+      noise(0.06,2400,1200,2.2,0.06,0.18);
+    },
+    glassBreak(){
+      init();
+      noise(0.10,5800,2200,0.8,0.28,0);
+      noise(0.24,3200,980,1.2,0.20,0.03);
+      tone(4620,2480,0.09,'triangle',0.11,0);
+      tone(3480,1920,0.11,'sine',0.10,0.02);
+      tone(145,52,0.22,'sine',0.18,0);
+    },
+    safeBreak(){
+      init();
+      tone(120,46,0.28,'sawtooth',0.16,0);
+      noise(0.22,1400,260,1.0,0.22,0);
+      [523,659,784,1046,1318,1568].forEach((f,i)=>tone(f,f*1.02,0.24,'triangle',0.12,0.06+i*0.055));
+    }
   };
 })();
 
@@ -623,15 +672,35 @@ scene.add(new T.HemisphereLight(0xc9b8ff,0x4a3350,0.96));
 const sun=new T.DirectionalLight(0xffc896,1.55);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);
 Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:80});sun.shadow.bias=-.0006;scene.add(sun,sun.target);
 // Cool Parisian moonlight rim light from behind/opposite the sunset key so Sly's silhouette pops crisply!
-const moonLight=new T.DirectionalLight(0x88b0ff,0.52);moonLight.position.set(18,24,-30);scene.add(moonLight);
-const M=(c,r=.7,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const moonLight=new T.DirectionalLight(0x88bcff,0.70);moonLight.position.set(18,26,-32);scene.add(moonLight);
+// 4-Step Comic-Book Cel Shading Gradient Map + Parisian Moonlight Fresnel Rim Hook (Three.js r128 safe)
+const celGrad4=(()=>{
+  const data=new Uint8Array([84,84,96,255, 148,148,162,255, 212,212,222,255, 255,255,255,255]);
+  const t=new T.DataTexture(data, 4, 1, T.RGBAFormat);
+  t.minFilter=T.NearestFilter; t.magFilter=T.NearestFilter; t.generateMipmaps=false; t.needsUpdate=true;
+  return t;
+})();
+function applyMoonRim(mat, strength=0.38){
+  mat.customProgramCacheKey=()=>'toonRim_'+Math.round(strength*100);
+  mat.onBeforeCompile=(sh)=>{
+    sh.fragmentShader=sh.fragmentShader.replace(
+      'gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
+      `float _rimN = 1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0);
+       float _rimB = smoothstep(0.54, 0.72, _rimN);
+       outgoingLight += vec3(0.24, 0.44, 0.92) * _rimB * ${strength.toFixed(2)};
+       gl_FragColor = vec4( outgoingLight, diffuseColor.a );`
+    );
+  };
+  return mat;
+}
+const M=(c,r=.7,m=0)=>applyMoonRim(new T.MeshToonMaterial({color:c,gradientMap:celGrad4}), 0.16);
 
 // ---------- Level ----------
 const world=new T.Group();scene.add(world);const solids=[];
 function mesh(g,m,x,y,z,cast=true){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;world.add(o);return o}
 function facade(col,w,h){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle=col;g.fillRect(0,0,128,128);
  for(let i=0;i<4;i++)for(let j=0;j<4;j++){g.fillStyle=Math.random()<.55?'#ffd48a':'#2a2552';g.fillRect(7+i*32,8+j*32,18,18)}
- const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(Math.max(1,Math.round(w/10)),Math.max(1,Math.round(h/10)));t.encoding=T.sRGBEncoding;t.anisotropy=4;return new T.MeshStandardMaterial({map:t,roughness:.9})}
+ const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(Math.max(1,Math.round(w/10)),Math.max(1,Math.round(h/10)));t.encoding=T.sRGBEncoding;t.anisotropy=4;return applyMoonRim(new T.MeshToonMaterial({map:t,gradientMap:celGrad4}), 0.14)}
 const WALLS=['#c8664f','#3f8b8c','#d19a52','#7a6aa8','#b4577a'];
 function roof(x,z,w,d,top,ci){
  mesh(new T.BoxGeometry(w,60,d),facade(WALLS[ci%5],Math.max(w,d),60),x,top-30.4,z);
@@ -649,15 +718,162 @@ function block(x,z,w,d,h,base,col){mesh(new T.BoxGeometry(w,h,d),M(col,.75),x,ba
   [-34,-28,16,16,3.2,3],[-36,-72,16,18,12.0,2],[-36,-120,15,15,19.0,0],
   // East flanking district (East Terrace -> East Bell -> East High Loft -> East Summit)
   [44,-2,17,17,3.8,1],[46,-46,16,18,11.2,4],[42,-98,15,15,17.6,2],[36,-142,13,13,22.4,1],
-  // NEW DISTRICT 1: South-West "Le Château Noir" Neon Nightclub (17)
-  [-46,20,20,22,4.2,4],
-  // NEW DISTRICT 2: South-East "Parisienne Opera House" (18)
-  [45,32,20,20,6.4,3],
-  // NEW DISTRICT 3: Far-West "Montmartre Windmill" (19)
+  // NEW DISTRICT 3: Far-West "Montmartre Windmill"
   [-66,-52,18,18,14.8,0],
-  // NEW DISTRICT 4: Northern Sky-Bridges & "Tour d'Or" Grand Citadel (20..22)
-  [-32,-166,14,14,24.8,2],[32,-166,14,14,24.8,0],[0,-186,22,20,29.0,1]
+  // NEW DISTRICT 4: Northern Sky-Bridges
+  [-32,-166,14,14,24.8,2],[32,-166,14,14,24.8,0]
 ].forEach(a=>roof(...a));
+
+// ---------- 3 Smashable Skylight Interiors (Le Château Noir, Parisienne Opera & Tour d'Or Laser Vaults!) ----------
+const vaults=[];
+let citadelRoofSolid=null;
+const vaultLight=new T.PointLight(0xffd89c, 0, 18, 1.5);
+scene.add(vaultLight);
+const vPipeQueue=[], vSpringQueue=[];
+
+function roofWithVault(rx, rz, rw, rd, top, ci, hx, hz, hw, hd, vx, vz, vw, vd, cfg){
+  const fm=facade(WALLS[ci%5], Math.max(rw,rd), 60);
+  const deckM=M(0x59607a,.9), cm=M(0x8a92b0,.8);
+  const rMinX=rx-rw/2-0.25, rMaxX=rx+rw/2+0.25, rMinZ=rz-rd/2-0.25, rMaxZ=rz+rd/2+0.25;
+  const hMinX=hx-hw/2, hMaxX=hx+hw/2, hMinZ=hz-hd/2, hMaxZ=hz+hd/2;
+  const vMinX=vx-vw/2, vMaxX=vx+vw/2, vMinZ=vz-vd/2, vMaxZ=vz+vd/2;
+  const floorY = top - 5.4;
+
+  const fT=0.50;
+  mesh(new T.BoxGeometry(rw, 60, fT), fm, rx, top-30.4, rz - rd/2 + fT/2);
+  mesh(new T.BoxGeometry(rw, 60, fT), fm, rx, top-30.4, rz + rd/2 - fT/2);
+  mesh(new T.BoxGeometry(fT, 60, rd-fT*2), fm, rx - rw/2 + fT/2, top-30.4, rz);
+  mesh(new T.BoxGeometry(fT, 60, rd-fT*2), fm, rx + rw/2 - fT/2, top-30.4, rz);
+  mesh(new T.BoxGeometry(rw-0.2, 54, rd-0.2), fm, rx, floorY-27.5, rz, false);
+  [[0,rd/2+.1,rw+.5,.3],[0,-rd/2-.1,rw+.5,.3],[rw/2+.1,0,.3,rd+.5],[-rw/2-.1,0,.3,rd+.5]].forEach(a=>mesh(new T.BoxGeometry(a[2],.22,a[3]),cm,rx+a[0],top+.11,rz+a[1]));
+
+  function addDeckSlab(x0, x1, z0, z1){
+    const sw=x1-x0, sd=z1-z0;
+    if(sw<0.1 || sd<0.1) return null;
+    const cx=(x0+x1)*0.5, cz=(z0+z1)*0.5;
+    mesh(new T.BoxGeometry(sw, 0.44, sd), deckM, cx, top-0.22, cz);
+    const sObj={x:cx, z:cz, hw:sw*0.5, hd:sd*0.5, top, bottom:top-0.75, roof:true};
+    solids.push(sObj);
+    return sObj;
+  }
+  const wSlab = addDeckSlab(rMinX, hMinX, rMinZ, rMaxZ);
+  addDeckSlab(hMaxX, rMaxX, rMinZ, rMaxZ);
+  addDeckSlab(hMinX, hMaxX, rMinZ, hMinZ);
+  addDeckSlab(hMinX, hMaxX, hMaxZ, rMaxZ);
+  const addSkirt=(x0,x1,z0,z1)=>{
+    const sw=x1-x0, sd=z1-z0;
+    if(sw<0.2 || sd<0.2) return;
+    solids.push({x:(x0+x1)*0.5, z:(z0+z1)*0.5, hw:sw*0.5, hd:sd*0.5, top:top-0.75, bottom:top-60});
+  };
+  addSkirt(rMinX, vMinX, rMinZ, rMaxZ);
+  addSkirt(vMaxX, rMaxX, rMinZ, rMaxZ);
+  addSkirt(vMinX, vMaxX, rMinZ, vMinZ);
+  addSkirt(vMinX, vMaxX, vMaxZ, rMaxZ);
+  if(cfg.isCitadel) citadelRoofSolid = wSlab;
+
+  const curbM=M(0x646c88,.75);
+  const cT=0.22, cH=0.52;
+  mesh(new T.BoxGeometry(hw+cT*2, cH, cT), curbM, hx, top+cH/2, hMinZ-cT/2);
+  mesh(new T.BoxGeometry(hw+cT*2, cH, cT), curbM, hx, top+cH/2, hMaxZ+cT/2);
+  mesh(new T.BoxGeometry(cT, cH, hd), curbM, hMinX-cT/2, top+cH/2, hz);
+  mesh(new T.BoxGeometry(cT, cH, hd), curbM, hMaxX+cT/2, top+cH/2, hz);
+  const glassMat=new T.MeshStandardMaterial({color:cfg.tint,emissive:cfg.em,emissiveIntensity:0.62,roughness:0.18,metalness:0.25,transparent:true,opacity:0.84});
+  const glassMesh=mesh(new T.BoxGeometry(hw-0.08, 0.24, hd-0.08), glassMat, hx, top+0.44, hz, false);
+  const bar1=new T.Mesh(new T.BoxGeometry(hw-0.12, 0.28, 0.08), curbM);
+  const bar2=new T.Mesh(new T.BoxGeometry(0.08, 0.28, hd-0.12), curbM);
+  glassMesh.add(bar1, bar2);
+  const lidSolid={x:hx, z:hz, hw:hw*0.5+0.12, hd:hd*0.5+0.12, top:top+0.56, bottom:top, disabled:false, skylightLid:true};
+  solids.push(lidSolid);
+
+  const vGrp=new T.Group(); world.add(vGrp);
+  const wallM=M(cfg.wallCol, .82), flrM=M(cfg.floorCol, .68), trimNeonM=new T.MeshBasicMaterial({color:cfg.trimCol});
+  const flrMesh=new T.Mesh(new T.BoxGeometry(vw+0.8, 0.5, vd+0.8), flrM);
+  flrMesh.position.set(vx, floorY-0.25, vz); flrMesh.receiveShadow=true; vGrp.add(flrMesh);
+  solids.push({x:vx, z:vz, hw:vw*0.5+0.4, hd:vd*0.5+0.4, top:floorY, bottom:floorY-2.2, interior:true});
+  const wH=5.4, wT=0.45;
+  const addVWall=(wx, wz, ww, wd)=>{
+    const wm=new T.Mesh(new T.BoxGeometry(ww, wH, wd), wallM);
+    wm.position.set(wx, floorY+wH*0.5, wz); wm.receiveShadow=true; vGrp.add(wm);
+    solids.push({x:wx, z:wz, hw:ww*0.5, hd:wd*0.5, top:top, bottom:floorY, interior:true});
+  };
+  addVWall(vx, vMinZ-wT/2, vw+wT*2, wT);
+  addVWall(vx, vMaxZ+wT/2, vw+wT*2, wT);
+  addVWall(vMinX-wT/2, vz, wT, vd);
+  addVWall(vMaxX+wT/2, vz, wT, vd);
+  for(const [sx,sz,sw,sd] of [[vx,vMinZ+0.05,vw-0.2,0.08],[vx,vMaxZ-0.05,vw-0.2,0.08],[vMinX+0.05,vz,0.08,vd-0.2],[vMaxX-0.05,vz,0.08,vd-0.2]]){
+    const st=new T.Mesh(new T.BoxGeometry(sw, 0.14, sd), trimNeonM); st.position.set(sx, floorY+0.28, sz); vGrp.add(st);
+    const st2=new T.Mesh(new T.BoxGeometry(sw, 0.10, sd), trimNeonM); st2.position.set(sx, floorY+3.8, sz); vGrp.add(st2);
+  }
+  const shaftBeam=new T.Mesh(
+    new T.CylinderGeometry(Math.min(hw,hd)*0.44, Math.min(hw,hd)*0.56, 5.2, 12, 1, true),
+    new T.MeshBasicMaterial({color:cfg.tint,transparent:true,opacity:0.0,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending})
+  );
+  shaftBeam.position.set(hx, floorY+2.6, hz); vGrp.add(shaftBeam);
+
+  const safeG=new T.Group(); safeG.position.set(cfg.safeX, floorY, cfg.safeZ); vGrp.add(safeG);
+  const ped=new T.Mesh(new T.BoxGeometry(1.75, 0.32, 1.55), M(0x30364c,.6,.3)); ped.position.y=0.16; safeG.add(ped);
+  const sBody=new T.Mesh(new T.BoxGeometry(1.36, 1.38, 1.18), M(0x28324c,.4,.55)); sBody.position.y=1.01; sBody.castShadow=true; safeG.add(sBody);
+  const sTrim=new T.Mesh(new T.BoxGeometry(1.42, 0.16, 1.24), M(0xe8b82c,.3,.6)); sTrim.position.y=1.64; safeG.add(sTrim);
+  const sDoor=new T.Group(); sDoor.position.set(-0.62, 1.01, 0.60); safeG.add(sDoor);
+  const sDoorM=new T.Mesh(new T.BoxGeometry(1.24, 1.24, 0.12), M(0x3a4464,.35,.55)); sDoorM.position.x=0.62; sDoor.add(sDoorM);
+  const sDial=new T.Mesh(new T.TorusGeometry(0.24, 0.055, 6, 14), M(0xf2c434,.25,.7)); sDial.position.set(0.62, 0, 0.08); sDoor.add(sDial);
+  const sGem=new T.Mesh(new T.OctahedronGeometry(0.18, 0), new T.MeshBasicMaterial({color:cfg.trimCol})); sGem.position.set(0.62, 0, 0.11); sDoor.add(sGem);
+  const sLoot=new T.Mesh(new T.OctahedronGeometry(0.32, 0), new T.MeshBasicMaterial({color:0xffe466})); sLoot.position.set(0, 1.02, 0.05); safeG.add(sLoot);
+  solids.push({x:cfg.safeX, z:cfg.safeZ, hw:0.78, hd:0.68, top:floorY+1.68, bottom:floorY, interior:true});
+
+  const laserMat=new T.MeshBasicMaterial({color:cfg.laserCol,transparent:true,opacity:0.88,blending:T.AdditiveBlending});
+  const emitM=M(0x23283c,.45,.6);
+  const lasers=[];
+  if(cfg.laserType==='rotCross'){
+    const hub=new T.Group(); hub.position.set(vx, floorY, vz); vGrp.add(hub);
+    const post=new T.Mesh(new T.CylinderGeometry(0.22,0.28,1.55,10), emitM); post.position.y=0.775; hub.add(post);
+    const len=vw-1.2;
+    const b1=new T.Mesh(new T.CylinderGeometry(0.055,0.055,len,8), laserMat); b1.rotation.z=Math.PI/2; b1.position.y=0.92; hub.add(b1);
+    const b2=new T.Mesh(new T.CylinderGeometry(0.055,0.055,len,8), laserMat); b2.rotation.x=Math.PI/2; b2.position.y=0.92; hub.add(b2);
+    lasers.push({type:'rotCross', hub, cx:vx, cz:vz, y:floorY+0.92, halfLen:len*0.5, spd:cfg.laserSpd||1.05, ang:0});
+  } else if(cfg.laserType==='sweep'){
+    const len=vw-0.5;
+    for(const [iy, spd, ph] of [[0.82, 1.55, 0.0], [1.95, 1.25, 1.9]]){
+      const bm=new T.Mesh(new T.CylinderGeometry(0.055,0.055,len,8), laserMat);
+      bm.rotation.z=Math.PI/2; bm.position.set(vx, floorY+iy, vz); vGrp.add(bm);
+      lasers.push({type:'sweepZ', mesh:bm, cx:vx, minZ:vMinZ+1.3, maxZ:vMaxZ-1.3, y:floorY+iy, halfLen:len*0.5, spd, ph, curZ:vz});
+    }
+  } else {
+    const hub=new T.Group(); hub.position.set(vx, floorY, vz-0.4); vGrp.add(hub);
+    const post=new T.Mesh(new T.CylinderGeometry(0.22,0.28,1.35,10), emitM); post.position.y=0.675; hub.add(post);
+    const lenR=Math.min(vw,vd)-1.5;
+    const b1=new T.Mesh(new T.CylinderGeometry(0.055,0.055,lenR,8), laserMat); b1.rotation.z=Math.PI/2; b1.position.y=0.88; hub.add(b1);
+    lasers.push({type:'rotBar', hub, cx:vx, cz:vz-0.4, y:floorY+0.88, halfLen:lenR*0.5, spd:1.35, ang:0});
+    const lenS=vw-0.6;
+    const bm=new T.Mesh(new T.CylinderGeometry(0.055,0.055,lenS,8), laserMat);
+    bm.rotation.z=Math.PI/2; bm.position.set(vx, floorY+1.95, vz); vGrp.add(bm);
+    lasers.push({type:'sweepZ', mesh:bm, cx:vx, minZ:vMinZ+1.4, maxZ:vMaxZ-1.6, y:floorY+1.95, halfLen:lenS*0.5, spd:1.45, ph:0.8, curZ:vz});
+  }
+
+  vSpringQueue.push({x: hx + hw*0.26, y: floorY, z: hz, power: 22.2, vaultExit:true});
+  vPipeQueue.push([hMinX + 0.20, floorY + 0.20, top + 0.15, hz, 1, 0, hMinX - 0.85, top + 0.05, hz]);
+
+  vaults.push({
+    name:cfg.name, rx, rz, roofTop:top, floorY,
+    hx, hz, hw, hd, vx, vz, vw, vd, vMinX, vMaxX, vMinZ, vMaxZ,
+    glassMesh, lidSolid, shaftBeam, lightCol:cfg.trimCol,
+    safeG, sDoor, sDial, sGem, sLoot, safeX:cfg.safeX, safeZ:cfg.safeZ, safeHp:2, safeBroken:false,
+    lasers, broken:false, laserHitCd:0
+  });
+}
+
+roofWithVault(-46, 20, 20, 22, 4.2, 4,  -42.5, 24.5, 4.2, 3.4,  -43.5, 23.0, 11.0, 11.0, {
+  name:'Le Château Laser Vault', tint:0xdf72ff, em:0x58146e, wallCol:0x2b153d, floorCol:0x1b102c, trimCol:0xf058ff, laserCol:0xff2858,
+  safeX:-46.8, safeZ:19.2, laserType:'rotCross', laserSpd:1.10
+});
+roofWithVault( 45, 32, 20, 20, 6.4, 3,   40.5, 27.5, 4.2, 3.6,   42.5, 29.5, 11.0, 11.0, {
+  name:'Opera House Vault', tint:0x7ee6c4, em:0x145044, wallCol:0x163638, floorCol:0x102428, trimCol:0x58ffb8, laserCol:0xff3844,
+  safeX: 46.2, safeZ:33.2, laserType:'sweep'
+});
+roofWithVault(  0,-186,22, 20,29.0, 1,    0.0,-181.6, 4.0, 2.6,    0.0,-183.5, 12.0, 10.6, {
+  name:"Tour d'Or Royal Vault", tint:0xffe488, em:0x5a4010, wallCol:0x242848, floorCol:0x181c36, trimCol:0xffdc58, laserCol:0xff3048,
+  safeX: 0.0, safeZ:-187.2, laserType:'combo', isCitadel:true
+});
 
 // Clean rooftop architectural detail helpers (skylights & penthouse towers — climbable without clutter!)
 function skylight(x,z,w,d,base,tint=0x76b8e8,em=0x1b3a66){
@@ -683,11 +899,8 @@ skylight(45,-1,4.0,3.6,3.8);
 skylight(41,-99,3.8,3.2,17.6);
 block(-33,-68,2.2,2.0,1.2,12.0,0xc9a05a);
 block(43,-42,2.2,2.2,1.2,11.2,0x4d8c96);
-// Skylights & stepping crates on the 6 new rooftops!
-skylight(-42.5,24.5,4.2,3.4,4.2,0xdf72ff,0x58146e); // Neon magenta nightclub skylight!
-skylight( 40.5,27.5,4.2,3.6,6.4,0x7ee6c4,0x145044); // Opera patina skylight!
+// Skylights & stepping crates on the new rooftops (Château, Opera & Tour d'Or skylights are smashable Laser Vaults!)
 skylight(-62.5,-47.5,3.6,3.2,14.8,0xffca7a,0x5a3210); // Warm Montmartre loft skylight!
-skylight(  0.0,-181.6,4.0,2.6,29.0,0xffe488,0x5a4010); // Golden Citadel skylight!
 block(-35.5,-169.5,2.2,2.0,1.2,24.8,0xc9a05a);
 block( 35.5,-169.5,2.2,2.0,1.2,24.8,0x4d8c96);
 
@@ -891,7 +1104,13 @@ const clockHands=[];
 }
 
 // 5. LANDMARK B — East Belfry Canopy & Swinging Golden Cathedral Bell on EastBellTwr (49, -50, top=19.0)!
-let belfryBell=null;
+let belfryBell=null, bellSwingAmp=0, bellRingCd=0, bellWaveT=0;
+const bellPos=new T.Vector3(50.2, 20.6, -51.2);
+const bellRingMesh=new T.Mesh(
+  new T.RingGeometry(0.55, 1.05, 32),
+  new T.MeshBasicMaterial({color:0xffdf66,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending})
+);
+bellRingMesh.rotation.x=-Math.PI/2; bellRingMesh.position.set(50.2, 19.3, -51.2); scene.add(bellRingMesh);
 {
   const bg=new T.Group(); bg.position.set(50.2,19.15,-51.2); world.add(bg);
   const colM=M(0x3a3d56,.6,.35), roofM=M(0x282744,.8);
@@ -1071,6 +1290,12 @@ const springs=[];
   addSpring(-38.0,  3.2, -33.2, 20.8); // West Plaza -> launches up toward West Clocktower!
   addSpring( 46.5,  3.8,  -7.5, 20.4); // East Terrace -> launches up toward East Bell Roof!
   addSpring(  0.0, 25.2,-150.5, 20.5); // Goal Roof -> launches straight up to Lookout / Tour d'Or Sky-Bridge!
+  for(const vs of vSpringQueue){
+    addSpring(vs.x, vs.y, vs.z, vs.power);
+    const spObj=springs[springs.length-1];
+    spObj.r = 1.05; spObj.vaultExit = true;
+    spObj.g.scale.set(0.76, 0.85, 0.76);
+  }
 }
 
 // Cooper Gang Getaway Van parked on Start Roof South-West (-18.0, 0.0, 31.5) + Heist Extraction Beacon!
@@ -1542,6 +1767,7 @@ addPipe( 45.75,  6.6, 13.75,  35.5, -1, 0,  47.2, 13.65,  35.5);
 addPipe(-66.85, 15.0, 25.15, -55.5,  1, 0, -68.2, 25.05, -55.5);
 addPipe(  0.00, 29.2, 39.35,-185.65, 0, 1,   0.0, 39.25,-187.2);
 addPipe( -6.00, 24.0, 29.15,-175.55, 0, 1,  -6.0, 29.05,-177.2);
+for(const vp of vPipeQueue) addPipe(...vp);
 
 // 3D Blue Lock-On Indicator Halo
 const lockHalo=new T.Group();
@@ -1686,7 +1912,7 @@ function shatterBottle(bt){
   [ 42.0, 17.6, -96.0, true],  [ 36.0, 22.4,-140.0, true],
   // High Spine, Goal Roof, Sky-Bridges & Tour d'Or Citadel (6)
   [  0.0, 20.0,-112.0, true],  [  5.0, 25.2,-144.0, true],  [-32.0, 24.8,-166.0, true],
-  [ 32.0, 24.8,-166.0, true],  [  0.0, 29.55,-181.6, true], [  2.1, 39.2,-187.2, true]
+  [ 32.0, 24.8,-166.0, true],  [  0.0, 29.62,-181.6, false], [  2.1, 39.2,-187.2, true]
 ].forEach(b=>addBottle(...b));
 
 // ---------- Sly Cooper Model: Unified Sly Blue, Trim Collar, Side-Angled Ears, All-Blue Cap & True Cane Grip ----------
@@ -1694,7 +1920,7 @@ const outlineMat=new T.MeshBasicMaterial({color:0x14121e,side:T.BackSide});
 
 // Accurate sRGB->Linear helper so solid colors & CanvasTextures render at the EXACT SAME shade under sRGBEncoding!
 const sCol=hex=>new T.Color(hex).convertSRGBToLinear();
-const FM=(c,r=.76,m=0)=>new T.MeshStandardMaterial({color:sCol(c),roughness:r,metalness:m,flatShading:true});
+const FM=(c,r=.76,m=0)=>applyMoonRim(new T.MeshToonMaterial({color:sCol(c),gradientMap:celGrad4,flatShading:true}), 0.42);
 
 function addInkOutline(meshObj, thickness=0.0085){
   const g=meshObj.geometry.clone();
@@ -1791,7 +2017,7 @@ const buckleMat=(()=>{
   g.fillStyle='#f4cf4a';
   g.beginPath();g.moveTo(56,64);g.lineTo(64,52);g.lineTo(72,64);g.lineTo(64,86);g.closePath();g.fill();
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;
-  return new T.MeshStandardMaterial({map:t,roughness:.36,metalness:.32,flatShading:true});
+  return applyMoonRim(new T.MeshToonMaterial({map:t,gradientMap:celGrad4,flatShading:true}), 0.42);
 })();
 
 // Expressive Warm-Brown Almond Eyes
@@ -1836,7 +2062,7 @@ const pantsMat=(()=>{
     g.fillRect(i*22+6,0,5,128);
   }
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;
-  return new T.MeshStandardMaterial({map:t,roughness:.86,metalness:0,flatShading:true});
+  return applyMoonRim(new T.MeshToonMaterial({map:t,gradientMap:celGrad4,flatShading:true}), 0.36);
 })();
 
 const tailMat=(()=>{
@@ -1853,7 +2079,7 @@ const tailMat=(()=>{
     g.fillStyle=gr;g.fillRect(0,y0-6,128,(y1-y0)+12);
   }
   const t=new T.CanvasTexture(c);t.flipY=false;t.wrapS=T.RepeatWrapping;t.encoding=T.sRGBEncoding;
-  return new T.MeshStandardMaterial({map:t,roughness:.88,metalness:0,flatShading:true});
+  return applyMoonRim(new T.MeshToonMaterial({map:t,gradientMap:celGrad4,flatShading:true}), 0.40);
 })();
 
 const woodM=(()=>{
@@ -1861,7 +2087,7 @@ const woodM=(()=>{
   g.fillStyle='#522812';g.fillRect(0,0,32,128);
   for(let i=0;i<18;i++){g.fillStyle=i%2?'#3d1c0a':'#66341a';g.fillRect(i*2,0,1.5,128)}
   const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;
-  return new T.MeshStandardMaterial({map:t,color:0x5e2f16,roughness:.74,metalness:.04});
+  return applyMoonRim(new T.MeshToonMaterial({map:t,color:0x783e20,gradientMap:celGrad4}), 0.30);
 })();
 
 // True sRGB-calibrated Sly 2/3 Material Palette (rich medium-cool grey fur, deep charcoal mask, rich gold!)
@@ -1874,8 +2100,8 @@ const furL       = furLightM;
 const blk        = FM(0x1b1a24, .50);
 const red        = FM(0x8e3824, .76); // Warm leather-crimson thigh pouch
 const white      = FM(0xe8e4dc, .38);
-const goldM      = new T.MeshStandardMaterial({color:sCol(0xe0ae22),roughness:.38,metalness:.36,emissive:sCol(0x3a2400),emissiveIntensity:.14,flatShading:true});
-const goldEdgeM  = new T.MeshStandardMaterial({color:sCol(0xb88612),roughness:.44,metalness:.46,emissive:sCol(0x221400),emissiveIntensity:.10,flatShading:true});
+const goldM      = applyMoonRim(new T.MeshToonMaterial({color:sCol(0xe8b626),gradientMap:celGrad4,emissive:sCol(0x422800),emissiveIntensity:.18,flatShading:true}), 0.45);
+const goldEdgeM  = applyMoonRim(new T.MeshToonMaterial({color:sCol(0xc49014),gradientMap:celGrad4,emissive:sCol(0x261600),emissiveIntensity:.14,flatShading:true}), 0.40);
 const earDarkM   = FM(0x3c3a44, .88);
 
 const G3=(p,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
@@ -2481,7 +2707,7 @@ const gliderCanopyMesh=(()=>{
   g.beginPath();g.moveTo(46,-8);g.lineTo(10,8);g.lineTo(40,14);g.closePath();g.fill();
   g.restore();
   const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;
-  const mat=new T.MeshStandardMaterial({map:tex,roughness:.62,metalness:.06,side:T.DoubleSide});
+  const mat=applyMoonRim(new T.MeshToonMaterial({map:tex,gradientMap:celGrad4,side:T.DoubleSide}), 0.34);
 
   // Curved arched hang-glider wing surface (span X = ±1.36m, chord Z = -0.58..+0.60m, arched smoothly over Sly!)
   const nx=18, nz=8;
@@ -2750,6 +2976,77 @@ const slamRing=new T.Mesh(
 slamRing.rotation.x=-Math.PI/2;
 scene.add(slamRing);
 
+// Procedural 1-2 Frame Comic Combat Smear Arc (crisp speed-streak flash on finishers, uppercuts, dive-slams & fast swings!)
+const smearMesh=(()=>{
+  const c=document.createElement('canvas'); c.width=256; c.height=128; const g=c.getContext('2d');
+  const gx=g.createLinearGradient(0,0,256,0);
+  gx.addColorStop(0.00,'rgba(255,215,75,0.0)');
+  gx.addColorStop(0.32,'rgba(255,210,70,0.48)');
+  gx.addColorStop(0.76,'rgba(255,248,196,0.92)');
+  gx.addColorStop(0.95,'rgba(255,255,255,0.98)');
+  gx.addColorStop(1.00,'rgba(255,255,255,0.0)');
+  g.fillStyle=gx; g.fillRect(0,0,256,128);
+  g.fillStyle='rgba(255,255,255,0.55)';
+  g.fillRect(48, 12, 186, 10);
+  g.fillRect(72, 34, 168, 7);
+  g.fillRect(92, 62, 140, 5);
+  g.globalCompositeOperation='destination-in';
+  const gy=g.createLinearGradient(0,0,0,128);
+  gy.addColorStop(0.0,'rgba(255,255,255,0.15)');
+  gy.addColorStop(0.28,'rgba(255,255,255,1.0)');
+  gy.addColorStop(0.78,'rgba(255,255,255,0.65)');
+  gy.addColorStop(1.0,'rgba(255,255,255,0.0)');
+  g.fillStyle=gy; g.fillRect(0,0,256,128);
+  const tex=new T.CanvasTexture(c); tex.encoding=T.sRGBEncoding;
+  const SEGS=16, pos=[], uv=[], idx=[];
+  for(let i=0;i<=SEGS;i++){
+    const u=i/SEGS;
+    const ang=-1.28 + u*2.56;
+    const ca=Math.cos(ang), sa=Math.sin(ang);
+    const rIn=0.58 + (1-u)*0.22, rOut=1.88 - Math.pow(1-u,2)*0.32;
+    pos.push(sa*rIn, 0, ca*rIn,  sa*rOut, 0, ca*rOut);
+    uv.push(u, 1,  u, 0);
+  }
+  for(let i=0;i<SEGS;i++){const k=i*2; idx.push(k,k+1,k+2, k+1,k+3,k+2);}
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv,2));
+  geo.setIndex(idx);
+  const mat=new T.MeshBasicMaterial({map:tex,color:0xffdf68,transparent:true,opacity:0,blending:T.AdditiveBlending,side:T.DoubleSide,depthWrite:false});
+  const m=new T.Mesh(geo,mat);
+  m.visible=false; rig.add(m);
+  return m;
+})();
+let smearT=0, smearDur=0.075, smearFired=false;
+function triggerSmear(kind){
+  smearDur = (kind==='fin'||kind==='dive') ? 0.088 : 0.068;
+  smearT = smearDur;
+  smearMesh.visible = true;
+  smearMesh.material.color.setHex(P.upg.shock ? 0x76ecff : (kind==='up' ? 0xffb848 : 0xffe478));
+  smearMesh.scale.set(1,1,1);
+  if(kind==='fin'){
+    smearMesh.position.set(0.06, 1.25, 0.35);
+    smearMesh.rotation.set(0.18, 0, Math.PI*0.5);
+    smearMesh.scale.set(1.18, 1.18, 1.18);
+  } else if(kind==='up'){
+    smearMesh.position.set(0.08, 1.12, 0.40);
+    smearMesh.rotation.set(-0.22, Math.PI, -Math.PI*0.5);
+    smearMesh.scale.set(1.12, 1.12, 1.12);
+  } else if(kind==='dive'){
+    smearMesh.position.set(0, 0.35, 0.15);
+    smearMesh.rotation.set(0, 0, 0);
+    smearMesh.scale.set(1.48, 1.48, 1.48);
+  } else if(kind==='back'){
+    smearMesh.position.set(0, 1.05, 0.25);
+    smearMesh.rotation.set(0.14, 0, 0.22);
+    smearMesh.scale.set(-1.05, 1.05, 1.05);
+  } else {
+    smearMesh.position.set(0, 1.05, 0.25);
+    smearMesh.rotation.set(0.14, 0, -0.22);
+    smearMesh.scale.set(1.05, 1.05, 1.05);
+  }
+}
+
 // Comic golden impact starburst on cane target hits!
 const hitStarTex=(()=>{
   const c=document.createElement('canvas');c.width=128;c.height=128;const g=c.getContext('2d');
@@ -2850,6 +3147,12 @@ const smokeRing=new T.Mesh(
   new T.MeshBasicMaterial({color:0xb876ff,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending})
 );
 smokeRing.rotation.x=-Math.PI/2; scene.add(smokeRing);
+const radioRing=new T.Mesh(
+  new T.RingGeometry(0.32, 0.62, 24),
+  new T.MeshBasicMaterial({color:0xff4438,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending})
+);
+radioRing.rotation.x=-Math.PI/2; scene.add(radioRing);
+let radioRingT=0;
 const lureRing=new T.Mesh(
   new T.RingGeometry(0.35,0.68,28),
   new T.MeshBasicMaterial({color:0xffdc58,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending})
@@ -2962,7 +3265,7 @@ const guardAssets=(()=>{
   const teleFillGeo=new T.CircleGeometry(2.25,28); teleFillGeo.rotateX(-Math.PI/2);
   const pouchGeo=new T.SphereGeometry(0.115,8,6); pouchGeo.scale(0.95,1.18,0.78);
   const pouchNeckGeo=new T.CylinderGeometry(0.055,0.085,0.06,7);
-  const pouchMat=new T.MeshStandardMaterial({color:sCol(0xf0be26),emissive:sCol(0x664000),emissiveIntensity:0.42,roughness:0.32,metalness:0.65,flatShading:true});
+  const pouchMat=applyMoonRim(new T.MeshToonMaterial({color:sCol(0xf0be26),gradientMap:celGrad4,emissive:sCol(0x664000),emissiveIntensity:0.44,flatShading:true}), 0.44);
 
   return {gRed,gRedD,gHeavyRed,gIron,gBrass,gPants,gFur,gFurL,gFlash,gLens,gShock,alertMat,torsoGeo,pelvisGeo,beltGeo,collarGeo,neckGeo,headGeo,maskBandGeo,capGeo,visorGeo,earGeo,thighGeo,calfGeo,bootGeo,sleeveGeo,forearmGeo,cuffGeo,gloveGeo,gTailGeo,batonGeo,lensGeo,coneGeo,discGeo,hpPipGeo,hpPipSmGeo,armorDiaGeo,cuirassGeo,pauldronGeo,helmetGeo,crestGeo,halberdShaftGeo,halberdBladeGeo,halberdGlowGeo,teleOuterGeo,teleFillGeo,pouchGeo,pouchNeckGeo,pouchMat};
 })();
@@ -3124,7 +3427,7 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
     face:face0, spawnFace:face0, hp:maxHp, maxHp, regenIdleT:0, regenTickT:0, armorBrokenT:0,
     atkState:'none', atkT:0, atkCd:0,
     dead:false, koT:0, airborne:false,
-    vx:0, vy:0, vz:0, stunT:0, alertT:0, spinA:0, walkPh:Math.random()*6.28
+    vx:0, vy:0, vz:0, stunT:0, alertT:0, radioT:0, radioCd:0, radioAlertT:0, radioTarget:null, spinA:0, walkPh:Math.random()*6.28
   });
 }
 
@@ -3528,6 +3831,251 @@ function updateInspector(dt, t){
   F.g.rotation.set(0, F.face, 0);
 }
 
+// ---------- NEW ENEMY ARCHETYPE: 5 ROOFTOP CROW SNIPERS (Laser Sights, Lock-On Telegraph & Parryable Bolts!) ----------
+const snipers=[], sniperBolts=[];
+const sniperBoltGeo=new T.CylinderGeometry(0.065, 0.065, 0.95, 8); sniperBoltGeo.rotateX(Math.PI/2);
+
+const crowAssets=(()=>{
+  const cFeather = FM(0x1e2036, .74, .06);
+  const cCoat    = FM(0x2a2448, .72, .05);
+  const cBeret   = FM(0xb82238, .68, .04);
+  const cBeak    = FM(0xe8b228, .42, .22);
+  const cIron    = FM(0x22283a, .40, .62);
+  const cLens    = new T.MeshBasicMaterial({color:0x42f4ff});
+  const bodyG = toFaceted(buildLoft([
+    {y:0.00,rx:0.12,rz:0.11},{y:0.22,rx:0.17,rz:0.14},{y:0.46,rx:0.15,rz:0.13},{y:0.56,rx:0.09,rz:0.09}
+  ],10,true,true));
+  const headG = toFaceted(new T.SphereGeometry(0.145, 10, 8));
+  const beakG = toFaceted(new T.ConeGeometry(0.055, 0.24, 6)); beakG.rotateX(Math.PI/2); beakG.translate(0, -0.02, 0.21);
+  const wingG = toFaceted(buildLoft([
+    {y:-0.42,rx:0.04,rz:0.16},{y:-0.12,rx:0.06,rz:0.22},{y:0.08,rx:0.05,rz:0.14}
+  ],6,true,true));
+  const rifleG = new T.CylinderGeometry(0.028, 0.036, 1.38, 8); rifleG.rotateX(Math.PI/2); rifleG.translate(0, 0, 0.56);
+  const scopeG = new T.CylinderGeometry(0.032, 0.032, 0.34, 8); scopeG.rotateX(Math.PI/2); scopeG.translate(0, 0.065, 0.36);
+  return {cFeather,cCoat,cBeret,cBeak,cIron,cLens,bodyG,headG,beakG,wingG,rifleG,scopeG};
+})();
+
+function addCrowSniper(x, y, z, baseYaw, sweepAmp, name){
+  const C=crowAssets;
+  const g=new T.Group();
+  const pos=new T.Vector3(x, y, z);
+  g.position.copy(pos);
+  world.add(g);
+
+  // Perch legs & hunched sniper torso
+  for(const s of [-1,1]){
+    const leg=addPart(g, new T.CylinderGeometry(0.034,0.026,0.58,6), C.cBeak, 0.004, s*0.09, 0.30, 0);
+    addPart(g, new T.BoxGeometry(0.09,0.04,0.22), C.cBeak, 0.003, s*0.09, 0.02, 0.05);
+  }
+  const cBody=G3(g, 0, 0.56, 0);
+  addPart(cBody, C.bodyG, C.cCoat, 0.007);
+  addPart(cBody, C.wingG, C.cFeather, 0.006,  0.16, 0.36, -0.04).rotation.z = -0.22;
+  addPart(cBody, C.wingG, C.cFeather, 0.006, -0.16, 0.36, -0.04).rotation.z =  0.22;
+
+  const cHead=G3(cBody, 0, 0.66, 0.02);
+  addPart(cHead, C.headG, C.cFeather, 0.007);
+  addPart(cHead, C.beakG, C.cBeak, 0.005);
+  // Crimson sniper beret + glowing cyan optical scope eye!
+  const beret=addPart(cHead, toFaceted(new T.CylinderGeometry(0.15,0.13,0.08,10)), C.cBeret, 0.005, 0, 0.13, -0.01);
+  beret.rotation.z = 0.14;
+  const eyeL=new T.Mesh(new T.SphereGeometry(0.036,8,6), C.cLens); eyeL.position.set( 0.072, 0.03, 0.115); cHead.add(eyeL);
+  const eyeR=new T.Mesh(new T.SphereGeometry(0.032,8,6), new T.MeshBasicMaterial({color:0xff4458})); eyeR.position.set(-0.072, 0.03, 0.115); cHead.add(eyeR);
+
+  // Sniper Rifle Pivot
+  const gunG=G3(cBody, -0.14, 0.44, 0.10);
+  addPart(gunG, C.rifleG, C.cIron, 0.004);
+  addPart(gunG, C.scopeG, C.cBeak, 0.003);
+  const lensM=new T.MeshBasicMaterial({color:0x42f4ff});
+  const lens=new T.Mesh(new T.SphereGeometry(0.045,8,6), lensM); lens.position.set(0, 0.02, 1.24); gunG.add(lens);
+  const muzzlePt=G3(gunG, 0, 0.02, 1.28);
+
+  // Sweeping / Lock-On Laser Sight Line
+  const laserGeo=new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3(0,0,1)]);
+  const laserMat=new T.LineBasicMaterial({color:0x42e8ff,transparent:true,opacity:0.65,blending:T.AdditiveBlending,depthWrite:false});
+  const laserLine=new T.Line(laserGeo, laserMat);
+  laserLine.frustumCulled=false; scene.add(laserLine);
+
+  // Overhead HP pips (3 HP)
+  const hpGroup=G3(g, 0, 1.85, 0); hpGroup.visible=false;
+  const hpPips=[];
+  for(let i=0;i<3;i++){
+    const pip=new T.Mesh(guardAssets.hpPipGeo, new T.MeshBasicMaterial({color:0xff4868}));
+    pip.position.x = (i-1)*0.14; hpGroup.add(pip); hpPips.push(pip);
+  }
+
+  snipers.push({
+    name, g, body:cBody, head:cHead, gunG, muzzlePt, lensM, laserLine, laserGeo, laserMat, hpGroup, hpPips,
+    pos, baseYaw, sweepAmp, face:baseYaw, ph:snipers.length*1.35,
+    hp:3, maxHp:3, dead:false, koT:0, stunT:0, state:'sweep', lockT:0, shotCd:1.2,
+    aimPt:new T.Vector3(), muzzleW:new T.Vector3(), vx:0, vy:0, vz:0, spinA:0
+  });
+}
+
+// Spawn 5 Crow Snipers perched cleanly on tall Parisian vantage towers (all climbable via pipes!)
+[
+  [-19.6,  9.6,   -1.6,  0.55, 0.85, 'Start Courtyard Crow'],
+  [-40.3, 20.8,  -74.6,  0.95, 0.90, 'Clocktower Crow'],
+  [ 43.8, 24.2,  -99.6, -1.55, 0.90, 'East Loft Crow'],
+  [-68.0, 25.0,  -54.0,  1.25, 0.85, 'Montmartre Crow'],
+  [ -6.8, 30.8, -149.2,  0.20, 0.95, 'Citadel Lookout Crow']
+].forEach(cfg=>addCrowSniper(...cfg));
+
+function koCrowSniper(sn, fx_, fz_, fromParry=false, fromTakedown=false){
+  if(sn.dead) return;
+  sn.hp = 0; sn.dead = true; sn.koT = 0.50;
+  sn.laserLine.visible = false; sn.hpGroup.visible = false;
+  sn.vx = fx_*6.5; sn.vy = 8.2; sn.vz = fz_*6.5;
+  P.gold += 20; saveProgress();
+  spawnLootCoins(sn.pos.x, sn.pos.y+0.3, sn.pos.z, 6);
+  triggerDust(sn.pos.x, sn.pos.y, sn.pos.z, 1.3);
+  addStyle(fromTakedown ? 3 : 2);
+  showToast(fromParry ? 'SNIPER PARRY K.O.! +20G' : (fromTakedown ? 'SILENT SNIPER TAKEDOWN! +20G' : 'CROW SNIPER K.O.! +20G'), 'em', 1.8);
+  spawnPopup(sn.pos.clone().add(new T.Vector3(0,1.9,0)), fromParry?'PARRY K.O. +20G':'SNIPER K.O. +20G', 'em');
+  SFX.guardKO();
+}
+
+function updateSnipers(dt, t, activeVault){
+  const swingParry = (P.atk > 0 && !caneOnBack && (1 - P.atk/P.atkDur) >= 0.08 && (1 - P.atk/P.atkDur) <= 0.78);
+  for(let i=sniperBolts.length-1;i>=0;i--){
+    const b=sniperBolts[i];
+    b.age += dt;
+    b.m.position.x += b.vx*dt; b.m.position.y += b.vy*dt; b.m.position.z += b.vz*dt;
+    if(b.age > 2.6){b.m.material.dispose(); scene.remove(b.m); sniperBolts.splice(i,1); continue;}
+    if(b.reflected){
+      const sn=b.owner;
+      if(sn && !sn.dead){
+        const dx=sn.pos.x-b.m.position.x, dy=(sn.pos.y+1.0)-b.m.position.y, dz=sn.pos.z-b.m.position.z;
+        const d=Math.hypot(dx,dy,dz)||1;
+        b.vx=(dx/d)*46; b.vy=(dy/d)*46; b.vz=(dz/d)*46;
+        b.m.lookAt(sn.pos.x, sn.pos.y+1.0, sn.pos.z);
+        if(d < 1.25){
+          b.m.material.dispose(); scene.remove(b.m); sniperBolts.splice(i,1);
+          koCrowSniper(sn, dx/d, dz/d, true, false);
+          continue;
+        }
+      }
+    } else {
+      const dx=b.m.position.x - P.pos.x, dy=b.m.position.y - (P.pos.y+0.95), dz=b.m.position.z - P.pos.z;
+      const d=Math.hypot(dx,dy,dz);
+      if(swingParry && d < 3.2){
+        b.reflected = true; b.age = 0;
+        b.m.material.color.setHex(0xffdf48); b.m.scale.setScalar(1.4);
+        SFX.parry();
+        hitSpark.position.copy(b.m.position);
+        P.hitSparkT = 0.20; P.hitStop = 0.048; P.camShake = Math.max(P.camShake, 0.18);
+        showToast('SNIPER BOLT PARRIED!', 'cy', 1.3);
+        spawnPopup(b.m.position.clone().add(new T.Vector3(0,0.6,0)), 'PARRY!', 'cy');
+        continue;
+      }
+      if(d < 0.82 && P.invulnT<=0 && P.hurtCd<=0 && !P.bino){
+        b.m.material.dispose(); scene.remove(b.m); sniperBolts.splice(i,1);
+        const hL=Math.hypot(b.vx,b.vz)||1;
+        if(P.nav.mode!=='none') detachNav(0.28);
+        if(P.gliding) setGlide(false);
+        P.vel.set((b.vx/hL)*9.5, 6.2, (b.vz/hL)*9.5);
+        P.grounded=false; P.jumps=1; P.sq=0.28; P.hurtCd=1.20;
+        $('hurtFlash').classList.add('on');
+        P.camShake = Math.max(P.camShake, 0.24);
+        SFX.hurt();
+        showToast('SNIPED! PARRY OR USE SMOKE COVER!', 'rd', 1.5);
+        continue;
+      }
+    }
+  }
+
+  for(const sn of snipers){
+    if(sn.dead){
+      if(sn.koT > 0){
+        sn.koT -= dt; sn.vy -= 22*dt;
+        sn.g.position.x += sn.vx*dt; sn.g.position.y += sn.vy*dt; sn.g.position.z += sn.vz*dt;
+        sn.spinA += dt*13;
+        sn.g.rotation.set(sn.spinA*0.5, sn.face+sn.spinA, sn.spinA*0.35);
+        sn.g.scale.setScalar(Math.max(0.05, sn.koT/0.50));
+        if(sn.koT <= 0) sn.g.visible = false;
+      }
+      continue;
+    }
+    if(sn.shotCd > 0) sn.shotCd -= dt;
+    if(sn.stunT > 0){
+      sn.stunT -= dt; sn.state = 'sweep'; sn.laserLine.visible = false;
+      sn.body.rotation.x = -0.32*Math.min(1, sn.stunT*2);
+      continue;
+    }
+    sn.body.rotation.x = 0.08;
+    const dxP=P.pos.x - sn.pos.x, dyP=(P.pos.y+1.0) - (sn.pos.y+1.1), dzP=P.pos.z - sn.pos.z;
+    const distP=Math.hypot(dxP, dyP, dzP);
+    const hDistP=Math.hypot(dxP, dzP);
+    const canSee = !P.stealthed && !P.bino && !activeVault && distP > 3.2 && distP < 42 && !solidBlocksBetween(sn.pos.x, sn.pos.y+1.2, sn.pos.z, P.pos.x, P.pos.y+1.0, P.pos.z);
+
+    if(sn.state === 'lock'){
+      sn.lockT -= dt;
+      if(!canSee && sn.lockT > 0.25){sn.state = 'sweep'; sn.shotCd = 0.9; continue;}
+      const wantF = Math.atan2(dxP, dzP);
+      sn.face += wrap(wantF - sn.face)*(1 - Math.exp(-9*dt));
+      if(sn.lockT > 0.22) sn.aimPt.set(P.pos.x, P.pos.y+0.98, P.pos.z);
+      const pitchTo = Math.atan2(sn.aimPt.y - (sn.pos.y+1.05), Math.max(0.5, Math.hypot(sn.aimPt.x-sn.pos.x, sn.aimPt.z-sn.pos.z)));
+      sn.gunG.rotation.x = -Math.max(-0.75, Math.min(0.45, pitchTo));
+      sn.g.rotation.set(0, sn.face, 0);
+      sn.g.updateMatrixWorld(true);
+      sn.muzzlePt.getWorldPosition(sn.muzzleW);
+      sn.laserLine.visible = true;
+      const lp = sn.laserGeo.attributes.position.array;
+      lp[0]=sn.muzzleW.x; lp[1]=sn.muzzleW.y; lp[2]=sn.muzzleW.z;
+      lp[3]=sn.aimPt.x;   lp[4]=sn.aimPt.y;   lp[5]=sn.aimPt.z;
+      sn.laserGeo.attributes.position.needsUpdate = true;
+      const urgent = sn.lockT < 0.32;
+      sn.laserMat.color.setHex(urgent ? 0xff2c48 : 0xffb838);
+      sn.laserMat.opacity = urgent ? (0.65 + 0.35*Math.sin(t*42)) : 0.85;
+      sn.lensM.color.setHex(urgent ? 0xff3048 : 0xffcc42);
+      if(sn.lockT <= 0){
+        sn.state = 'sweep'; sn.shotCd = 3.1;
+        const bx=sn.aimPt.x-sn.muzzleW.x, by=sn.aimPt.y-sn.muzzleW.y, bz=sn.aimPt.z-sn.muzzleW.z;
+        const bl=Math.hypot(bx,by,bz)||1;
+        const bm=new T.Mesh(sniperBoltGeo, new T.MeshBasicMaterial({color:0xff445c}));
+        bm.position.copy(sn.muzzleW); bm.lookAt(sn.aimPt);
+        scene.add(bm);
+        sniperBolts.push({m:bm, owner:sn, vx:(bx/bl)*32, vy:(by/bl)*32, vz:(bz/bl)*32, age:0, reflected:false});
+        SFX.sniperShot();
+      }
+    } else {
+      // Slow sweeping cyan laser sight scanning rooftop lanes
+      const sweepYaw = sn.baseYaw + Math.sin(t*0.58 + sn.ph)*sn.sweepAmp;
+      sn.face += wrap(sweepYaw - sn.face)*(1 - Math.exp(-5*dt));
+      sn.gunG.rotation.x = 0.26;
+      sn.g.rotation.set(0, sn.face, 0);
+      sn.g.updateMatrixWorld(true);
+      sn.muzzlePt.getWorldPosition(sn.muzzleW);
+      const swDist = 26;
+      const sx = sn.muzzleW.x + Math.sin(sn.face)*Math.cos(0.26)*swDist;
+      const sy = sn.muzzleW.y - Math.sin(0.26)*swDist;
+      const sz = sn.muzzleW.z + Math.cos(sn.face)*Math.cos(0.26)*swDist;
+      sn.laserLine.visible = (hDistP < 75);
+      if(sn.laserLine.visible){
+        const lp = sn.laserGeo.attributes.position.array;
+        lp[0]=sn.muzzleW.x; lp[1]=sn.muzzleW.y; lp[2]=sn.muzzleW.z;
+        lp[3]=sx;           lp[4]=sy;           lp[5]=sz;
+        sn.laserGeo.attributes.position.needsUpdate = true;
+        sn.laserMat.color.setHex(0x42e8ff); sn.laserMat.opacity = 0.42;
+        sn.lensM.color.setHex(0x42f4ff);
+      }
+      if(canSee && sn.shotCd <= 0){
+        const fDot = hDistP > 0.1 ? (dxP*Math.sin(sn.face) + dzP*Math.cos(sn.face))/hDistP : 1;
+        if(fDot > 0.72){
+          sn.state = 'lock'; sn.lockT = 1.15;
+          sn.aimPt.set(P.pos.x, P.pos.y+0.98, P.pos.z);
+          SFX.sniperLock();
+          showToast('CROW SNIPER LOCK-ON! ROLL OR PARRY!', 'rd', 1.3);
+        }
+      }
+    }
+    sn.hpGroup.visible = (!sn.dead && sn.hp < sn.maxHp);
+    if(sn.hpGroup.visible){
+      for(let hi=0;hi<3;hi++) sn.hpPips[hi].material.color.setHex(hi < sn.hp ? 0xff4868 : 0x3b232b);
+      sn.hpGroup.lookAt(camera.position);
+    }
+  }
+}
+
 // ---------- Input ----------
 const K={},joy={x:0,y:0};let jumpHeld=false;
 const jEl=$('joy'),stick=$('stick');let JR=64,jPid=null;
@@ -3601,13 +4149,14 @@ const J={
   rHX:-1.46, rHZ:-0.25, rKX:1.74, rFX:-0.86, rFY:-0.38,
   lSX:-0.92, lSY:0, lSZ:0.44, lEX:-0.86,
   rSX:-0.68, rSY:0, rSZ:-0.58, rEX:-0.68,
-  earP:0, capX:-0.05, capZ:-0.02
+  earP:0, capX:-0.05, capZ:-0.02,
+  ikDrop:0, ikOffL:0, ikOffR:0
 };
 
 const P={
   pos:new T.Vector3(0,0,0),vel:new T.Vector3(),face:0,prevFace:0,
   grounded:false,wasG:false,coyote:0,buf:0,jumps:0,flip:0,tripleSpin:0,tripleFx:0,tripleUnlocked:false,sq:0,landW:0,landLag:0,
-  phase:0,prevSinPh:0,airW:0,brakeW:0,
+  phase:0,prevSinPh:0,airW:0,brakeW:0,skidT:0,skidCd:0,pivotT:0,pivotDir:1,
   // Paraglider state (faster horizontal soaring + punchier Sly 2/3 sink rate!)
   gliding:false,glideVis:0,glidePitch:0,
   atk:0,atkDur:ATK_DUR,atkAir:false,atkUp:false,combo:0,airCombo:0,comboWin:0,atkBuf:0,atkBufType:'',hitDone:false,hitSet:new Set(),hurtCd:0,koCount:0,
@@ -3621,7 +4170,7 @@ const P={
   bino:false,binoFov:26,binoTarget:null,
   tnOpen:false,rain:false,bestGoal:0,bestHeistRank:'',bossKOs:0,
   thunderT:14,lightFlashT:0,district:'',distBannerT:0,
-  upg:{roll:false,boots:false,gadgets:false,magnet:false,shock:false,glider:false},
+  upg:{roll:false,boots:false,gadgets:false,magnet:false,shock:false,glider:false,alarm:false},
   heist:{active:false,stage:0,relaysHit:0,escT:0,startT:0},
   sonarT:0,sonarRingT:0,sonarTarget:null,
   idleT:0,idleAct:0,idleActT:0,idleNext:0,blinkT:3.2,
@@ -3632,7 +4181,8 @@ const P={
     from:new T.Vector3(),to:new T.Vector3(),pullPt:new T.Vector3(),
     cd:0,lastId:'',climbPh:0,climbVel:0,railSpd:0,grinding:false,pendAng:0,pendVel:0,hangSwing:0,wirePt:new T.Vector3(),hookAxis:new T.Vector3(1,0,0),burstT:0,useBuf:0,
     latchSpin:0,snapArc:0.28,canePull:0,
-    ledgePushT:0,ledgeNx:0,ledgeNz:0,ledgeTop:0,ledgeCd:0
+    ledgePushT:0,ledgeNx:0,ledgeNz:0,ledgeTop:0,ledgeCd:0,
+    shimmyPh:0,shimmyDir:0,prevShimSin:0,cornerT:0,cornerDur:0.22,cornerFaceFrom:0,cornerFaceTo:0,cornerArcX:0,cornerArcZ:0
   },
   near:null,
   last:solids[0],t0:0,won:false,coins:0,clinkT:0
@@ -3688,7 +4238,8 @@ const UPGRADES=[
   {id:'gadgets', name:'Master Gadgets',    cost:60,  desc:'Cuts Smoke Bomb (4.5s) & Coin Lure (2.0s) cooldowns and expands both stealth radii by +30%.'},
   {id:'magnet',  name:'Cooper Magnet',     cost:80,  desc:'Doubles gold coin magnet pull (6.8m), extends Chest Golden Surge to 10s & empowers cane slash shimmer.'},
   {id:'shock',   name:'Shock Cane',        cost:100, desc:'Electrifies your 3rd-Hit Slam, Dive-Slam & Cane Parries with sapphire lightning (+1 AoE DMG + 1.3s stun).'},
-  {id:'glider',  name:'Turbo Glider',      cost:120, desc:'Boosts Paraglider speed +24%, slows descent 28%, adds an updraft pop on deploy & gold-cyan wingtip trails.'}
+  {id:'glider',  name:'Turbo Glider',      cost:120, desc:'Boosts Paraglider speed +24%, slows descent 28%, adds an updraft pop on deploy & gold-cyan wingtip trails.'},
+  {id:'alarm',   name:'Alarm-Clock Decoy', cost:50,  desc:'Upgrades LURE [R] into a wind-up brass alarm clock that ticks & pulses 3 acoustic rings, pulling whole squads together!'}
 ];
 function saveProgress(){
   try{
@@ -3724,8 +4275,10 @@ function renderThiefNet(){
   const relaysDown   = searchlights.reduce((a,s)=>a+(s.active?0:1),0);
   const ownedUpgs    = UPGRADES.reduce((a,u)=>a+(P.upg[u.id]?1:0),0);
   const bossDone     = (P.bossKOs > 0 || inspector.defeated) ? 1 : 0;
-  const totalGoals   = bottles.length + guards.length + searchlights.length + crates.length + UPGRADES.length + 1;
-  const curDone      = P.coins + P.pickCount + relaysDown + brokenCrates + ownedUpgs + bossDone;
+  const vaultsDone   = vaults.reduce((a,v)=>a+(v.safeBroken?1:0),0);
+  const snipersDone  = snipers.reduce((a,s)=>a+(s.dead?1:0),0);
+  const totalGoals   = bottles.length + guards.length + searchlights.length + crates.length + vaults.length + snipers.length + UPGRADES.length + 1;
+  const curDone      = P.coins + P.pickCount + relaysDown + brokenCrates + vaultsDone + snipersDone + ownedUpgs + bossDone;
   const pct          = Math.min(100, Math.round((curDone / totalGoals) * 100));
   $('tnPct').textContent = pct + '%';
   $('tnProgFill').style.width = pct + '%';
@@ -3736,6 +4289,8 @@ function renderThiefNet(){
     '<span>Relays <b>'+relaysDown+'/'+searchlights.length+'</b></span>'+
     '<span>Crates <b>'+brokenCrates+'/'+crates.length+'</b></span>'+
     '<span>Inspector Foxx <b>'+(P.bossKOs>0 ? (P.bossKOs+' K.O.') : 'Active')+'</b></span>'+
+    '<span>Vaults <b>'+vaultsDone+'/'+vaults.length+'</b></span>'+
+    '<span>Crow Snipers <b>'+snipersDone+'/'+snipers.length+'</b></span>'+
     (P.bestGoal>0 ? '<span>Best Sprint <b>'+P.bestGoal.toFixed(1)+'s</b></span>' : '')+
     (P.bestHeistRank ? '<span>Best Heist <b>Rank '+P.bestHeistRank+'</b></span>' : '');
   const grid=$('tnGrid');
@@ -3890,7 +4445,7 @@ function useSmokeBomb(){
   for(const g of guards){
     if(g.dead) continue;
     if(Math.hypot(g.pos.x-origin.x, g.pos.z-origin.z) < (mg?8.6:6.8) && Math.abs(g.pos.y-origin.y) < 3.0){
-      g.alertT = 0; g.atkState='none'; if(g.teleRing) g.teleRing.visible=false;
+      g.alertT = 0; g.radioT = 0; g.radioAlertT = 0; g.radioTarget = null; g.atkState='none'; if(g.teleRing) g.teleRing.visible=false;
       g.stunT = Math.max(g.stunT, 1.45);
       g.lureT = 2.6; g.lurePos = origin.clone();
       blinded++;
@@ -3900,19 +4455,42 @@ function useSmokeBomb(){
   spawnPopup(origin.clone().add(new T.Vector3(0,1.9,0)), 'SMOKE!', 'cy');
 }
 
-// Thief Gadget 2: Golden Coin Lure Distraction (R / LURE)
+// Sculpted Wind-Up Brass Alarm Clock Decoy (shared geometries, zero GPU leaks!)
+const alarmClockGeos=(()=>{
+  const body=new T.CylinderGeometry(0.20, 0.20, 0.14, 14); body.rotateX(Math.PI/2);
+  const face=new T.CircleGeometry(0.16, 12); face.translate(0, 0, 0.075);
+  const bell=new T.SphereGeometry(0.085, 8, 6);
+  const key=new T.BoxGeometry(0.12, 0.04, 0.03);
+  const faceM=new T.MeshBasicMaterial({color:0xfff6d8});
+  return {body, face, bell, key, faceM};
+})();
+function makeAlarmClockMesh(){
+  const g=new T.Group();
+  g.add(new T.Mesh(alarmClockGeos.body, goldM));
+  g.add(new T.Mesh(alarmClockGeos.face, alarmClockGeos.faceM));
+  const bL=new T.Mesh(alarmClockGeos.bell, goldEdgeM); bL.position.set(-0.15, 0.17, 0); g.add(bL);
+  const bR=new T.Mesh(alarmClockGeos.bell, goldEdgeM); bR.position.set( 0.15, 0.17, 0); g.add(bR);
+  const kM=new T.Mesh(alarmClockGeos.key, ironM); kM.position.set(0, 0, -0.09); g.add(kM);
+  return g;
+}
+
+// Thief Gadget 2: Golden Coin Lure / Wind-Up Alarm-Clock Decoy (R / LURE)
 function throwLureCoin(){
   if(P.bino || P.tnOpen || P.lureCd > 0) return;
-  P.lureCd = P.upg.gadgets ? 2.0 : 3.5;
+  const isAlarm = !!P.upg.alarm;
+  P.lureCd = P.upg.gadgets ? (isAlarm ? 3.2 : 2.0) : (isAlarm ? 4.8 : 3.5);
   P.gadgetAnim = 'lure'; P.gadgetDur = 0.26; P.gadgetT = 0.26;
   const fx_=Math.sin(P.face), fz_=Math.cos(P.face);
-  const m=new T.Mesh(coinGeo, coinMat);
-  m.scale.setScalar(1.35);
+  const m = isAlarm ? makeAlarmClockMesh() : new T.Mesh(coinGeo, coinMat);
+  if(!isAlarm) m.scale.setScalar(1.35);
   m.position.set(P.pos.x + fx_*0.45, P.pos.y + 1.35, P.pos.z + fz_*0.45);
   scene.add(m);
-  lureCoins.push({m, vx:fx_*11.0 + P.vel.x*0.35, vy:5.0, vz:fz_*11.0 + P.vel.z*0.35, landed:false, age:0, dur:4.4});
+  lureCoins.push({
+    m, isAlarm, vx:fx_*11.0 + P.vel.x*0.35, vy:5.0, vz:fz_*11.0 + P.vel.z*0.35,
+    landed:false, age:0, dur:isAlarm ? 6.4 : 4.4, pulseT:0, tickT:0, pulses:0, groundY:P.pos.y
+  });
   SFX.coinToss();
-  showToast('COIN LURE TOSSED', '', 1.1);
+  showToast(isAlarm ? 'ALARM-CLOCK DECOY TOSSED!' : 'COIN LURE TOSSED', isAlarm ? 'cy' : '', 1.25);
 }
 
 // Thief Gadget 3: First-Person Binocucom Scope (B / Scope)
@@ -3999,7 +4577,7 @@ function findWallKick(){
   if(P.grounded || P.gliding || P.nav.mode!=='none' || P.wallKickCd>0) return null;
   const p=P.pos;
   for(const so of solids){
-    if(so.top <= p.y + 1.15 || so.bottom >= p.y + 0.45) continue;
+    if(so.disabled || so.interior || so.top <= p.y + 1.15 || so.bottom >= p.y + 0.45) continue;
     const dx=p.x - so.x, dz=p.z - so.z;
     const faces=[
       [ 1, 0,  dx - so.hw, dz, so.hd],
@@ -4082,6 +4660,7 @@ function pressGlide(){
 // Strict Sly 2/3 Blue-Sparkle Detection (Button-Only! Inverted Overhead Cone above Wires & Spires, No Side Drift!)
 function solidBlocksBetween(ax, ay, az, bx, by, bz){
   for(const so of solids){
+    if(so.disabled) continue;
     const minY = Math.min(ay, by) + 0.15, maxY = Math.max(ay, by) - 0.15;
     if(so.top <= minY || so.bottom >= maxY) continue;
     for(let k=1;k<=3;k++){
@@ -4093,6 +4672,49 @@ function solidBlocksBetween(ax, ay, az, bx, by, bz){
     }
   }
   return false;
+}
+
+function findTakedownTarget(){
+  if((P.nav.mode!=='spire' && P.nav.mode!=='rail') || P.nav.snapT>0 || P.bino) return null;
+  let best=null, bestSc=1e9;
+  for(const g of guards){
+    if(g.dead || g.alertT>0 || g.airborne) continue;
+    const dy = P.pos.y - g.pos.y;
+    if(dy < 1.0 || dy > 10.5) continue;
+    const hd = Math.hypot(g.pos.x - P.pos.x, g.pos.z - P.pos.z);
+    if(hd < 7.2){
+      const sc = hd + Math.abs(dy - 4.0)*0.3;
+      if(sc < bestSc){bestSc=sc; best={kind:'guard', obj:g, pos:g.pos};}
+    }
+  }
+  for(const sn of snipers){
+    if(sn.dead || sn.state==='lock') continue;
+    const dy = P.pos.y - sn.pos.y;
+    if(dy < 0.8 || dy > 10.5) continue;
+    const hd = Math.hypot(sn.pos.x - P.pos.x, sn.pos.z - P.pos.z);
+    if(hd < 7.2){
+      const sc = hd + Math.abs(dy - 3.5)*0.3;
+      if(sc < bestSc){bestSc=sc; best={kind:'sniper', obj:sn, pos:sn.pos};}
+    }
+  }
+  return best;
+}
+
+function startDiveTakedown(td){
+  if(!td) return;
+  P.diving = false; P.rollT = 0; P.atk = 0; P.atkAir = false; P.atkUp = false;
+  P.nav.mode = 'takedown';
+  P.nav.obj  = td;
+  P.nav.from.copy(P.pos);
+  P.nav.to.set(td.pos.x, td.pos.y + 0.04, td.pos.z);
+  P.nav.snapDur = 0.28;
+  P.nav.snapT   = 0.28;
+  P.nav.grinding = false;
+  P.vel.set(0,0,0);
+  P.face = Math.atan2(td.pos.x - P.pos.x, td.pos.z - P.pos.z);
+  setCaneBack(false);
+  clearTrail();
+  SFX.diveStart();
 }
 
 function findNearestBlueSparkle(){
@@ -4227,6 +4849,7 @@ function findNearestBlueSparkle(){
   // Optional Cane-Length Ledge Hook-and-Pull (press USE/F while airborne ~0.55m..2.45m from a roof/tower parapet!)
   if(airborne && P.nav.ledgeCd<=0 && !P.gliding){
     for(const so of solids){
+      if(so.disabled || so.interior) continue;
       if(!so.roof && (so.top - so.bottom < 3.6)) continue;
       const dy = so.top - p.y;
       if(dy < 0.85 || dy > 2.75) continue;
@@ -4276,6 +4899,7 @@ function findLedgeGrab(){
   if(P.grounded || P.gliding || P.nav.mode!=='none' || P.nav.ledgeCd>0 || P.atk>0 || P.vel.y > 1.2) return null;
   const p=P.pos, fx_=Math.sin(P.face), fz_=Math.cos(P.face);
   for(const so of solids){
+    if(so.disabled || so.interior) continue;
     if(!so.roof && (so.top - so.bottom < 3.6)) continue;
     const dy = so.top - p.y;
     if(dy < 1.45 || dy > 2.05) continue;
@@ -4289,6 +4913,11 @@ function findLedgeGrab(){
     for(const f of faces){
       const nx=f[0], nz=f[1], outD=f[2], perp=f[3], span=f[4];
       if(outD > 0.06 && outD < 0.62 && Math.abs(perp) < span - 0.36){
+        let inVaultHole=false;
+        for(const v of vaults){
+          if(Math.abs(so.top - v.roofTop)<0.1 && Math.abs(f[5]-v.hx)<=v.hw*0.5+0.3 && Math.abs(f[6]-v.hz)<=v.hd*0.5+0.3){inVaultHole=true;break;}
+        }
+        if(inVaultHole) continue;
         const faceDot = fx_*(-nx) + fz_*(-nz);
         if(faceDot > 0.45){
           const landX = f[5] - nx*0.58, landZ = f[6] - nz*0.58;
@@ -4332,9 +4961,17 @@ function startLedgeGrab(lg){
   SFX.ledge();
 }
 
+function ledgeLandBlocked(so, lx, lz){
+  for(const o of solids){
+    if(o===so || o.disabled || o.interior) continue;
+    if(o.bottom < so.top+1.6 && o.top > so.top+0.25 && Math.abs(lx-o.x)<o.hw+0.28 && Math.abs(lz-o.z)<o.hd+0.28) return true;
+  }
+  return false;
+}
 function startMantle(){
-  if(P.nav.mode!=='ledge' || !P.nav.obj) return;
+  if(P.nav.mode!=='ledge' || !P.nav.obj || P.nav.cornerT>0) return;
   const lg=P.nav.obj;
+  if(ledgeLandBlocked(lg.so, lg.landPos.x, lg.landPos.z)) return;
   P.nav.mode = 'mantle';
   P.nav.from.copy(P.pos);
   P.nav.to.copy(lg.landPos);
@@ -4487,6 +5124,7 @@ function detachNav(cdTime=0.24){
   P.nav.pendAng = 0;
   P.nav.pendVel = 0;
   P.nav.climbVel = 0;
+  P.nav.shimmyDir = 0; P.nav.cornerT = 0;
   SFX.setZip(0);
   if(!P.gliding) setCaneBack(false);
 }
@@ -4507,6 +5145,13 @@ function softFaceCombatTarget(){
     if(d<0.2 || d>3.9 || Math.abs(g.pos.y-P.pos.y)>2.6) continue;
     const dot=(dx*fx_+dz*fz_)/d;
     if(dot>0.62 && d<bestSc){bestSc=d; bestAng=Math.atan2(dx,dz);}
+  }
+  for(const sn of snipers){
+    if(sn.dead) continue;
+    const dx=sn.pos.x-P.pos.x, dz=sn.pos.z-P.pos.z, d=Math.hypot(dx,dz);
+    if(d<0.2 || d>3.9 || Math.abs(sn.pos.y-P.pos.y)>2.6) continue;
+    const dot=(dx*fx_+dz*fz_)/d;
+    if(dot>0.60 && d<bestSc){bestSc=d; bestAng=Math.atan2(dx,dz);}
   }
   if(!inspector.defeated && inspector.state!=='leap'){
     const dx=inspector.pos.x-P.pos.x, dz=inspector.pos.z-P.pos.z, d=Math.hypot(dx,dz);
@@ -4537,6 +5182,7 @@ function startGroundSwing(fromCancel=false){
   P.atkAir = false;
   P.atkUp = false;
   P.hitDone = false;
+  smearFired = false;
   P.hitSet.clear();
   P.comboWin = P.atkDur + 0.52;
   P.idleT = 0; P.idleAct = 0;
@@ -4552,6 +5198,7 @@ function startAirSwing(fromCancel=false){
   P.atkAir = true;
   P.atkUp = false;
   P.hitDone = false;
+  smearFired = false;
   P.hitSet.clear();
   // Preserve 100% of Sly's mid-air jump momentum & horizontal carry (NO forced drop or slowdown!)
   P.airSlamPrimed = 0.36;
@@ -4569,6 +5216,7 @@ function startUpHit(fromCancel=false){
   P.atkAir = (!P.grounded && P.nav.mode==='none');
   P.atkUp = true;
   P.hitDone = false;
+  smearFired = false;
   P.hitSet.clear();
   P.airSlamPrimed = 0;
   P.combo = 0; P.comboWin = P.atkDur + 0.48;
@@ -4584,7 +5232,7 @@ function pressJump(){
   P.nav.useBuf=0;
 
   if(P.nav.mode==='ledge'){startMantle();return;}
-  if(P.nav.mode==='mantle')return;
+  if(P.nav.mode==='mantle' || P.nav.mode==='takedown')return;
 
   if(P.nav.mode!=='none'){
     const mode=P.nav.mode, obj=P.nav.obj, rSpd=P.nav.railSpd, pAng0=P.nav.pendAng, pVel0=P.nav.pendVel;
@@ -4695,7 +5343,7 @@ function pressSwing(){
   // Pressing SWING while Paragliding unleashes a meteoric Cane Dive-Slam! (Regular mid-air SWING stays 100% zero-drag!)
   if(P.gliding && P.nav.mode==='none'){startDiveSlam(); return;}
   // Allow swinging seamlessly on ground, sprinting, spires, tightropes, boot-slides & mid-air!
-  if(P.nav.mode==='pipe'||P.nav.mode==='ledge'||P.nav.mode==='mantle'||P.nav.mode==='hang'||P.nav.mode==='hook') return;
+  if(P.nav.mode==='pipe'||P.nav.mode==='ledge'||P.nav.mode==='mantle'||P.nav.mode==='hang'||P.nav.mode==='hook'||P.nav.mode==='takedown') return;
   const prog = P.atk>0 ? (1 - P.atk/P.atkDur) : 1;
   if(P.atk<=0){
     launchSwingNow(false);
@@ -4711,7 +5359,7 @@ function pressSwing(){
 function pressUpHit(){
   if(P.bino || P.tnOpen) return;
   // True instant cancel from ANY ground swing or mid-air slash directly into ▲ UP Uppercut!
-  if(P.nav.mode==='pipe'||P.nav.mode==='ledge'||P.nav.mode==='mantle'||P.nav.mode==='hang'||P.nav.mode==='hook') return;
+  if(P.nav.mode==='pipe'||P.nav.mode==='ledge'||P.nav.mode==='mantle'||P.nav.mode==='hang'||P.nav.mode==='hook'||P.nav.mode==='takedown') return;
   const prog = P.atk>0 ? (1 - P.atk/P.atkDur) : 1;
   if(P.atk<=0){
     startUpHit(false);
@@ -4725,7 +5373,11 @@ function pressUpHit(){
 
 function interact(){
   if(P.bino){tagBinocucomTarget(); return;}
-  if(P.nav.mode==='mantle') return;
+  if(P.nav.mode==='mantle' || P.nav.mode==='takedown') return;
+  if((P.nav.mode==='spire' || P.nav.mode==='rail') && P.nav.snapT<=0){
+    const td = findTakedownTarget();
+    if(td){startDiveTakedown(td); return;}
+  }
   if(P.nav.mode!=='none'){
     detachNav(0.26);
     P.vel.y = 1.4;
@@ -4768,6 +5420,7 @@ function doHit(isShockwave=false){
       spawnPopup(g.pos.clone().add(new T.Vector3(0,g.heavy?2.1:1.8,0)), isStealth ? ('SNEAK -'+dmg) : (interrupted ? 'CRACK -'+dmg : '-'+dmg), isStealth ? 'em' : (dmg>=2 ? 'gd' : ''));
       if(g.hp - dmg <= 0 || dmg >= 2) P.camShake = Math.max(P.camShake, g.hp-dmg<=0 ? 0.24 : 0.16);
 
+      if(g.radioT > 0){g.radioT = 0; showToast('RADIO CALL INTERRUPTED!', 'em', 1.3);}
       g.hp -= dmg;
       g.regenIdleT = 0;
       g.regenTickT = 0;
@@ -4852,6 +5505,49 @@ function doHit(isShockwave=false){
         if(isStealth) showToast('SNEAK HIT! ×2', 'em', 1.3);
         hitSound = Math.max(hitSound, isStealth ? 5 : 1);
       }
+    }
+  }
+  // Direct Cane Hits against 5 Rooftop Crow Snipers!
+  for(const sn of snipers){
+    if(sn.dead || P.hitSet.has(sn)) continue;
+    const dx=sn.pos.x-P.pos.x, dz=sn.pos.z-P.pos.z, d=Math.hypot(dx,dz);
+    const yDiff=(sn.pos.y+0.9)-(P.pos.y+0.9);
+    const hitR = Math.max(shockRad, 3.45);
+    if(d < hitR && (isShockwave || d < 1.35 || (dx*fx_ + dz*fz_) > d*0.14) && Math.abs(yDiff) < 2.6){
+      P.hitSet.add(sn);
+      const backDot = (P.pos.x - sn.pos.x)*Math.sin(sn.face) + (P.pos.z - sn.pos.z)*Math.cos(sn.face);
+      const silentBack = (sn.state !== 'lock' && (backDot < 0.20 || P.stealthed));
+      const sDmg = silentBack ? 3 : ((isSlam || isShockwave || P.surgeT>0) ? 2 : 1);
+      sn.hp -= sDmg;
+      hitSpark.position.set(sn.pos.x, sn.pos.y+1.0, sn.pos.z);
+      P.hitSparkT = 0.20; P.hitPunch = 0.14; P.hitStop = 0.036;
+      if(sn.hp <= 0){
+        koCrowSniper(sn, fx_, fz_, false, silentBack);
+      } else {
+        sn.stunT = 0.65; sn.state = 'sweep'; sn.laserLine.visible = false;
+        spawnPopup(sn.pos.clone().add(new T.Vector3(0,1.9,0)), 'SNIPER -'+sDmg, 'rd');
+        hitSound = Math.max(hitSound, 1);
+      }
+    }
+  }
+  // Ringable East Belfry Cathedral Bell (draws district guards to investigate!)
+  if(bellRingCd <= 0){
+    const dBell = Math.hypot(bellPos.x - P.pos.x, bellPos.z - P.pos.z);
+    if(dBell < Math.max(shockRad, 4.1) && Math.abs(bellPos.y - (P.pos.y+1.0)) < 3.4){
+      bellRingCd = 3.0; bellSwingAmp = 1.05; bellWaveT = 1.05;
+      SFX.belfryBell();
+      P.camShake = Math.max(P.camShake, 0.22);
+      addStyle(2);
+      let drawn = 0;
+      for(const g of guards){
+        if(g.dead || g.airborne) continue;
+        if(Math.hypot(g.pos.x - bellPos.x, g.pos.z - bellPos.z) < 42){
+          g.alertT = 0; g.radioT = 0; g.radioAlertT = 0;
+          g.lurePos = bellPos.clone(); g.lureT = 8.5; g.waitT = 0; drawn++;
+        }
+      }
+      showToast('BELFRY BELL TOLLED! ('+drawn+' GUARDS DRAWN)', 'em', 2.4);
+      spawnPopup(bellPos.clone().add(new T.Vector3(0,1.2,0)), 'DONG! ×'+drawn, 'gd');
     }
   }
   // Direct Cane Hits against Rival Boss Inspector Foxx!
@@ -4940,6 +5636,56 @@ function doHit(isShockwave=false){
       advanceHeistRelay();
     }
   }
+  // Smash Breakable Skylights (Château Noir, Opera House, Tour d'Or) & Interior Vault Safes!
+  for(const v of vaults){
+    if(!v.broken){
+      const dx=v.hx-P.pos.x, dz=v.hz-P.pos.z, d=Math.hypot(dx,dz);
+      if(d < Math.max(shockRad, Math.max(v.hw,v.hd)*0.68 + 1.8) && Math.abs((v.roofTop+0.4) - P.pos.y) < 2.6){
+        v.broken = true;
+        v.glassMesh.visible = false;
+        v.lidSolid.disabled = true;
+        v.shaftBeam.material.opacity = 0.14;
+        const org=new T.Vector3(v.hx, v.roofTop+0.5, v.hz);
+        for(let si=0;si<14;si++){
+          const sm=new T.Mesh(shardGeo, new T.MeshBasicMaterial({color:v.lightCol,transparent:true,opacity:0.92}));
+          sm.position.set(v.hx+(Math.random()-.5)*v.hw*0.7, v.roofTop+0.5, v.hz+(Math.random()-.5)*v.hd*0.7);
+          sm.scale.setScalar(1.2+Math.random()*0.9);
+          scene.add(sm);
+          shards.push({m:sm, vx:(Math.random()-.5)*6.5, vy:2.5+Math.random()*4.8, vz:(Math.random()-.5)*6.5, rx:11, ry:13, age:0, dur:0.85});
+        }
+        P.camShake = Math.max(P.camShake, 0.24);
+        SFX.glassBreak();
+        addStyle(1);
+        showToast('SKYLIGHT SHATTERED! DROP INTO '+v.name.toUpperCase()+'!', 'cy', 2.4);
+        spawnPopup(org.clone().add(new T.Vector3(0,0.9,0)), 'VAULT OPEN!', 'cy');
+      }
+    }
+    if(v.broken && !v.safeBroken){
+      const dx=v.safeX-P.pos.x, dz=v.safeZ-P.pos.z, d=Math.hypot(dx,dz);
+      if(d < Math.max(shockRad, 3.35) && Math.abs((v.floorY+1.0) - (P.pos.y+0.8)) < 2.6){
+        v.safeHp -= (isSlam || isShockwave) ? 2 : 1;
+        hitSpark.position.set(v.safeX, v.floorY+1.1, v.safeZ);
+        P.hitSparkT = 0.20; P.hitPunch = 0.14;
+        if(v.safeHp <= 0){
+          v.safeBroken = true;
+          v.sDoor.rotation.y = -2.1;
+          v.sLoot.visible = false;
+          for(const ls of v.lasers){if(ls.hub) ls.hub.visible=false; if(ls.mesh) ls.mesh.visible=false;}
+          spawnLootCoins(v.safeX, v.floorY+0.3, v.safeZ, 14);
+          P.gold += 35; saveProgress();
+          P.surgeT = P.upg.magnet ? 10.0 : 6.5;
+          P.camShake = Math.max(P.camShake, 0.28);
+          SFX.safeBreak();
+          addStyle(3);
+          showToast(v.name.toUpperCase()+' CRACKED! +35 GOLD', 'em', 2.5);
+          spawnPopup(new T.Vector3(v.safeX, v.floorY+2.2, v.safeZ), 'SAFE CRACKED! +35G', 'gd');
+        } else {
+          SFX.armorBreak();
+          spawnPopup(new T.Vector3(v.safeX, v.floorY+2.0, v.safeZ), 'CRACK! 1 HIT LEFT', 'cy');
+        }
+      }
+    }
+  }
   if(hitSound===3) SFX.guardKO();
   else if(hitSound===4) SFX.armorBreak();
   else if(hitSound===5) SFX.sneakHit();
@@ -4960,19 +5706,20 @@ function triggerSlamShockwave(isDive=false){
     SFX.diveImpact();
     addStyle(2);
     spawnPopup(P.pos.clone().add(new T.Vector3(0,1.6,0)), 'DIVE SLAM!', 'gd');
+    triggerSmear('dive');
   } else {
     SFX.slam();
   }
   doHit(true);
 }
-function groundAt(x,z,maxY){let b=null;const rr=R*.6;for(const s of solids)if(s.top<=maxY&&(!b||s.top>b.top)&&Math.abs(x-s.x)<s.hw+rr&&Math.abs(z-s.z)<s.hd+rr)b=s;return b}
+function groundAt(x,z,maxY){let b=null;const rr=R*.6;for(const s of solids)if(!s.disabled&&s.top<=maxY&&(!b||s.top>b.top)&&Math.abs(x-s.x)<s.hw+rr&&Math.abs(z-s.z)<s.hd+rr)b=s;return b}
 // True Circle-vs-AABB Minimum-Translation-Vector (MTV) wall resolver:
 // Eliminates the IEEE-754 1-ULP axis-split wall teleport bug permanently & slides smoothly around all corners!
 function resolveWalls(){
   const p=P.pos, EPS=1e-4;
   for(let iter=0;iter<2;iter++){
     for(const s of solids){
-      if(s.top <= p.y + STEP || s.bottom >= p.y + HGT) continue;
+      if(s.disabled || s.top <= p.y + STEP || s.bottom >= p.y + HGT) continue;
       const cx = Math.max(s.x - s.hw, Math.min(s.x + s.hw, p.x));
       const cz = Math.max(s.z - s.hd, Math.min(s.z + s.hd, p.z));
       const vx = p.x - cx, vz = p.z - cz;
@@ -5012,6 +5759,7 @@ function respawn(full){
   P.jumps=0;P.buf=0;P.flip=0;P.atk=0;P.atkAir=false;P.combo=0;P.airCombo=0;P.comboWin=0;P.atkBuf=0;P.atkBufType='';P.landLag=0;
   if(P.bino) toggleBinocucom(false);
   P.airSlamPrimed=0;P.slamFx=0;P.hitSparkT=0;P.hitPunch=0;P.hitStop=0;P.dustT=0;P.landW=0;P.brakeW=0;P.thermalCd=0;
+  P.skidT=0;P.skidCd=0;P.pivotT=0;J.ikDrop=0;J.ikOffL=0;J.ikOffR=0;
   P.diving=false; P.wallKickCd=0; P.wallKickAnim=0; P.camShake=0; P.rollT=0; P.rollCd=0; P.invulnT=0; P.gadgetT=0; P.gadgetAnim='';
   wingTrailL.pts.length=0; wingTrailR.pts.length=0; wingTrailL.geo.setDrawRange(0,0); wingTrailR.geo.setDrawRange(0,0);
   P.idleT=0;P.idleAct=0;P.nav.useBuf=0;P.nav.ledgeCd=0;P.last=s;
@@ -5031,6 +5779,11 @@ function respawn(full){
     P.pickCount=0; P.surgeT=0; P.smokeCd=0; P.lureCd=0; P.styleCombo=0; P.styleT=0;
     P.heist.active=false; P.heist.stage=0; $('heistBtn').classList.remove('on'); $('heistBar').classList.remove('on','urgent');
     for(const cr of crates){cr.broken=false; cr.g.visible=true;}
+    for(const v of vaults){
+      v.broken=false; v.glassMesh.visible=true; v.lidSolid.disabled=false; v.shaftBeam.material.opacity=0;
+      v.safeHp=2; v.safeBroken=false; v.sDoor.rotation.y=0; v.sLoot.visible=true; v.laserHitCd=0;
+      for(const ls of v.lasers){if(ls.hub) ls.hub.visible=true; if(ls.mesh) ls.mesh.visible=true;}
+    }
     for(const sl of searchlights){sl.active=true; sl.cone.visible=true; sl.pool.visible=true; sl.rLed.material.color.setHex(0xff4438); sl.rCoil.visible=true; sl.lensM.color.setHex(0xfff0aa); sl.objDia.visible=false;}
     for(let i=lootCoins.length-1;i>=0;i--){scene.remove(lootCoins[i].m); lootCoins.splice(i,1);}
     for(let i=splinters.length-1;i>=0;i--){splinters[i].m.material.dispose(); scene.remove(splinters[i].m); splinters.splice(i,1);}
@@ -5048,10 +5801,17 @@ function respawn(full){
       g.coneMat.color.setHex(g.baseConeCol); g.discMat.color.setHex(g.baseConeCol);
       g.alertIcon.visible=false; g.confIcon.visible=false; g.hpGroup.visible=false;
       g.hasLoot=true; if(g.pouch) g.pouch.visible=true;
-      g.lurePos=null; g.lureT=0;
+      g.lurePos=null; g.lureT=0; g.radioT=0; g.radioCd=0; g.radioAlertT=0; g.radioTarget=null;
       if(g.teleRing) g.teleRing.visible=false;
     }
     resetInspector(false);
+    bellSwingAmp=0; bellRingCd=0; bellWaveT=0; radioRingT=0; smearT=0; smearMesh.visible=false; vaultLight.intensity=0; lureRing.material.color.setHex(0xffdc58);
+    for(let i=sniperBolts.length-1;i>=0;i--){sniperBolts[i].m.material.dispose(); scene.remove(sniperBolts[i].m); sniperBolts.splice(i,1);}
+    for(const sn of snipers){
+      sn.hp=sn.maxHp; sn.dead=false; sn.koT=0; sn.stunT=0; sn.state='sweep'; sn.lockT=0; sn.shotCd=1.2; sn.spinA=0;
+      sn.face=sn.baseYaw; sn.g.position.copy(sn.pos); sn.g.rotation.set(0, sn.face, 0); sn.g.scale.set(1,1,1); sn.g.visible=true;
+      sn.body.rotation.set(0,0,0); sn.hpGroup.visible=false; sn.laserLine.visible=true;
+    }
   }
   fx=P.pos.x;fy=P.pos.y+1.35;fz=P.pos.z;camT=1;
 }
@@ -5067,7 +5827,7 @@ function teleportTop(){
   camYaw = Math.PI;
   camPitch = 0.32;
   fx=P.pos.x; fy=P.pos.y+1.35; fz=P.pos.z; camT=1;
-  P.last = solids[22]; // CitadelRoof checkpoint
+  P.last = citadelRoofSolid || solids[0]; // CitadelRoof checkpoint
   triggerSnapBurst(P.pos);
   SFX.snap();
   msgT = 3.6;
@@ -5152,7 +5912,7 @@ function update(dt,t){
    } else {
      spC.pad.position.y = 0.72; spC.pad.scale.set(1,1,1);
    }
-   if(spC.cd <= 0 && P.nav.mode==='none' && P.vel.y <= 1.2 && Math.hypot(P.pos.x - spC.x, P.pos.z - spC.z) < spC.r && Math.abs(P.pos.y - spC.y) < 0.75){
+   if(spC.cd <= 0 && P.nav.mode==='none' && P.vel.y <= 1.2 && (!spC.vaultExit || P.vel.y > -7.5) && Math.hypot(P.pos.x - spC.x, P.pos.z - spC.z) < spC.r && Math.abs(P.pos.y - spC.y) < 0.75){
      if(P.gliding) setGlide(false);
      P.diving = false; P.rollT = 0;
      P.pos.y = spC.y + 0.08;
@@ -5217,29 +5977,55 @@ function update(dt,t){
    smokeRing.scale.setScalar(0.8 + u*7.6); smokeRing.material.opacity = (1-u)*0.75;
  } else smokeRing.material.opacity = 0;
 
- // Update Thrown Lure Coins & Guard Distraction Waves
+ // Update Thrown Lure Coins & Pulsing Wind-Up Alarm-Clock Decoys!
  for(let i=lureCoins.length-1;i>=0;i--){
    const lc=lureCoins[i]; lc.age += dt;
    if(lc.age >= lc.dur){scene.remove(lc.m); lureCoins.splice(i,1); continue;}
-   lc.m.rotation.y += dt*12;
    if(!lc.landed){
+     lc.m.rotation.y += dt*12;
      lc.vy -= 26*dt;
      lc.m.position.x += lc.vx*dt; lc.m.position.y += lc.vy*dt; lc.m.position.z += lc.vz*dt;
      const gsL = groundAt(lc.m.position.x, lc.m.position.z, lc.m.position.y + 0.35);
-     if(gsL && lc.vy <= 0 && lc.m.position.y <= gsL.top + 0.14){
-       lc.m.position.y = gsL.top + 0.14; lc.landed = true;
+     if(gsL && lc.vy <= 0 && lc.m.position.y <= gsL.top + 0.18){
+       lc.m.position.y = gsL.top + (lc.isAlarm ? 0.20 : 0.14);
+       lc.groundY = gsL.top; lc.landed = true; lc.m.rotation.set(0, lc.m.rotation.y, 0);
        lureRing.position.set(lc.m.position.x, gsL.top + 0.08, lc.m.position.z);
        lureRing.scale.setScalar(0.5); P.lureRingT = 0.68;
-       SFX.coinClink();
+       lureRing.material.color.setHex(lc.isAlarm ? 0x62ecff : 0xffdc58);
+       if(lc.isAlarm){SFX.alarmRing(); lc.pulseT = 1.45; lc.tickT = 0.35; lc.pulses = 1;}
+       else SFX.coinClink();
+       const pullR = lc.isAlarm ? (P.upg.gadgets ? 24.5 : 19.5) : (P.upg.gadgets ? 17.5 : 13.5);
        let lured=0;
        for(const g of guards){
          if(g.dead || g.alertT > 0 || g.airborne) continue;
-         if(Math.hypot(g.pos.x - lc.m.position.x, g.pos.z - lc.m.position.z) < (P.upg.gadgets?17.5:13.5) && Math.abs(g.pos.y - gsL.top) < 2.2){
-           g.lurePos = lc.m.position.clone(); g.lureT = 4.5; g.waitT = 0; lured++;
+         if(Math.hypot(g.pos.x - lc.m.position.x, g.pos.z - lc.m.position.z) < pullR && Math.abs(g.pos.y - gsL.top) < (lc.isAlarm ? 5.2 : 2.2)){
+           g.lurePos = lc.m.position.clone(); g.lureT = lc.isAlarm ? 6.8 : 4.5; g.waitT = 0; lured++;
          }
        }
-       if(lured > 0) showToast('GUARD DISTRACTED! ('+lured+')', '', 1.4);
+       if(lured > 0) showToast(lc.isAlarm ? ('ALARM DECOY PULLED '+lured+' GUARDS!') : ('GUARD DISTRACTED! ('+lured+')'), lc.isAlarm?'cy':'', 1.5);
      }
+   } else if(lc.isAlarm){
+     // Wind-up vibration + rhythmic tick-tock + 3 acoustic lure pulses!
+     lc.m.rotation.z = Math.sin(t*42)*0.16;
+     lc.tickT -= dt;
+     if(lc.tickT <= 0){lc.tickT = 0.42; SFX.alarmTick();}
+     lc.pulseT -= dt;
+     if(lc.pulseT <= 0 && lc.pulses < 3){
+       lc.pulses++; lc.pulseT = 1.55;
+       lureRing.position.set(lc.m.position.x, lc.groundY + 0.08, lc.m.position.z);
+       lureRing.scale.setScalar(0.5); P.lureRingT = 0.72;
+       lureRing.material.color.setHex(0x62ecff);
+       SFX.alarmRing();
+       const pullR = P.upg.gadgets ? 24.5 : 19.5;
+       for(const g of guards){
+         if(g.dead || g.alertT > 0 || g.airborne) continue;
+         if(Math.hypot(g.pos.x - lc.m.position.x, g.pos.z - lc.m.position.z) < pullR && Math.abs(g.pos.y - lc.groundY) < 5.2){
+           g.lurePos = lc.m.position.clone(); g.lureT = Math.max(g.lureT, 5.2); g.waitT = 0;
+         }
+       }
+     }
+   } else {
+     lc.m.rotation.y += dt*4.5;
    }
  }
  if(P.lureRingT > 0){
@@ -5312,6 +6098,61 @@ function update(dt,t){
    } else {
      sl.coneM.color.setHex(0xffd86a); sl.poolM.color.setHex(0xffd86a);
    }
+ }
+
+ // Update 3 Smashable Skylight Laser Vaults (lasers, hazard checks, interior lighting & safe animation!)
+ let activeVault = null;
+ for(const v of vaults){
+   if(v.sGem) v.sGem.rotation.y = t*2.8;
+   if(v.sLoot && v.sLoot.visible) v.sLoot.rotation.y = t*3.4;
+   const inside = (P.pos.x > v.vMinX-0.3 && P.pos.x < v.vMaxX+0.3 && P.pos.z > v.vMinZ-0.3 && P.pos.z < v.vMaxZ+0.3 && P.pos.y < v.roofTop - 0.35 && P.pos.y >= v.floorY - 1.2);
+   if(inside) activeVault = v;
+   if(v.laserHitCd > 0) v.laserHitCd -= dt;
+   if(!v.safeBroken){
+     for(const ls of v.lasers){
+       let hitLaser = false;
+       if(ls.type==='rotCross' || ls.type==='rotBar'){
+         ls.ang += ls.spd * dt;
+         ls.hub.rotation.y = ls.ang;
+         if(inside){
+           const dx=P.pos.x - ls.cx, dz=P.pos.z - ls.cz;
+           const ca=Math.cos(ls.ang), sa=Math.sin(ls.ang);
+           const axes = ls.type==='rotCross' ? [[ca,-sa],[sa,ca]] : [[ca,-sa]];
+           for(const [ax,az] of axes){
+             const proj = dx*ax + dz*az;
+             const perp = Math.abs(dx*(-az) + dz*ax);
+             if(Math.abs(proj) < ls.halfLen && perp < 0.38 && P.pos.y < ls.y + 0.12 && P.pos.y + 1.55 > ls.y - 0.12){
+               hitLaser = true; break;
+             }
+           }
+         }
+       } else if(ls.type==='sweepZ'){
+         const u = 0.5 + 0.5*Math.sin(t*ls.spd + ls.ph);
+         ls.curZ = ls.minZ + u*(ls.maxZ - ls.minZ);
+         ls.mesh.position.z = ls.curZ;
+         if(inside && Math.abs(P.pos.x - ls.cx) < ls.halfLen && Math.abs(P.pos.z - ls.curZ) < 0.36 && P.pos.y < ls.y + 0.14 && P.pos.y + 1.55 > ls.y - 0.14){
+           hitLaser = true;
+         }
+       }
+       if(hitLaser && v.laserHitCd <= 0 && P.invulnT <= 0 && P.hurtCd <= 0 && !P.bino){
+         v.laserHitCd = 1.1; P.hurtCd = 1.1;
+         const dxH = v.hx - P.pos.x, dzH = v.hz - P.pos.z, dH = Math.hypot(dxH, dzH) || 1;
+         P.vel.set((dxH/dH)*7.5, 5.2, (dzH/dH)*7.5);
+         P.grounded = false; P.jumps = 1; P.sq = 0.25;
+         $('hurtFlash').classList.add('on');
+         P.camShake = Math.max(P.camShake, 0.20);
+         SFX.hurt();
+         showToast('LASER TRIPPED! JUMP OR ROLL THROUGH!', 'rd', 1.5);
+       }
+     }
+   }
+ }
+ if(activeVault){
+   vaultLight.color.setHex(activeVault.lightCol);
+   vaultLight.intensity = 1.55;
+   vaultLight.position.set(activeVault.vx, activeVault.floorY + 4.3, activeVault.vz);
+ } else {
+   vaultLight.intensity = 0;
  }
 
  // Update Optional 3-Stage Parisian Rooftop Heist Job!
@@ -5509,7 +6350,45 @@ function update(dt,t){
  if(nav.mode!=='none'){
    P.prevFace=P.face;
 
-   if(nav.mode==='mantle'){
+   if(nav.mode==='takedown'){
+     nav.snapT = Math.max(0, nav.snapT - dt);
+     const u = 1 - nav.snapT / Math.max(1e-4, nav.snapDur);
+     const eXZ = u*u*(3 - 2*u), eY = Math.pow(u, 1.35);
+     const tgt = nav.obj;
+     if(tgt && tgt.pos) nav.to.set(tgt.pos.x, tgt.pos.y + 0.04, tgt.pos.z);
+     p.x = nav.from.x + (nav.to.x - nav.from.x)*eXZ;
+     p.z = nav.from.z + (nav.to.z - nav.from.z)*eXZ;
+     p.y = nav.from.y + (nav.to.y - nav.from.y)*eY + Math.sin(u*Math.PI)*0.45;
+     if(nav.snapT <= 0){
+       p.copy(nav.to);
+       const fxT=Math.sin(P.face), fzT=Math.cos(P.face);
+       if(tgt && tgt.kind==='guard' && !tgt.obj.dead){
+         const g=tgt.obj;
+         g.hp=0; g.dead=true; g.koT=0.48; g.airborne=true; g.atkState='none';
+         if(g.teleRing) g.teleRing.visible=false;
+         g.vx=fxT*6.2; g.vy=7.4; g.vz=fzT*6.2;
+         g.coneMesh.visible=false; g.discMesh.visible=false; g.alertIcon.visible=false; g.confIcon.visible=false; g.hpGroup.visible=false;
+         P.koCount++;
+         const bonus = g.heavy ? 25 : 15;
+         P.gold += bonus; saveProgress();
+         if(g.hasLoot){g.hasLoot=false; if(g.pouch) g.pouch.visible=false;}
+         spawnLootCoins(g.pos.x, g.pos.y+0.2, g.pos.z, g.heavy ? 8 : 5);
+         showToast('SILENT DIVE TAKEDOWN! +'+bonus+'G', 'em', 1.85);
+         spawnPopup(g.pos.clone().add(new T.Vector3(0,2.1,0)), 'TAKEDOWN! +'+bonus+'G', 'em');
+         addStyle(3);
+       } else if(tgt && tgt.kind==='sniper' && !tgt.obj.dead){
+         koCrowSniper(tgt.obj, fxT, fzT, false, true);
+       }
+       slamRing.position.set(p.x, p.y+0.06, p.z); slamRing.scale.setScalar(0.75);
+       slamRing.material.color.setHex(0x66ff9e); P.slamFx = 0.28;
+       triggerDust(p.x, p.y, p.z, 1.55);
+       triggerSmear('dive');
+       P.hitStop = 0.048; P.camShake = Math.max(P.camShake, 0.22);
+       SFX.takedown();
+       detachNav(0.24);
+       P.grounded=true; P.jumps=0; P.vel.set(0,0,0); P.landW=0.72; P.sq=0.28;
+     }
+   } else    if(nav.mode==='mantle'){
      nav.snapT=Math.max(0, nav.snapT-dt);
      const u=1 - nav.snapT/nav.snapDur;
      const e=u*u*(3-2*u);
@@ -5560,17 +6439,97 @@ function update(dt,t){
        }
      }
    } else if(nav.mode==='ledge'){
-     p.copy(nav.obj.hangPos);
+     const lg = nav.obj, so = lg.so;
      P.vel.set(0,0,0);
-     const towardWall = mag>0.3 ? (wx*(-nav.ledgeNx) + wz*(-nav.ledgeNz))*mag : 0;
-     if(towardWall > 0.45){
-       nav.ledgePushT += dt;
-       if(nav.ledgePushT > 0.09) startMantle();
-     } else if(towardWall < -0.55){
-       detachNav(0.26);
-       P.vel.set(nav.ledgeNx*2.2, 0.5, nav.ledgeNz*2.2);
-       P.jumps=1;
-     } else nav.ledgePushT = 0;
+     if(nav.cornerT > 0){
+       nav.cornerT = Math.max(0, nav.cornerT - dt);
+       const u = 1 - nav.cornerT / Math.max(1e-4, nav.cornerDur);
+       const e = u*u*(3 - 2*u);
+       p.lerpVectors(nav.from, nav.to, e);
+       p.x += nav.cornerArcX * Math.sin(u*Math.PI) * 0.24;
+       p.z += nav.cornerArcZ * Math.sin(u*Math.PI) * 0.24;
+       P.face = nav.cornerFaceFrom + wrap(nav.cornerFaceTo - nav.cornerFaceFrom)*e;
+       nav.shimmyDir = 0;
+       if(nav.cornerT <= 0){p.copy(nav.to); lg.hangPos.copy(nav.to); P.face = nav.cornerFaceTo;}
+     } else {
+       p.copy(lg.hangPos);
+       const nx = nav.ledgeNx, nz = nav.ledgeNz;
+       const tx = -nz, tz = nx;
+       const towardWall = mag>0.25 ? (wx*(-nx) + wz*(-nz))*mag : 0;
+       const shimmyIn   = mag>0.22 ? (wx*tx + wz*tz)*mag : 0;
+       if(towardWall > 0.52 && Math.abs(towardWall) > Math.abs(shimmyIn)*1.1){
+         nav.shimmyDir = 0;
+         nav.ledgePushT += dt;
+         if(nav.ledgePushT > 0.09) startMantle();
+       } else if(towardWall < -0.60 && Math.abs(towardWall) > Math.abs(shimmyIn)*1.1){
+         detachNav(0.26);
+         P.vel.set(nx*2.2, 0.5, nz*2.2);
+         P.jumps=1;
+       } else {
+         nav.ledgePushT = 0;
+         if(Math.abs(shimmyIn) > 0.20){
+           const step = shimmyIn * 2.95 * dt;
+           nav.shimmyDir = Math.sign(shimmyIn);
+           nav.shimmyPh += Math.abs(shimmyIn) * dt * 10.2;
+           const curSin = Math.sin(nav.shimmyPh);
+           if((nav.prevShimSin<=0 && curSin>0) || (nav.prevShimSin>=0 && curSin<0)) SFX.shimmy();
+           nav.prevShimSin = curSin;
+           const isXWall = Math.abs(nx) > 0.5;
+           const span = isXWall ? so.hd : so.hw;
+           const nextX = lg.hangPos.x + tx*step, nextZ = lg.hangPos.z + tz*step;
+           const perp = isXWall ? (nextZ - so.z) : (nextX - so.x);
+           const wallCoord = isXWall ? (so.x + nx*so.hw) : (so.z + nz*so.hd);
+           if(Math.abs(perp) <= span - 0.28){
+             if(!solidBlocksBetween(lg.hangPos.x, lg.hangPos.y+1.0, lg.hangPos.z, nextX, lg.hangPos.y+1.0, nextZ)){
+               lg.hangPos.set(nextX, lg.hangPos.y, nextZ);
+               lg.landPos.set(isXWall ? (wallCoord - nx*0.58) : nextX, so.top + 0.03, isXWall ? nextZ : (wallCoord - nz*0.58));
+               p.copy(lg.hangPos);
+             }
+           } else {
+             const endSgn = Math.sign(perp);
+             const newNx = isXWall ? 0 : endSgn, newNz = isXWall ? endSgn : 0;
+             const lipH = so.roof ? 0.22 : 0.0;
+             let continuedSlab = null;
+             for(const o of solids){
+               if(o===so || o.disabled || o.interior || !o.roof || Math.abs(o.top - so.top) > 0.08) continue;
+               const edgeMatch = isXWall ? Math.abs((o.x + nx*o.hw) - (so.x + nx*so.hw)) < 0.15 : Math.abs((o.z + nz*o.hd) - (so.z + nz*so.hd)) < 0.15;
+               const insideSpan = isXWall ? (Math.abs(nextZ - o.z) < o.hd - 0.12) : (Math.abs(nextX - o.x) < o.hw - 0.12);
+               if(edgeMatch && insideSpan){continuedSlab = o; break;}
+             }
+             if(continuedSlab){
+               lg.so = continuedSlab;
+               lg.hangPos.set(nextX, lg.hangPos.y, nextZ);
+               lg.landPos.set(isXWall ? (continuedSlab.x + nx*(continuedSlab.hw - 0.58)) : nextX, continuedSlab.top + 0.03, isXWall ? nextZ : (continuedSlab.z + nz*(continuedSlab.hd - 0.58)));
+               p.copy(lg.hangPos);
+             } else {
+               const adjSpan = isXWall ? so.hw : so.hd;
+               if(adjSpan >= 0.9){
+                 const cX = isXWall ? (so.x + nx*(so.hw - 0.44)) : (so.x + endSgn*(so.hw + 0.260));
+                 const cZ = isXWall ? (so.z + endSgn*(so.hd + 0.260)) : (so.z + nz*(so.hd - 0.44));
+                 const lX = isXWall ? cX : (so.x + endSgn*(so.hw - 0.58));
+                 const lZ = isXWall ? (so.z + endSgn*(so.hd - 0.58)) : cZ;
+                 const cPos = new T.Vector3(cX, so.top + lipH - 1.947, cZ);
+                 if(!solidBlocksBetween(cPos.x, cPos.y+1.0, cPos.z, cPos.x + newNx*0.2, cPos.y+1.0, cPos.z + newNz*0.2)){
+                   nav.from.copy(lg.hangPos);
+                   nav.to.copy(cPos);
+                   nav.cornerArcX = nx + newNx; nav.cornerArcZ = nz + newNz;
+                   nav.cornerFaceFrom = P.face;
+                   nav.cornerFaceTo = Math.atan2(-newNx, -newNz);
+                   nav.cornerDur = 0.22; nav.cornerT = 0.22;
+                   lg.nx = newNx; lg.nz = newNz;
+                   nav.ledgeNx = newNx; nav.ledgeNz = newNz;
+                   lg.hangPos.copy(cPos);
+                   lg.landPos.set(lX, so.top + 0.03, lZ);
+                   SFX.shimmy();
+                 }
+               }
+             }
+           }
+         } else {
+           nav.shimmyDir = 0;
+         }
+       }
+     }
    } else if(nav.mode==='spire'){
      p.copy(nav.obj.tip);
      P.vel.set(0,0,0);
@@ -5805,11 +6764,27 @@ function update(dt,t){
      const tx=mag?wx*mag*runCap:0, tz=mag?wz*mag*runCap:0;
      const dx=tx-P.vel.x, dz=tz-P.vel.z, dl=Math.hypot(dx,dz);
      const prevSp=Math.hypot(P.vel.x,P.vel.z);
-     const reversing = mag>0.3 && g && prevSp>4.5 && (P.vel.x*tx+P.vel.z*tz)<0;
-     const stopping  = mag<0.1 && g && prevSp>4.8;
-     braking = reversing || stopping;
+     const tLen = Math.hypot(tx, tz);
+     const dirDot = (prevSp>0.2 && tLen>0.2) ? (P.vel.x*tx + P.vel.z*tz)/(prevSp*tLen) : 0;
+     const reversing = mag>0.35 && g && prevSp>4.8 && dirDot < -0.52;
+     const stopping  = mag<0.12 && g && prevSp>5.2;
+     if(P.skidCd > 0) P.skidCd = Math.max(0, P.skidCd - dt);
+     if(P.skidT > 0)  P.skidT  = Math.max(0, P.skidT - dt);
+     if(P.pivotT > 0) P.pivotT = Math.max(0, P.pivotT - dt);
+     if(reversing && P.pivotT <= 0){
+       P.pivotT = 0.24; P.skidT = 0.20; P.skidCd = 0.34;
+       P.pivotDir = Math.sign(P.vel.x*tz - P.vel.z*tx) || 1;
+       triggerDust(p.x, p.y, p.z, 1.05);
+       SFX.skid();
+     } else if(stopping && P.skidCd <= 0){
+       P.skidT = 0.28; P.skidCd = 0.48;
+       triggerDust(p.x, p.y, p.z, 0.92);
+       SFX.skid();
+     }
+     braking = reversing || stopping || P.skidT > 0.04;
      let a=mag?(g?62:30):(g?54:3.5);
-     if(reversing) a=82;
+     if(reversing || P.pivotT > 0) a=102;
+     else if(P.skidT > 0 && mag < 0.12) a=48;
      const m=Math.min(1,a*dt/(dl||1)); P.vel.x+=dx*m; P.vel.z+=dz*m;
      P.vel.y-=(P.vel.y<0?GRAV*1.25:GRAV)*dt; if(P.vel.y<-30)P.vel.y=-30;
      SFX.setWind(0);
@@ -5827,6 +6802,13 @@ function update(dt,t){
      if(P.gliding) setGlide(false);
    } else {
      p.y=ny;P.grounded=false;
+   }
+   if(activeVault && P.vel.y > 0){
+     const inHole = (Math.abs(p.x - activeVault.hx) < activeVault.hw*0.5 - 0.15 && Math.abs(p.z - activeVault.hz) < activeVault.hd*0.5 - 0.15);
+     if(!inHole && p.y > activeVault.roofTop - 2.15){
+       p.y = activeVault.roofTop - 2.15;
+       P.vel.y = 0;
+     }
    }
    if(P.grounded&&!P.wasG){
      const impact=Math.min(1,-prevVy/20);
@@ -5850,7 +6832,7 @@ function update(dt,t){
    }
 
    sp=Math.hypot(P.vel.x,P.vel.z); P.prevFace=P.face;
-   if(mag&&sp>.3)P.face+=wrap(Math.atan2(wx,wz)-P.face)*(1-Math.exp(-(P.grounded?18:(P.gliding?7.8:10))*dt));
+   if(mag&&(sp>.3||P.pivotT>0))P.face+=wrap(Math.atan2(wx,wz)-P.face)*(1-Math.exp(-(P.pivotT>0?28:(P.grounded?18:(P.gliding?7.8:10)))*dt));
    turn = dt>1e-4 ? wrap(P.face-P.prevFace)/dt : 0;
 
    const lg = findLedgeGrab();
@@ -5863,8 +6845,20 @@ function update(dt,t){
    nav.useBuf -= dt;
    if(P.near) attachToNav(P.near);
  }
- if(P.near && nav.mode==='none'){
+ const tdCand = (nav.mode==='spire' || nav.mode==='rail') ? findTakedownTarget() : null;
+ if(tdCand){
    lockHalo.visible=true;
+   lockHalo.children[0].material.color.setHex(0xff5248);
+   lockHalo.children[1].material.color.setHex(0xffd858);
+   lockHalo.position.set(tdCand.pos.x, tdCand.pos.y + 1.95, tdCand.pos.z);
+   lockHalo.rotation.y=t*5.4;
+   lockHalo.scale.setScalar(1.18 + Math.sin(t*12)*0.14);
+   actBtn.classList.add('ready');
+   if(_hudC.act!=='TAKEDOWN'){_hudC.act='TAKEDOWN'; actBtn.textContent='TAKEDOWN';}
+ } else if(P.near && nav.mode==='none'){
+   lockHalo.visible=true;
+   lockHalo.children[0].material.color.setHex(0x4cc8ff);
+   lockHalo.children[1].material.color.setHex(0x8ce6ff);
    lockHalo.position.copy(P.near.pullPos || P.near.wirePos || P.near.snapPos);
    lockHalo.rotation.y=t*3.8;
    lockHalo.scale.setScalar(0.92 + Math.sin(t*8)*0.12);
@@ -5900,10 +6894,11 @@ function update(dt,t){
  fx+=(camTargetX-fx)*(1-Math.exp(-14*dt));
  fz+=(camTargetZ-fz)*(1-Math.exp(-14*dt));
  fy+=(camTargetY-fy)*(1-Math.exp(-(P.grounded||nav.mode!=='none'?9:(P.gliding?6.5:3.5))*dt));
- const dist = P.gliding ? 8.3 : (isFlatSwing ? 8.4 : (isSlidingNow ? 8.0 : 7.4));
- const cp=Math.cos(camPitch),ox=Math.sin(camYaw)*cp*dist,oy=Math.sin(camPitch)*dist,oz=Math.cos(camYaw)*cp*dist;
+ const dist = activeVault ? 4.8 : (P.gliding ? 8.3 : (isFlatSwing ? 8.4 : (isSlidingNow ? 8.0 : 7.4)));
+ const effPitch = activeVault ? Math.min(camPitch, 0.42) : camPitch;
+ const cp=Math.cos(effPitch),ox=Math.sin(camYaw)*cp*dist,oy=Math.sin(effPitch)*dist,oz=Math.cos(camYaw)*cp*dist;
  let hit=1;for(let k=1;k<=18&&hit===1;k++){const s=k/18,qx=fx+ox*s,qy=fy+oy*s,qz=fz+oz*s;
-  for(const so of solids)if(Math.abs(qx-so.x)<so.hw+.38&&Math.abs(qz-so.z)<so.hd+.38&&qy<so.top+.38&&qy>so.bottom){hit=Math.max((k-1)/18,.22);break}}
+  for(const so of solids)if(!so.disabled&&Math.abs(qx-so.x)<so.hw+.38&&Math.abs(qz-so.z)<so.hd+.38&&qy<so.top+.38&&qy>so.bottom){hit=Math.max((k-1)/18,.22);break}}
  camT+=(hit-camT)*(1-Math.exp(-(hit<camT?18:4.2)*dt));
  if(P.bino){
    const bx=p.x, by=p.y + 1.66, bz=p.z;
@@ -5929,8 +6924,11 @@ function update(dt,t){
    checkScan(vanBeacon, vanPos.x, vanPos.y+2.8, vanPos.z, ()=>_scanV.set(vanPos.x,vanPos.y+2.8,vanPos.z), ()=>true, 'COOPER GETAWAY VAN', 'ThiefNet Terminal & Heist Extraction', 0x62e8ff);
    for(const th of thermals) checkScan(th, th.x, th.y+th.h*0.5, th.z, ()=>_scanV.set(th.x,th.y+th.h*0.5,th.z), ()=>true, 'THERMAL UPDRAFT', 'Paraglide inside to soar skyward!', 0x76e8ff);
    checkScan(inspector, inspector.pos.x, inspector.pos.y+2.5, inspector.pos.z, ()=>_scanV.set(inspector.pos.x,inspector.pos.y+2.5,inspector.pos.z), ()=>!inspector.defeated, 'INSPECTOR FOXX (RIVAL)', inspector.hp+'/'+inspector.maxHp+' HP · Parry Shock Bolts with Cane! (+75G)', 0xff4288);
+   for(const sn of snipers) checkScan(sn, sn.pos.x, sn.pos.y+1.8, sn.pos.z, ()=>_scanV.set(sn.pos.x,sn.pos.y+1.8,sn.pos.z), ()=>!sn.dead, sn.name.toUpperCase()+' (SNIPER)', sn.hp+'/3 HP · Flank via pipe, Takedown or Parry bolt (+20G)', 0xff4868);
+   checkScan(bellPos, bellPos.x, bellPos.y+0.4, bellPos.z, ()=>_scanV.set(bellPos.x,bellPos.y+0.4,bellPos.z), ()=>true, 'EAST BELFRY CATHEDRAL BELL', 'Strike with Cane to draw district guards away!', 0xffdf66);
    for(const hk of hooks) checkScan(hk, hk.pos.x, hk.pos.y, hk.pos.z, ()=>_scanV.set(hk.pos.x,hk.pos.y,hk.pos.z), ()=>true, 'LAMP GRAPPLE HOOK', 'Press USE/F mid-air for a canyon Swing Vault!', 0x54d8ff);
    for(const spC of springs) checkScan(spC, spC.x, spC.y+0.4, spC.z, ()=>_scanV.set(spC.x,spC.y+0.4,spC.z), ()=>true, 'BISTRO SPRING CANOPY', 'Land on canopy to rocket onto high roofs!', 0xff8c66);
+   for(const v of vaults) checkScan(v, v.hx, v.roofTop+0.8, v.hz, ()=>_scanV.set(v.hx,v.roofTop+0.8,v.hz), ()=>!v.safeBroken, v.broken?(v.name.toUpperCase()+' (OPEN)'):'SMASHABLE SKYLIGHT', v.broken?'Drop inside & crack the laser vault safe (+35G)':'Smash glass with Cane or Dive-Slam to raid vault!', v.lightCol);
    P.binoTarget = scanBest;
    const deg=(Math.round(((Math.atan2(lx,-lz)*180/Math.PI)+360)%360));
    const dirs=['N','NE','E','SE','S','SW','W','NW'];
@@ -6008,7 +7006,8 @@ function update(dt,t){
  const onLedge = nav.mode==='ledge';
  const onMantle= nav.mode==='mantle';
  const canePulling = onNav && nav.snapT>0 && nav.canePull>0;
- const snapping = (onNav && nav.snapT>0 && !onMantle && !onLedge && !onHang && !onHook) || canePulling;
+ const onTakedown = nav.mode==='takedown';
+ const snapping = (onNav && nav.snapT>0 && !onMantle && !onLedge && !onHang && !onHook && !onTakedown) || canePulling;
  const k=Math.min(sp/MAXRUN,1);
 
  // Stride cycle phase (calibrated frequency for stealthy prowl-walk -> snappy thief sprint -> rapid tiptoe wire run!)
@@ -6048,6 +7047,10 @@ function update(dt,t){
  if(P.atk>0){
    P.atk-=dt;
    if(at>=0.16 && at<=0.62){P.hitDone=true; doHit();}
+   if(!smearFired && at>=0.26 && !caneOnBack){
+     smearFired = true;
+     triggerSmear(P.atkUp ? 'up' : (P.combo===2 && !P.atkAir ? 'fin' : (((!P.atkAir && P.combo===1)||(P.atkAir && P.airCombo===1)) ? 'back' : 'fore')));
+   }
    // Trigger golden ground spark ring at the impact peak of the 3rd-hit Overhead Finisher!
    if(!P.atkAir && !P.atkUp && P.combo===2 && at>=0.40 && at<=0.46 && P.slamFx<=0 && P.grounded){
      const fx_=Math.sin(P.face), fz_=Math.cos(P.face);
@@ -6159,16 +7162,30 @@ function update(dt,t){
    thX = -tbX*0.72; thY = 0; tEarP = -0.24;
 
  } else if(onLedge){
-   // Verified Ledge-Hang Pose: chest slightly back so snout/cap clear wall cleanly, head looks UPWARD!
+   // Verified Ledge-Hang + Corner-Wrapping Hand-Over-Hand Shimmy Pose!
    poseRate = 24;
-   const sw=Math.sin(t*2.3)*0.05;
-   tbY=0.96; tbX=-0.12; tuRoll=sw*0.4;
-   tLHX=-0.10+sw-tbX; tLHZ=0.08; tLKX=0.46+sw*0.5; tLFX=0.28; tLFY=0;
-   tRHX=-0.10-sw-tbX; tRHZ=-0.08; tRKX=0.42-sw*0.5; tRFX=0.28; tRFY=0;
-   tLSX=-2.42; tLSZ=0.04; tLEX=-0.14;
-   tRSX=-2.42; tRSZ=-0.04; tREX=-0.14;
-   thX=-0.82 + Math.sin(t*1.6)*0.03; thY=Math.sin(t*0.85)*0.16; tEarP=0.16;
+   const shimA = nav.shimmyDir !== 0 ? 1 : 0;
+   const cornA = nav.cornerT > 0 ? Math.sin((1 - nav.cornerT/Math.max(1e-4,nav.cornerDur))*Math.PI) : 0;
+   const sw=Math.sin(t*2.3)*0.05*(1-shimA) + Math.sin(nav.shimmyPh)*0.18*shimA;
+   tbY=0.96 + Math.abs(Math.sin(nav.shimmyPh))*0.055*shimA;
+   tbX=-0.12 - cornA*0.12;
+   tbZ=nav.shimmyDir*0.09*shimA + sw*0.35;
+   tuRoll=-tbZ*0.5;
+   tLHX=-0.10+sw-tbX; tLHZ=0.08+cornA*0.20; tLKX=0.46+Math.max(0,sw)*0.85; tLFX=0.28; tLFY=0;
+   tRHX=-0.10-sw-tbX; tRHZ=-0.08-cornA*0.20; tRKX=0.42+Math.max(0,-sw)*0.85; tRFX=0.28; tRFY=0;
+   tLSX=-2.42 + Math.max(0, Math.sin(nav.shimmyPh))*0.32*shimA; tLSZ=0.04 + (0.28*shimA + 0.34*cornA); tLEX=-0.14 - Math.max(0, Math.sin(nav.shimmyPh))*0.42*shimA;
+   tRSX=-2.42 + Math.max(0,-Math.sin(nav.shimmyPh))*0.32*shimA; tRSZ=-0.04 - (0.28*shimA + 0.34*cornA); tREX=-0.14 - Math.max(0,-Math.sin(nav.shimmyPh))*0.42*shimA;
+   thX=-0.82 + Math.sin(t*1.6)*0.03; thY=shimA ? (-nav.shimmyDir*0.52) : Math.sin(t*0.85)*0.16; tEarP=0.16;
 
+ } else if(onTakedown){
+   poseRate = 34;
+   const u = 1 - nav.snapT/Math.max(1e-4, nav.snapDur);
+   tbY = 0.88 - 0.10*u; tbX = 0.72 + 0.30*u; tuPitch = 0.22;
+   tLHX = -1.15 - tbX; tLHZ = 0.18; tLKX = 1.95; tLFX = 0.35; tLFY = 0;
+   tRHX = -0.75 - tbX; tRHZ = -0.18; tRKX = 1.65; tRFX = 0.35; tRFY = 0;
+   tLSX = 0.45 - tbX; tLSZ = 0.72; tLEX = -0.65;
+   tRSX = -2.85 + u*2.65 - tbX; tRSZ = -0.18; tREX = -0.20;
+   thX = -0.65; thY = 0; tEarP = -0.32;
  } else if(onMantle){
    poseRate = 28;
    const u=1 - nav.snapT/nav.snapDur;
@@ -6421,6 +7438,20 @@ function update(dt,t){
    tEarP = (-P.vel.y*0.024)*aw + (Math.sin(ph*2)*0.08*n)*(1-aw) + 0.14*alertShift - 0.18*P.landLag;
  }
 
+ // --- SPRINT-TO-STOP SKID & 180° PIVOT TURN OVERLAY ---
+ if(P.grounded && nav.mode==='none' && P.rollT<=0 && (P.skidT>0 || P.pivotT>0)){
+   const skW = Math.min(1, Math.max(P.skidT/0.24, P.pivotT/0.22));
+   const isPiv = P.pivotT > 0;
+   tbY -= 0.14*skW;
+   tbX = tbX*(1-skW) + (isPiv ? 0.32 : 0.16)*skW;
+   tuPitch -= (isPiv ? 0.12 : 0.24)*skW;
+   tuYaw += (isPiv ? P.pivotDir*0.55 : -0.34)*skW;
+   tbZ += (isPiv ? -P.pivotDir*0.26 : 0.08)*skW;
+   tLHX = tLHX*(1-skW) + (-1.18 - tbX)*skW; tLKX = tLKX*(1-skW) + 1.02*skW; tLFX = tLFX*(1-skW) + (-0.28)*skW;
+   tRHX = tRHX*(1-skW) + (-0.52 - tbX)*skW; tRKX = tRKX*(1-skW) + 1.72*skW;
+   tLSX = tLSX*(1-skW) + (-0.42 - tbX)*skW; tLSZ = tLSZ*(1-skW) + 0.96*skW; tLEX = tLEX*(1-skW) - 0.52*skW;
+   tRSX = tRSX*(1-skW) + ( 0.18 - tbX)*skW; tRSZ = tRSZ*(1-skW) - 0.88*skW;
+ }
  // --- DEDICATED DODGE-ROLL, WALL-KICK & GADGET TOSS / PICKPOCKET OVERLAYS ---
  if(P.rollT > 0){
    poseRate = 34;
@@ -6563,6 +7594,58 @@ function update(dt,t){
  const legL=legs.find(l=>l.s>0), legR=legs.find(l=>l.s<0);
  legL.hip.rotation.set(J.lHX, 0, J.lHZ); legL.knee.rotation.x=J.lKX; legL.foot.rotation.set(J.lFX, J.lFY, 0);
  legR.hip.rotation.set(J.rHX, 0, J.rHZ); legR.knee.rotation.x=J.rKX; legR.foot.rotation.set(J.rFX, J.rFY, 0);
+ // --- LIGHTWEIGHT 2-BONE ANALYTICAL LEG IK SOLVER (Ground Edges, Steps, Skylights, Vents & Chimneys!) ---
+ if(P.grounded && nav.mode==='none' && P.rollT<=0 && P.flip<=0 && !P.diving){
+   player.updateMatrixWorld(true);
+   const L1=0.44, L2=0.45, SOLE=0.076;
+   const fxIK=Math.sin(P.face), fzIK=Math.cos(P.face);
+   const _hL=_vR, _fL=_vU, _hR=_vDir, _fR=_vP;
+   legL.hip.getWorldPosition(_hL); legL.foot.getWorldPosition(_fL);
+   legR.hip.getWorldPosition(_hR); legR.foot.getWorldPosition(_fR);
+   const gL = groundAt(_fL.x, _fL.z, p.y + 0.56);
+   const gR = groundAt(_fR.x, _fR.z, p.y + 0.56);
+   const rawOffL = gL ? Math.max(-0.34, Math.min(0.40, gL.top - p.y)) : 0;
+   const rawOffR = gR ? Math.max(-0.34, Math.min(0.40, gR.top - p.y)) : 0;
+   const ikR = 1 - Math.exp(-18*dt);
+   J.ikOffL += (rawOffL - J.ikOffL)*ikR;
+   J.ikOffR += (rawOffR - J.ikOffR)*ikR;
+   const wantDrop = Math.min(0, Math.min(J.ikOffL, J.ikOffR))*0.68;
+   J.ikDrop += (wantDrop - J.ikDrop)*ikR;
+   if(Math.abs(J.ikDrop) > 0.004){
+     body.position.y = J.bY + J.ikDrop;
+     player.updateMatrixWorld(true);
+     legL.hip.getWorldPosition(_hL); legL.foot.getWorldPosition(_fL);
+     legR.hip.getWorldPosition(_hR); legR.foot.getWorldPosition(_fR);
+   }
+   const solveLegIK=(leg, hipW, footW, offY, stanceW)=>{
+     const tgtAnkleY = p.y + offY + SOLE;
+     const errY = Math.abs(tgtAnkleY - footW.y);
+     const activeW = (Math.abs(offY) > 0.020) ? stanceW : (idleW * (errY > 0.015 ? 0.85 : 0));
+     if(activeW <= 0.02) return;
+     const tdy = tgtAnkleY - hipW.y;
+     const tdz = (footW.x - hipW.x)*fxIK + (footW.z - hipW.z)*fzIK;
+     let d = Math.hypot(tdy, tdz);
+     if(d < 0.16) d = 0.16;
+     const maxReach = L1 + L2 - 0.008;
+     if(d > maxReach) d = maxReach;
+     const cosInt = Math.max(-1, Math.min(1, (L1*L1 + L2*L2 - d*d)/(2*L1*L2)));
+     const ikK = Math.PI - Math.acos(cosInt);
+     const thTot = Math.atan2(-tdz, -tdy);
+     const cosA = Math.max(-1, Math.min(1, (L1*L1 + d*d - L2*L2)/(2*L1*d)));
+     const ikH = (thTot - Math.acos(cosA)) - J.bX;
+     const ikF = -(J.bX + ikH + ikK);
+     leg.hip.rotation.x  = leg.hip.rotation.x*(1-activeW)  + ikH*activeW;
+     leg.knee.rotation.x = leg.knee.rotation.x*(1-activeW) + ikK*activeW;
+     leg.foot.rotation.x = leg.foot.rotation.x*(1-activeW) + ikF*activeW;
+   };
+   const stL = idleW + (1-idleW)*smoothstep(-0.15, 0.45, Math.sin(ph + 0.55))*0.75;
+   const stR = idleW + (1-idleW)*smoothstep(-0.15, 0.45, Math.sin(ph + Math.PI + 0.55))*0.75;
+   solveLegIK(legL, _hL, _fL, J.ikOffL, stL);
+   solveLegIK(legR, _hR, _fR, J.ikOffR, stR);
+ } else {
+   const ikR = 1 - Math.exp(-14*dt);
+   J.ikDrop *= (1-ikR); J.ikOffL *= (1-ikR); J.ikOffR *= (1-ikR);
+ }
 
  const armL=arms.find(a=>a.s>0), armR=arms.find(a=>a.s<0);
  armL.sh.rotation.set(J.lSX, J.lSY, J.lSZ); armL.el.rotation.x=J.lEX;
@@ -6609,7 +7692,13 @@ function update(dt,t){
  const blinkScale = P.blinkT < 0 ? Math.max(0.08, 1 - Math.sin((-P.blinkT/0.12)*Math.PI)*0.92) : 1;
  for(const em of eyeMeshes) em.scale.y = blinkScale;
 
- if(P.slamFx>0){
+ if(smearT>0){
+   smearT = Math.max(0, smearT - dt);
+   const su = smearT / Math.max(1e-4, smearDur);
+   smearMesh.material.opacity = Math.pow(su, 0.7) * 0.92;
+   smearMesh.visible = smearT > 0;
+ } else if(smearMesh.visible){smearMesh.visible = false; smearMesh.material.opacity = 0;}
+  if(P.slamFx>0){
    P.slamFx-=dt;
    const u=1-Math.max(0,P.slamFx)/0.28;
    slamRing.scale.setScalar(0.6 + u*2.8);
@@ -6626,7 +7715,15 @@ function update(dt,t){
 
  // Animate Parisian Landmarks (Clocktower hands, Belfry Bell, Montmartre Windmill, Chimney Smoke & Opening Cooper Vault!)
  for(const ch of clockHands){ch.m.rotation.z = -t*0.18; ch.h.rotation.z = -t*0.015 - 1.1;}
- if(belfryBell) belfryBell.rotation.z = Math.sin(t*1.4)*0.16;
+ if(bellRingCd > 0) bellRingCd = Math.max(0, bellRingCd - dt);
+ if(bellSwingAmp > 0) bellSwingAmp = Math.max(0, bellSwingAmp - dt*0.24);
+ if(belfryBell) belfryBell.rotation.z = Math.sin(t*(1.4 + bellSwingAmp*4.8))*(0.16 + bellSwingAmp*0.88);
+ if(bellWaveT > 0){
+   bellWaveT = Math.max(0, bellWaveT - dt);
+   const bu = 1 - bellWaveT/1.05;
+   bellRingMesh.scale.setScalar(1.0 + bu*28.0);
+   bellRingMesh.material.opacity = (1 - bu)*0.68;
+ } else bellRingMesh.material.opacity = 0;
  if(moulinBlades) moulinBlades.rotation.z = -t*0.58;
  for(const sm of smokePuffs){
    const u=(sm.ph + t*0.14) % 1;
@@ -6704,6 +7801,11 @@ function update(dt,t){
    const [minX, maxX, minZ, maxZ] = g.bounds;
    if(g.armorBrokenT > 0) g.armorBrokenT = Math.max(0, g.armorBrokenT - dt);
    if(g.atkCd > 0) g.atkCd = Math.max(0, g.atkCd - dt);
+   if(g.radioCd > 0) g.radioCd = Math.max(0, g.radioCd - dt);
+   if(g.radioAlertT > 0){
+     g.radioAlertT = Math.max(0, g.radioAlertT - dt);
+     if(P.stealthed || Math.hypot(P.pos.x - g.pos.x, P.pos.z - g.pos.z) > 34){g.radioAlertT = 0; g.radioTarget = null;}
+   }
    let moving = 0;
 
    if(g.airborne){
@@ -6806,7 +7908,16 @@ function update(dt,t){
          const fwdX = Math.sin(g.face), fwdZ = Math.cos(g.face);
          const dot = distP > 0.01 ? (dxP*fwdX + dzP*fwdZ)/distP : 1;
          if(dot > (g.heavy ? 0.80 : 0.84) || distP < (1.35*sightScale)){
-           if(g.alertT <= 0) SFX.alert();
+           if(g.alertT <= 0){
+             SFX.alert();
+             if(!g.heavy && g.radioCd <= 0){
+               g.radioT = 0.72; g.radioCd = 11.0;
+               radioRing.position.set(g.pos.x, g.pos.y+1.95, g.pos.z);
+               radioRing.scale.setScalar(0.5); radioRingT = 0.72;
+               SFX.radioChirp();
+               spawnPopup(g.pos.clone().add(new T.Vector3(0,2.3,0)), 'RADIO CALL!', 'rd');
+             }
+           }
            g.alertT = 4.6;
          }
        }
@@ -6818,8 +7929,30 @@ function update(dt,t){
          g.coneMat.color.setHex(0xff3b22); g.discMat.color.setHex(0xff3b22);
          g.alertIcon.visible = true;
          g.alertIcon.position.y = (g.heavy ? 2.54 : 2.38) + Math.sin(t*14)*0.06;
-         // Heavy Brute initiates telegraphed overhead smash when closing in!
-         if(g.heavy && sameLvl && distP < 2.55 && g.atkCd <= 0 && P.nav.mode==='none'){
+         if(g.radioT > 0){
+           // Visible Walkie-Talkie Radio Call animation (interruptible if Sly smacks them first!)
+           g.radioT -= dt;
+           g.face += wrap(Math.atan2(dxP, dzP) - g.face)*(1 - Math.exp(-8*dt));
+           g.armL.sh.rotation.set(-2.25, 0, -0.32); g.armL.el.rotation.x = -1.45;
+           g.armR.sh.rotation.set(-0.95, 0, -0.18); g.armR.el.rotation.x = -0.35;
+           if(g.radioT <= 0 && !P.stealthed && distP < 26){
+             let called = 0;
+             for(const o of guards){
+               if(o===g || o.dead || o.airborne) continue;
+               const od = Math.hypot(o.pos.x - g.pos.x, o.pos.z - g.pos.z);
+               if(od < 32 && Math.abs(o.pos.y - g.pos.y) < 10.5){
+                 o.alertT = Math.max(o.alertT, 5.2);
+                 o.radioAlertT = 6.5;
+                 o.radioTarget = P.pos.clone();
+                 called++;
+               }
+             }
+             if(called > 0){
+               SFX.radioChirp();
+               showToast('SQUAD RADIO ALERT! '+called+' GUARD'+(called>1?'S':'')+' CONVERGING!', 'rd', 1.8);
+             }
+           }
+         } else if(g.heavy && sameLvl && distP < 2.55 && g.atkCd <= 0 && P.nav.mode==='none'){
            g.atkState = 'windup';
            g.atkT = 0.55;
            SFX.bruteWindup();
@@ -6827,8 +7960,11 @@ function update(dt,t){
            // Chase Sly while staying strictly clamped on home roof & skirting obstacles!
            const stopDist = g.heavy ? 1.55 : 0.78;
            const chaseSpd = g.heavy ? 4.35 : 5.4;
-           if(distP > stopDist && sameLvl){
-             const wantF = Math.atan2(dxP, dzP);
+           const tgtX = (sameLvl || !g.radioTarget) ? P.pos.x : g.radioTarget.x;
+           const tgtZ = (sameLvl || !g.radioTarget) ? P.pos.z : g.radioTarget.z;
+           const rDx = tgtX - g.pos.x, rDz = tgtZ - g.pos.z, rDist = Math.hypot(rDx, rDz);
+           if(rDist > stopDist && (sameLvl || g.radioAlertT > 0)){
+             const wantF = Math.atan2(rDx, rDz);
              g.face += wrap(wantF - g.face)*(1 - Math.exp(-(g.heavy?7.5:10)*dt));
              const nx = g.pos.x + Math.sin(g.face)*chaseSpd*dt;
              const nz = g.pos.z + Math.cos(g.face)*chaseSpd*dt;
@@ -6899,7 +8035,7 @@ function update(dt,t){
      }
 
      // Grounded Guard Walk/Chase Limb Animation (skipped during active Heavy Brute windup/recover pose!)
-     if(g.atkState === 'none'){
+     if(g.atkState === 'none' && g.radioT <= 0){
        g.walkPh += dt * (moving > 0.8 ? (g.heavy?9.2:11.5) : (moving > 0.1 ? (g.heavy?5.2:6.2) : 0));
        const sw = Math.sin(g.walkPh) * (moving > 0.8 ? 0.78 : 0.45) * (moving > 0 ? 1 : 0);
        g.body.position.y = 0.92 + Math.abs(Math.sin(g.walkPh))*0.045*(moving>0?1:0);
@@ -7080,7 +8216,7 @@ function update(dt,t){
  }
  trailMesh.material.opacity = (P.surgeT>0 || P.upg.magnet || P.upg.shock) ? 1.0 : 0.92;
  trailMesh.material.color.setHex(P.upg.shock ? 0x9cf0ff : 0xffffff);
- updateTrail(dt, (P.diving || (P.gadgetT>0 && P.gadgetAnim==='pick') || (P.atk>0 && at>0.10 && at<0.78)) && !caneOnBack);
+ updateTrail(dt, (P.diving || onTakedown || (P.gadgetT>0 && P.gadgetAnim==='pick') || (P.atk>0 && at>0.10 && at<0.78)) && !caneOnBack);
 
  // --- CONTINUOUS SMOOTH STRIPED TAIL PHYSICS ---
  const safeTurn = Number.isFinite(turn) ? turn : 0;
@@ -7095,8 +8231,15 @@ function update(dt,t){
  }
  updateTailMesh(Math.min(1, k + aw*0.45));
 
- // Update Rival Boss Inspector Foxx & Shock-Blaster Bolts!
+ // Update Rival Boss Inspector Foxx, 5 Rooftop Crow Snipers & Squad Radio Wave!
  updateInspector(dt, t);
+ updateSnipers(dt, t, activeVault);
+ if(radioRingT > 0){
+   radioRingT = Math.max(0, radioRingT - dt);
+   const ru = 1 - radioRingT/0.72;
+   radioRing.scale.setScalar(0.6 + ru*9.5);
+   radioRing.material.opacity = (1 - ru)*0.75;
+ } else radioRing.material.opacity = 0;
 
  // Dynamic Stealth/Heist Tension Pulse Audio
  const tension = (P.heist.active && P.heist.stage===3) ? 1.0 : ((inspector.engaged && !inspector.defeated) ? 0.85 : (anyGuardAlert ? 0.65 : 0));
@@ -7137,6 +8280,7 @@ function update(dt,t){
      addPip(1.0, -153.8, 'vlt');
      addPip(vanPos.x, vanPos.z, 'van');
      if(!inspector.defeated) addPip(inspector.pos.x, inspector.pos.z, 'boss');
+     for(const sn of snipers) if(!sn.dead && sn.state==='lock') addPip(sn.pos.x, sn.pos.z, 'boss');
      if(P.heist.active && P.heist.stage===1){
        for(const sl of searchlights) if(sl.active) addPip(sl.rx, sl.rz, 'rly');
      }
@@ -7161,12 +8305,13 @@ function update(dt,t){
    const sbH = P.smokeCd > 0 ? ('SMOKE<br>'+Math.ceil(P.smokeCd)+'s') : 'SMOKE<span class="kh"><br>[G]</span>';
    if(_hudC.sb!==sbH){_hudC.sb=sbH; _elSmoke.innerHTML=sbH;}
    _elLure.classList.toggle('cd', P.lureCd > 0);
-   const lbH = P.lureCd > 0 ? ('LURE<br>'+Math.ceil(P.lureCd)+'s') : 'LURE<span class="kh"><br>[R]</span>';
+   const lWord = P.upg.alarm ? 'ALARM' : 'LURE';
+   const lbH = P.lureCd > 0 ? (lWord+'<br>'+Math.ceil(P.lureCd)+'s') : (lWord+'<span class="kh"><br>[R]</span>');
    if(_hudC.lb!==lbH){_hudC.lb=lbH; _elLure.innerHTML=lbH;}
  }
- const navLabel = canePulling ? 'Cane Hook!' : (onHook ? 'Lamp Swing!' : (onSpire ? 'Spire Perch' : (onRail ? (nav.grinding?'Boot Slide':'Tightrope') : (onHang ? (Math.abs(nav.obj.dir.y)>0.04?'Cane Zipline':(Math.abs(nav.pendAng)>0.16?'Wire Swing':'Cane Hang')) : (onPipe ? (nav.climbVel<-0.8?'Pipe Slide':'Climbing Pipe') : (onLedge ? 'Ledge Hang' : (onMantle ? 'Mantling' : (P.gliding ? (P.upg.glider?'Turbo Glide':'Paragliding') : ''))))))));
+ const navLabel = canePulling ? 'Cane Hook!' : (nav.mode==='takedown' ? 'Dive Takedown!' : (onHook ? 'Lamp Swing!' : (onSpire ? 'Spire Perch' : (onRail ? (nav.grinding?'Boot Slide':'Tightrope') : (onHang ? (Math.abs(nav.obj.dir.y)>0.04?'Cane Zipline':(Math.abs(nav.pendAng)>0.16?'Wire Swing':'Cane Hang')) : (onPipe ? (nav.climbVel<-0.8?'Pipe Slide':'Climbing Pipe') : (onLedge ? (nav.cornerT>0?'Corner Wrap':(nav.shimmyDir?'Ledge Shimmy':'Ledge Hang')) : (onMantle ? 'Mantling' : (P.gliding ? (P.upg.glider?'Turbo Glide':'Paragliding') : '')))))))));
  const atkLabel = upAtk ? 'Up-Hit' : (airAtk ? 'Air Slash' : (gndAtk ? (isFinisher ? 'Slam!' : (isBackhand ? 'Backhand' : 'Swing')) : ''));
- const sTxt = (P.bino ? 'Binocucom' : (P.rollT>0 ? (P.upg.roll?'Shadow Roll!':'Dodge Roll') : (P.diving ? 'Dive-Slam!' : (atkLabel || navLabel || (P.stealthed ? 'Smoke Stealth' : (!P.grounded?(P.jumps>=3?'Triple Jump!':(P.jumps===2?'Double jump':P.vel.y>0?'Jumping':'Falling')):(mag?(mag>.55?'Running':'Walking'):'Idle')))))));
+ const sTxt = (P.bino ? 'Binocucom' : (P.rollT>0 ? (P.upg.roll?'Shadow Roll!':'Dodge Roll') : (P.diving ? 'Dive-Slam!' : (atkLabel || navLabel || (P.pivotT>0 ? 'Pivot Turn!' : (P.skidT>0 ? 'Skid Stop' : (P.stealthed ? 'Smoke Stealth' : (!P.grounded?(P.jumps>=3?'Triple Jump!':(P.jumps===2?'Double jump':P.vel.y>0?'Jumping':'Falling')):(mag?(mag>.55?'Running':'Walking'):'Idle')))))))));
  if(_hudC.state!==sTxt){_hudC.state=sTxt; _elState.textContent=sTxt;}
  const spTxt = sp.toFixed(1)+' m/s';
  if(_hudC.speed!==spTxt){_hudC.speed=spTxt; _elSpeed.textContent=spTxt;}
