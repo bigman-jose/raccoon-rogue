@@ -57,13 +57,13 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #bgm{background:#1a1233c8!important;color:#e6e2f5!important;border:1.5px solid #ffffff44!important}
 #bgm.on{background:#e8a825!important;color:#24183f!important;border-color:#ffe799!important}
 #yt-wrap{position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0.001;pointer-events:none;overflow:hidden}
-#joy{position:absolute;left:calc(30px + env(safe-area-inset-left));bottom:calc(36px + env(safe-area-inset-bottom));width:184px;height:184px;border-radius:50%;border:2px solid #ffffff80;background:#ffffff22;touch-action:none}
-#stick{position:absolute;left:58px;top:58px;width:68px;height:68px;border-radius:50%;background:#f4efe4e6;box-shadow:0 3px 12px #0006;pointer-events:none}
-#pad{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:206px;height:206px;border-radius:50%;pointer-events:auto;touch-action:none}
-#pad button{position:absolute;width:78px;height:78px;padding:0;border-radius:50%;border:3px solid #ffffffaa;font-weight:700;font-size:13px;color:#fff;touch-action:none;pointer-events:auto}
-#pad button{transition:transform .06s,filter .06s,box-shadow .10s,background .10s}
-#pad button:active,#pad button.down{filter:brightness(1.32);transform:scale(0.92)!important}
-#jump{left:64px;top:128px;background:#e8a825;color:#2a1d4a;font-size:16px}
+#joy{position:absolute;left:calc(28px + env(safe-area-inset-left));bottom:calc(46px + env(safe-area-inset-bottom));width:190px;height:190px;border-radius:50%;border:2px solid #ffffff80;background:#ffffff22;touch-action:none}
+#stick{position:absolute;left:60px;top:60px;width:70px;height:70px;border-radius:50%;background:#f4efe4e6;box-shadow:0 3px 12px #0006;pointer-events:none}
+#pad{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(48px + env(safe-area-inset-bottom));width:214px;height:214px;border-radius:50%;pointer-events:auto;touch-action:none}
+#pad button{position:absolute;width:86px;height:86px;padding:0;border-radius:50%;border:3px solid #ffffffaa;font-weight:700;font-size:13.5px;color:#fff;touch-action:none;pointer-events:auto}
+#pad button{transition:transform .05s,filter .05s,box-shadow .10s,background .10s}
+#pad button:active,#pad button.down{filter:brightness(1.34);transform:scale(0.92)!important}
+#jump{left:64px;top:128px;background:#e8a825;color:#2a1d4a;font-size:16.5px}
 #swing{left:0;top:64px;background:#c8433c}
 #act{left:128px;top:64px;background:#3c8c5a}
 #act.ready{background:#1e9bff;border-color:#d4f4ff;box-shadow:0 0 24px #38b6ff,0 0 10px #ffffffbb;transform:scale(1.06)}
@@ -71,8 +71,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #glide{left:64px;top:0;background:#3a4b8c;transition:background .10s,box-shadow .10s,transform .10s}
 #glide.ready{background:#2d78e6;border-color:#c8e8ff;box-shadow:0 0 16px #3b9cffaa}
 #glide.on{background:#f0b624;color:#24183f;border-color:#fff3b8;box-shadow:0 0 20px #ffd24ccc;transform:scale(1.05)}
-#upHit{left:2px;top:2px;width:54px!important;height:54px!important;background:#e47824;border-width:2.5px!important;font-size:11px!important;line-height:1.1;box-shadow:0 3px 10px #0005}
-#upHit:active,#upHit.down{filter:brightness(1.35);transform:scale(0.93)!important}
+#upHit{left:-4px;top:-4px;width:62px!important;height:62px!important;background:#e47824;border-width:2.5px!important;font-size:11.5px!important;line-height:1.1;box-shadow:0 3px 10px #0005}
+#upHit:active,#upHit.down{filter:brightness(1.35);transform:scale(0.92)!important}
 .clue-badge.done{color:#ffe978;text-shadow:0 0 10px #52ff92aa}
 .guard-badge{display:inline-flex;align-items:center;gap:3px;margin-left:8px;color:#ff8b8b;font-weight:700}
 .gold-badge{display:inline-flex;align-items:center;gap:3px;margin-left:8px;color:#ffd85a;font-weight:700;pointer-events:auto;cursor:pointer;padding:1px 6px;border-radius:7px;transition:background .15s}
@@ -80,9 +80,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .style-badge{display:inline-flex;align-items:center;margin-left:7px;padding:1px 6px;border-radius:6px;background:#ffd24a30;border:1px solid #ffd24a88;color:#ffe98a;font-weight:800;font-size:11px}
 .style-badge:empty{display:none}
 .surge-badge{display:inline-flex;align-items:center;margin-left:6px;color:#ffdf58;font-weight:800;text-shadow:0 0 8px #ffb822cc}
-#gadgets{position:absolute;left:calc(30px + env(safe-area-inset-left));bottom:calc(232px + env(safe-area-inset-bottom));display:flex;gap:12px;pointer-events:none}
-#gadgets button{width:62px;height:62px;border-radius:50%;border:2.5px solid #ffffffaa;font:700 10.5px/1.15 inherit;color:#fff;pointer-events:auto;touch-action:none;box-shadow:0 3px 12px #0006;transition:transform .12s,filter .12s,opacity .15s}
-#gadgets button:active{transform:scale(0.93);filter:brightness(1.3)}
+#gadgets{position:absolute;left:calc(28px + env(safe-area-inset-left));bottom:calc(250px + env(safe-area-inset-bottom));display:flex;gap:12px;pointer-events:none}
+#gadgets button{width:68px;height:68px;border-radius:50%;border:2.5px solid #ffffffaa;font:700 11px/1.15 inherit;color:#fff;pointer-events:auto;touch-action:none;box-shadow:0 3px 12px #0006;transition:transform .06s,filter .06s,opacity .15s}
+#gadgets button:active,#gadgets button.down{transform:scale(0.91);filter:brightness(1.34)}
 #gadgets button.cd{opacity:.52;filter:saturate(.35)}
 #smokeBtn{background:radial-gradient(circle at 35% 30%,#8a48d8,#481c7a);border-color:#d2a8ffaa}
 #lureBtn{background:radial-gradient(circle at 35% 30%,#e8ae28,#9c620c);color:#fff8dc;border-color:#ffe799bb}
@@ -209,17 +209,17 @@ button{font-family:inherit}
 #distBanner{top:calc(54px + env(safe-area-inset-top));font-size:13.5px}
 #distBanner.low{top:calc(132px + env(safe-area-inset-top))}
 #distBanner.low2{top:calc(216px + env(safe-area-inset-top))}
-#joy{width:224px;height:224px;left:calc(44px + env(safe-area-inset-left));bottom:calc(48px + env(safe-area-inset-bottom))}
-#stick{width:86px;height:86px;left:69px;top:69px}
-#pad{width:248px;height:248px;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom))}
-#pad button{width:96px;height:96px;font-size:15px}
-#jump{left:76px;top:152px;font-size:18px}
-#swing{left:0;top:76px}
-#act{left:152px;top:76px}
-#glide{left:76px;top:0}
-#pad #upHit{left:0px;top:0px;width:68px!important;height:68px!important;font-size:13px!important}
-#gadgets{left:calc(44px + env(safe-area-inset-left));bottom:calc(290px + env(safe-area-inset-bottom));gap:16px}
-#gadgets button{width:78px;height:78px;font-size:12px}
+#joy{width:228px;height:228px;left:calc(42px + env(safe-area-inset-left));bottom:calc(62px + env(safe-area-inset-bottom))}
+#stick{width:88px;height:88px;left:70px;top:70px}
+#pad{width:270px;height:270px;right:calc(18px + env(safe-area-inset-right));bottom:calc(68px + env(safe-area-inset-bottom))}
+#pad button{width:110px;height:110px;font-size:16px}
+#jump{left:80px;top:160px;font-size:19px}
+#swing{left:0;top:80px}
+#act{left:160px;top:80px}
+#glide{left:80px;top:0}
+#pad #upHit{left:-6px;top:-6px;width:78px!important;height:78px!important;font-size:13.5px!important}
+#gadgets{left:calc(42px + env(safe-area-inset-left));bottom:calc(308px + env(safe-area-inset-bottom));gap:16px}
+#gadgets button{width:84px;height:84px;font-size:12.5px}
 #binoScan{font-size:15px;min-width:260px}
 #binoScan small{font-size:13px}
 #binoBar button{min-height:52px;padding:0 20px;font-size:15px;border-radius:14px}
@@ -1831,7 +1831,7 @@ const thermals=[];
     [-6.5,  0.0,   2.5, 25.5, 2.9], // Start Roof Thermal -> soars above West Penthouse, Spine & Nightclub
     [-15.5,-9.6, -13.5, 36.0, 3.0], // Grand Boulevard Street Thermal -> lifts from street right up to rooftops!
     [10.5, -9.6, -42.0, 44.0, 3.1], // Central Avenue Street Thermal -> lifts from street all the way to Clocktower & Roof 4!
-    [-16.0,14.0,-138.0, 38.5, 3.1]  // Northern Citadel Thermal -> soars above Goal Lookout, Sky-Bridges & Tour d'Or,
+    [-16.0,14.0,-138.0, 38.5, 3.1], // Northern Citadel Thermal -> soars above Goal Lookout, Sky-Bridges & Tour d'Or
     [ 61.5, -9.6,  24.0, 38.0, 3.2], // Grand Sky-Run South Thermal -> lifts Opera Ball-Roll launch right up to Seine Observatory!
     [ 62.5, -9.6, -24.0, 44.0, 3.2], // Grand Sky-Run Mid Thermal -> bridges East Belfry & Grand Promenade Pavilion!
     [ 60.5, -9.6, -96.0, 48.0, 3.3]  // Grand Sky-Run North Thermal -> links East High Loft & Sky-Run Beacon!
@@ -2757,6 +2757,8 @@ const hkBaseG=new T.CylinderGeometry(0.20,0.08,0.16,6);
 const hkRingG=new T.TorusGeometry(0.25,0.052,8,18);
 const hkRingM=M(0xf0be2e,.30,.68);
 const hkShortChainG = new T.CylinderGeometry(0.032, 0.032, 2.35, 6);
+const fpFinG = new T.SphereGeometry(0.115, 8, 6);
+const fpGoldM = M(0xf0be2e, .32, .65);
 function addHookSuspension(hx, hy, hz){
   const topY = hy + 3.05;
   // 1. Check if directly over a solid rooftop -> erect a graceful Parisian wrought-iron courtyard arch rooted into the roof!
@@ -2888,10 +2890,8 @@ function addLampHook(x, y, z){
 // 5. 14 Classic Sly Cooper Horizontal Parisian Flagpole Spin-Bars (360° gymnastic wall-pole swings + fluttering pennants!)
 const flagpoles=[];
 const fpBarG = new T.CylinderGeometry(0.052, 0.058, 2.25, 8); fpBarG.rotateZ(Math.PI/2);
-const fpFinG = new T.SphereGeometry(0.115, 8, 6);
 const fpBrkG = new T.BoxGeometry(0.18, 0.34, 0.24);
 const fpFlagG = new T.PlaneGeometry(0.88, 0.56, 4, 1);
-const fpGoldM = M(0xf0be2e, .32, .65);
 const fpFlagMats = [
   applyMoonRim(new T.MeshToonMaterial({color:0x2b5ce0,gradientMap:celGrad4,side:T.DoubleSide}), 0.32),
   applyMoonRim(new T.MeshToonMaterial({color:0xd43848,gradientMap:celGrad4,side:T.DoubleSide}), 0.32),
@@ -5407,6 +5407,9 @@ function updateInspector(dt, t){
     if(F.muzzleTip) F.muzzleTip.scale.setScalar(1.0);
   }
   // Carmelita 10-second delayed health regeneration (1 HP every 1.25s if untouched for 10s!)
+  const isCarmRegen = (!F.defeated && F.hp < F.maxHp && F.stunT <= 0 && F.regenIdleT >= 10.0);
+  F.auraRing.material.color.setHex(isCarmRegen ? 0x42ffaa : 0xff4488);
+  if(isCarmRegen) F.auraRing.visible = true;
   if(!F.defeated && F.hp < F.maxHp && F.stunT <= 0){
     F.regenIdleT += dt;
     if(F.regenIdleT >= 10.0){
@@ -5691,9 +5694,8 @@ const jEl=$('joy'),stick=$('stick');let JR=64,jPid=null;
 function jMove(e){const q=jEl.getBoundingClientRect();JR=q.width*.35;let dx=e.clientX-(q.left+q.width/2),dy=e.clientY-(q.top+q.height/2);const d=Math.hypot(dx,dy),k=Math.min(1,JR/(d||1));dx*=k;dy*=k;
  stick.style.transform='translate('+dx+'px,'+dy+'px)';joy.x=dx/JR;joy.y=-dy/JR}
 function jEnd(e){if(e.pointerId!==jPid)return;jPid=null;joy.x=joy.y=0;stick.style.transform='translate(0,0)';jEl.classList.remove('on')}
-jEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();jPid=e.pointerId;jEl.classList.add('on');try{jEl.setPointerCapture(e.pointerId)}catch(_){}jMove(e)});
-jEl.addEventListener('pointermove',e=>{if(e.pointerId===jPid)jMove(e)});
-jEl.addEventListener('pointerup',jEnd);jEl.addEventListener('pointercancel',jEnd);
+jEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(jPid!==null)return;jPid=e.pointerId;jEl.classList.add('on');jMove(e)});
+
 const padEl=$('pad'), gb=$('glide'), swBtn=$('swing'), upBtn=$('upHit'), actBtnEl=$('act'), jb=$('jump');
 let rollHeld=false, rollHoldT=0;
 function startRollHold(){rollHeld=true; rollHoldT=0; pressGlide();}
@@ -5709,7 +5711,7 @@ let swingHeld=false, swingHoldT=0;
 function startSwingHold(){swingHeld=true; swingHoldT=0; pressSwing();}
 function endSwingHold(){swingHeld=false; swingHoldT=0; swBtn.classList.remove('charging');}
 
-// Unified multi-touch `#pad` capture: eliminates `pointerleave` drops AND routes dead-zone gap taps to the nearest button!
+// Bulletproof Simultaneous Multi-Touch `#pad` + Window-Tracked Releases (zero iPadOS capture conflicts, instant response, passes outer touches to camera!)
 const padBtns=[
   {el:jb,       down:pressJump,     up:releaseJump},
   {el:swBtn,    down:startSwingHold,up:endSwingHold},
@@ -5720,33 +5722,39 @@ const padBtns=[
 const padPtrs=new Map();
 function resolvePadButton(e){
   for(const b of padBtns) if(e.target===b.el || b.el.contains(e.target)) return b;
-  let best=null, bestD=96;
+  let best=null, bestOver=1e9;
   for(const b of padBtns){
     const r=b.el.getBoundingClientRect();
-    const d=Math.hypot(e.clientX-(r.left+r.width*0.5), e.clientY-(r.top+r.height*0.5));
-    if(d < bestD){bestD=d; best=b;}
+    const rad=r.width*0.5;
+    const d=Math.hypot(e.clientX-(r.left+rad), e.clientY-(r.top+rad));
+    // Magnetic rim + center-pocket catch (`rad + 22px`): catches center taps without stealing outer camera drags!
+    if(d <= rad + 22 && (d - rad) < bestOver){bestOver = d - rad; best = b;}
   }
   return best;
 }
 function padDown(e){
-  e.preventDefault(); e.stopPropagation();
   const b=resolvePadButton(e);
-  if(!b) return;
+  if(!b){
+    // Touch missed all buttons (e.g. outer corner of #pad) -> seamlessly start camera look-around!
+    e.preventDefault(); e.stopPropagation();
+    startCamDrag(e);
+    return;
+  }
+  e.preventDefault(); e.stopPropagation();
   padPtrs.set(e.pointerId, b);
   b.el.classList.add('down');
-  try{padEl.setPointerCapture(e.pointerId);}catch(_){}
   b.down();
 }
 function padUp(e){
   const b=padPtrs.get(e.pointerId);
   if(!b) return;
   padPtrs.delete(e.pointerId);
-  b.el.classList.remove('down');
-  if(b.up) b.up();
+  // Only remove `.down` & trigger release if no other finger is holding the same button!
+  let stillHeld=false;
+  for(const ob of padPtrs.values()) if(ob===b){stillHeld=true; break;}
+  if(!stillHeld){b.el.classList.remove('down'); if(b.up) b.up();}
 }
 padEl.addEventListener('pointerdown', padDown);
-padEl.addEventListener('pointerup', padUp);
-padEl.addEventListener('pointercancel', padUp);
 $('reset').addEventListener('pointerdown',e=>{e.stopPropagation()});$('reset').addEventListener('click',()=>respawn(true));
 $('topBtn').addEventListener('pointerdown',e=>{e.stopPropagation()});$('topBtn').addEventListener('click',()=>teleportTop());
 $('coins').addEventListener('pointerdown',e=>{e.stopPropagation();});$('coins').addEventListener('click',()=>triggerClueSonar());
@@ -5754,8 +5762,12 @@ $('goldHud').addEventListener('pointerdown',e=>{e.stopPropagation();});$('goldHu
 $('tnClose').addEventListener('click',()=>toggleThiefNet(false));
 $('thiefNet').addEventListener('click',e=>{if(e.target===$('thiefNet'))toggleThiefNet(false);});
 $('tnRain').addEventListener('click',()=>toggleRain());
-$('smokeBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();useSmokeBomb()});
-$('lureBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();throwLureCoin()});
+for(const [gid, gfn] of [['smokeBtn', useSmokeBomb], ['lureBtn', throwLureCoin]]){
+  const gel=$(gid);
+  gel.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();gel.classList.add('down');gfn();});
+  const gEnd=()=>gel.classList.remove('down');
+  gel.addEventListener('pointerup',gEnd); gel.addEventListener('pointercancel',gEnd);
+}
 $('scopeBtn').addEventListener('pointerdown',e=>{e.stopPropagation();});$('scopeBtn').addEventListener('click',()=>toggleBinocucom());
 $('heistBtn').addEventListener('pointerdown',e=>{e.stopPropagation();});$('heistBtn').addEventListener('click',()=>toggleHeistJob());
 $('jbClose').addEventListener('click',()=>toggleJobBoard(false));
@@ -5766,11 +5778,40 @@ $('binoZoomOut').addEventListener('click',()=>{P.binoFov=Math.min(44,P.binoFov+6
 $('binoTag').addEventListener('click',()=>tagBinocucomTarget());
 $('binoExit').addEventListener('click',()=>toggleBinocucom(false));
 addEventListener('wheel',e=>{if(P.bino){P.binoFov=Math.max(12,Math.min(44,P.binoFov + Math.sign(e.deltaY)*3));}},{passive:true});
-// camera drag (any touch/mouse on the 3D view)
-let camYaw=0,camPitch=.36,camPid=null,camX=0,camY=0,camManual=0;
-renderer.domElement.addEventListener('pointerdown',e=>{if(camPid!==null)return;camPid=e.pointerId;camX=e.clientX;camY=e.clientY;try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}});
-renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==camPid)return;const sens=P.bino?(0.0045*(P.binoFov/26)):0.0065;camYaw-=(e.clientX-camX)*sens;const minP=P.bino?-0.52:0.08,maxP=P.bino?0.72:0.95;camPitch=Math.max(minP,Math.min(maxP,camPitch+(e.clientY-camY)*(P.bino?sens*0.85:0.0045)));camX=e.clientX;camY=e.clientY;camManual=1.6});
-const camEnd=e=>{if(e.pointerId===camPid)camPid=null};renderer.domElement.addEventListener('pointerup',camEnd);renderer.domElement.addEventListener('pointercancel',camEnd);
+// Simultaneous Multi-Finger Camera Look-Around (works cleanly with ANY free finger while moving, jumping, swinging or rolling!)
+let camYaw=0,camPitch=.36,camPid=null,camX=0,camY=0,camManual=0,camLastMove=0;
+function startCamDrag(e){
+  if(P.tnOpen || P.jbOpen) return;
+  if(e.pointerId===jPid || padPtrs.has(e.pointerId)) return;
+  // Allow a fresh free finger to seamlessly claim camera look-around if previous camPid is idle or none!
+  const now=performance.now();
+  if(camPid!==null && (now - camLastMove) < 1200) return;
+  camPid=e.pointerId; camX=e.clientX; camY=e.clientY; camLastMove=now;
+}
+function moveCamDrag(e){
+  if(e.pointerId!==camPid) return;
+  const dx=Math.max(-96, Math.min(96, e.clientX - camX));
+  const dy=Math.max(-96, Math.min(96, e.clientY - camY));
+  const sens=P.bino?(0.0046*(P.binoFov/26)):0.0068;
+  camYaw -= dx*sens;
+  const minP=P.bino?-0.52:0.08, maxP=P.bino?0.72:0.95;
+  camPitch = Math.max(minP, Math.min(maxP, camPitch + dy*(P.bino?sens*0.85:0.0048)));
+  camX=e.clientX; camY=e.clientY; camManual=1.8; camLastMove=performance.now();
+}
+function endCamDrag(e){if(e.pointerId===camPid) camPid=null;}
+renderer.domElement.addEventListener('pointerdown',e=>{e.preventDefault(); startCamDrag(e);});
+// Single window-level pointermove/up/cancel router: zero stuck buttons, zero dropped holds, zero Safari setPointerCapture fights!
+addEventListener('pointermove',e=>{
+  if(e.pointerId===jPid){e.preventDefault(); jMove(e); return;}
+  if(e.pointerId===camPid){e.preventDefault(); moveCamDrag(e); return;}
+},{passive:false});
+const onAnyPtrEnd=e=>{jEnd(e); padUp(e); endCamDrag(e);};
+addEventListener('pointerup', onAnyPtrEnd);
+addEventListener('pointercancel', onAnyPtrEnd);
+// Prevent iPadOS Safari 2-finger/3-finger scroll, bounce or pinch-zoom from interrupting multi-touch gameplay!
+$('game').addEventListener('touchmove',e=>{
+  if(!P.tnOpen && !P.jbOpen) e.preventDefault();
+},{passive:false});
 const KM={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',KeyQ:'q',KeyE:'e'};
 addEventListener('keydown',e=>{
   if(e.code==='Escape'&&P.jbOpen){toggleJobBoard(false);return}
@@ -5792,7 +5833,7 @@ addEventListener('keydown',e=>{
   const k=KM[e.code];if(k){K[k]=true;e.preventDefault()}
 });
 addEventListener('keyup',e=>{if(e.code==='Space'){releaseJump();return}if(e.code==='KeyJ'){endSwingHold();return}if(e.code==='KeyC'||e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='ControlLeft'){endRollHold();return}const k=KM[e.code];if(k)K[k]=false});
-addEventListener('blur',()=>{for(const k in K)K[k]=false;releaseJump();endSwingHold();endRollHold()});
+addEventListener('blur',()=>{for(const k in K)K[k]=false;jPid=null;joy.x=joy.y=0;stick.style.transform='translate(0,0)';jEl.classList.remove('on');camPid=null;for(const b of padPtrs.values())b.el.classList.remove('down');padPtrs.clear();releaseJump();endSwingHold();endRollHold()});
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(pxr());renderer.setSize(innerWidth,innerHeight)});
 
@@ -7879,7 +7920,7 @@ function respawn(full){
   if(P.bino) toggleBinocucom(false);
   if(P.tnOpen) toggleThiefNet(false);
   if(P.jbOpen) toggleJobBoard(false);
-  P.hp=P.maxHp; P.chain=0; P.chainT=0;
+  P.hp=P.maxHp; P.chain=0; P.chainT=0; P.lastRamp=null; P.rampCd=0; _hudC.hp=''; _hudC.pips='';
   P.airSlamPrimed=0;P.slamFx=0;P.hitSparkT=0;P.hitPunch=0;P.hitStop=0;P.dustT=0;P.landW=0;P.brakeW=0;P.thermalCd=0;
   P.skidT=0;P.skidCd=0;P.skidDustT=0;P.pivotT=0;J.ikDrop=0;J.ikOffL=0;J.ikOffR=0;J.ikBlend=0;
   P.diving=false; P.ballRoll=false; P.ballAng=0; ballAura.visible=false; gb.classList.remove('ball'); P.wallKickCd=0; P.wallKickAnim=0; P.camShake=0; P.rollT=0; P.rollCd=0; P.invulnT=0; P.gadgetT=0; P.gadgetAnim='';
@@ -9265,7 +9306,8 @@ function update(dt,t){
      P.vel.y -= (P.vel.y<0?GRAV*1.25:GRAV)*dt; if(P.vel.y<-30)P.vel.y=-30;
      SFX.setWind(0);
    } else {
-     const runCap = P.surgeT > 0 ? MAXRUN*1.22 : MAXRUN;
+     const curSpAir = Math.hypot(P.vel.x, P.vel.z);
+     const runCap = (!g && curSpAir > MAXRUN + 0.5) ? Math.min(34.0, curSpAir) : (P.surgeT > 0 ? MAXRUN*1.22 : MAXRUN);
      const tx=mag?wx*mag*runCap:0, tz=mag?wz*mag*runCap:0;
      const dx=tx-P.vel.x, dz=tz-P.vel.z, dl=Math.hypot(dx,dz);
      const prevSp=Math.hypot(P.vel.x,P.vel.z);
