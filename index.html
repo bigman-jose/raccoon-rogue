@@ -1234,7 +1234,13 @@ function block(x,z,w,d,h,base,col){
   [
     [ 76.0,  24.0, 16.0, 16.0, 10.8, 2], // Seine Observatory Deck (East of Opera House)
     [ 78.0, -28.0, 16.0, 20.0, 16.8, 4], // Grand Promenade Pavilion (East of EastTerr / EastBell)
-    [ 76.0, -94.0, 16.0, 16.0, 24.4, 1]  // Sky-Run Beacon Deck (East of EastLoft -> connects to Tour d'Or!)
+    [ 76.0, -94.0, 16.0, 16.0, 24.4, 1], // Sky-Run Beacon Deck (East of EastLoft -> leads North to Cooper Vault!)
+    // === ZONE C: COOPER VAULT APPROACH & EMPTY-SPACE EXPANSION (Northeast, Northwest & Southwest!) ===
+    [ 76.0,-126.0, 24.0, 18.0, 26.0, 3], // Cooper Vault Forecourt Plaza (South entry to the Grand Cooper Vault Fortress!)
+    [ 52.0,-134.0, 12.0, 14.0, 24.8, 0], // Vault West Bastion (bridges East Summit / Goal Roof -> Vault Forecourt!)
+    [-64.0,-124.0, 16.0, 18.0, 18.6, 1], // Montmartre North Bastion (fills empty NW corridor!)
+    [-62.0,-164.0, 16.0, 16.0, 24.4, 3], // Northwest Observatory (fills far-NW corner -> links to West Sky-Bridge!)
+    [-64.0, -14.0, 16.0, 16.0,  9.4, 2]  // Château Bistro Terrace (fills empty SW pocket between Château & Windmill!)
   ].forEach(a=>roof(...a));
 }
 
@@ -1343,9 +1349,16 @@ addRamp( 71.5, -94.0, 6.4, 4.4, 24.4, 27.4, 'W', true ); // Sky-Run Beacon West 
 addRamp( 47.4, -40.2, 4.2, 6.2, 11.2, 13.8, 'S', true ); // East Belfry South Launch -> catapults down to Inf_E2 / East Terrace!
 addRamp(  5.2,-178.5, 4.2, 6.4, 29.0, 32.0, 'S', true ); // Tour d'Or Citadel Grand Summit Launch -> massive reverse skyline glide!
 
-// --- Place 2 Cohesive Parisian Old-Quarter Sky-Bridges inside the Tightrope Quarter! ---
+// New Ball-Roll Launch Ramps & Mansard Chutes for Cooper Vault Roof & Expanded Western Skyline!
+addRamp( 64.5,-146.5, 4.6, 7.6, 36.2, 39.4, 'S', true ); // Cooper Vault Roof SW Escape Launch -> catapults toward Goal/Roof4!
+addRamp(-64.0,-118.5, 4.4, 6.8, 18.6, 21.6, 'N', true ); // NW Bastion North Launch -> launches toward NW Observatory!
+addRamp(-64.0, -19.2, 4.4, 6.4,  9.4, 12.2, 'N', true ); // Château Bistro Terrace North Launch -> boosts toward Windmill!
+addRamp( 76.0,-174.6, 4.6, 2.2, 27.4, 28.6, 'N', false); // Cooper Vault Interior Golden Sanctum Steps (Bridge -> Dais!)
+
+// --- Place Cohesive Parisian Sky-Bridges (Tightrope Quarter & Cooper Vault Approach!) ---
 addSkyBridge(-26.5,  -8.5, -24.0,  -8.5,  2.6, 2.6); // TQ_South <-> StartRoof West parapet arch
 addSkyBridge(-44.0, -80.0, -49.0, -80.0, 14.2, 2.4); // WestClock <-> TQ_West wrought-iron catwalk
+addSkyBridge( 42.5,-138.0,  46.2,-138.0, 24.4, 2.8); // East Summit <-> Vault West Bastion ornate bridge
 
 // ---------- 3 Smashable Skylight Interiors (Le Château Noir, Parisienne Opera & Tour d'Or Laser Vaults!) ----------
 const vaults=[];
@@ -1535,6 +1548,344 @@ roofWithVault(  0,-186,22, 20,29.0, 1,    0.0,-181.6, 4.0, 2.6,    0.0,-183.5, 1
   safeX: 0.0, safeZ:-187.2, laserType:'combo', isCitadel:true
 });
 
+// ---------- LANDMARK MASTERPIECE: THE GRAND COOPER VAULT FORTRESS (Walk-In Interior + 4-Stage Laser Parkour!) ----------
+const COOPER_VAULT_POS = new T.Vector3(76.0, 28.6, -179.5); // Ancestral Sanctum Relic coordinates
+const exteriorLasers = [];
+let cooperVault = null;
+const vaultGlowMeshes = [];
+let vaultDoorL = null, vaultDoorR = null, vaultRelic = null, vaultOpen = 0;
+const vaultBeam = new T.Mesh(
+  new T.CylinderGeometry(1.45, 2.05, 74, 16, 1, true),
+  new T.MeshBasicMaterial({color:0x58ff9c,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,fog:false})
+);
+vaultBeam.position.set(76.0, 28.6 + 37, -179.5);
+scene.add(vaultBeam);
+
+function makeCooperCrestTex(bgHex='#e8b828'){
+  const c=document.createElement('canvas'); c.width=256; c.height=160; const g2=c.getContext('2d');
+  g2.fillStyle=bgHex; g2.beginPath(); g2.ellipse(128,80,118,68,0,0,Math.PI*2); g2.fill();
+  g2.lineWidth=8; g2.strokeStyle='#141224'; g2.stroke();
+  g2.save(); g2.translate(48, 42); g2.scale(0.80, 0.80);
+  g2.fillStyle='#ffffff';
+  g2.beginPath(); g2.moveTo(0.3,38.6); g2.lineTo(199.7,38.6); g2.quadraticCurveTo(163.5,81,100,95.7); g2.quadraticCurveTo(36.5,81,0.3,38.6); g2.closePath(); g2.fill();
+  g2.fillStyle='#0208b4';
+  g2.beginPath(); g2.moveTo(0,0.3); g2.lineTo(43,14.2); g2.quadraticCurveTo(100,-8.3,157,14.2); g2.lineTo(200,0.3); g2.lineTo(186.6,28.4); g2.lineTo(199.7,38.6); g2.quadraticCurveTo(165,69.5,121.5,76.4); g2.lineTo(100,67.6); g2.lineTo(78.5,76.4); g2.quadraticCurveTo(35,69.5,0.3,38.6); g2.lineTo(13.4,28.4); g2.closePath(); g2.fill();
+  g2.fillStyle='#ffffff';
+  g2.beginPath(); g2.moveTo(16.1,43.2); g2.lineTo(39.5,37.0); g2.lineTo(77.2,68.1); g2.quadraticCurveTo(44.6,61.3,16.1,43.2); g2.closePath(); g2.fill();
+  g2.beginPath(); g2.moveTo(183.9,43.2); g2.lineTo(160.5,37.0); g2.lineTo(122.8,68.1); g2.quadraticCurveTo(155.4,61.3,183.9,43.2); g2.closePath(); g2.fill();
+  g2.fillStyle='#0208b4';
+  g2.beginPath(); g2.moveTo(90.6,79.8); g2.quadraticCurveTo(100,77.2,109.4,79.8); g2.quadraticCurveTo(104.5,86.2,100,88.2); g2.quadraticCurveTo(95.5,86.2,90.6,79.8); g2.closePath(); g2.fill();
+  g2.restore();
+  const tx=new T.CanvasTexture(c); tx.encoding=T.sRGBEncoding;
+  return tx;
+}
+
+(function buildGrandCooperVault(){
+  const cx=76.0, cz=-164.0, outerW=34.0, outerD=46.0;
+  const xMin=59.0, xMax=93.0, zMin=-187.0, zMax=-141.0;
+  const inX0=61.0, inX1=91.0, inZ0=-185.0, inZ1=-142.4;
+  const pitY=20.8, entryY=26.0, bridgeY=27.4, daisY=28.6, roofY=36.2;
+  const hx=76.0, hz=-179.5, hw=7.0, hd=7.0; // 7m x 7m Sanctum Escape Skylight directly over Relic!
+
+  const cvGrp=new T.Group(); world.add(cvGrp);
+  const fMat = facade('#3a3560', 34, 46);
+  const stoneM = M(0x3a4060, .74), stoneDarkM = M(0x232740, .82);
+  const goldTrimM = M(0xe6b830, .35, .58), sapphireM = M(0x1e387a, .55, .25);
+  const neonGoldM = new T.MeshBasicMaterial({color:0xffdf68});
+  const neonBlueM = new T.MeshBasicMaterial({color:0x4ce4ff});
+  const crestTex  = makeCooperCrestTex('#e8b828');
+  const crestMat  = new T.MeshBasicMaterial({map:crestTex, transparent:true});
+
+  // 1. Solid Lower Bastion Base rising from Street (-13.4) up to Sunken Pit Floor (20.8)
+  const baseH = pitY - (-13.4);
+  mesh(new T.BoxGeometry(outerW, baseH, outerD), fMat, cx, -13.4 + baseH*0.5, cz, false);
+  solids.push({x:cx, z:cz, hw:outerW*0.5, hd:outerD*0.5, top:pitY, bottom:-13.4, interior:true});
+
+  // 2. Hollow Outer Fortress Walls (y = 20.8..36.2) with an 8m-wide x 6.2m-tall South Grand Entrance Archway!
+  const wallH = roofY - pitY;
+  const addFWall=(wx, wz, ww, wd, y0=pitY, y1=roofY)=>{
+    const h=y1-y0;
+    mesh(new T.BoxGeometry(ww, h, wd), stoneM, wx, y0+h*0.5, wz, false);
+    solids.push({x:wx, z:wz, hw:ww*0.5, hd:wd*0.5, top:y1, bottom:y0, interior:true});
+  };
+  addFWall(60.0, cz, 2.0, outerD);                      // West wall [59..61]
+  addFWall(92.0, cz, 2.0, outerD);                      // East wall [91..93]
+  addFWall(cx, -186.0, outerW, 2.0);                    // North wall [-187..-185]
+  addFWall(65.5, -141.7, 13.0, 1.4);                    // South-West wall [59..72]
+  addFWall(86.5, -141.7, 13.0, 1.4);                    // South-East wall [80..93]
+  addFWall(cx, -141.7, 8.0, 1.4, 32.2, roofY);          // South Doorway Lintel above y=32.2!
+  // Ornamental corner fortress turrets & exterior Cooper Clan golden buttresses!
+  for(const [tx,tz] of [[59.4,-141.4],[92.6,-141.4],[59.4,-186.6],[92.6,-186.6]]){
+    mesh(new T.BoxGeometry(2.6, wallH+2.6, 2.6), stoneDarkM, tx, pitY+(wallH+2.6)*0.5, tz, false);
+    mesh(new T.ConeGeometry(2.0, 3.2, 4), sapphireM, tx, roofY+4.2, tz, false);
+    const orbM=new T.MeshBasicMaterial({color:0xffdf68});
+    mesh(new T.SphereGeometry(0.42, 8, 6), orbM, tx, roofY+6.0, tz, false);
+    vaultGlowMeshes.push(orbM);
+  }
+
+  // 3. Walkable Cooper Vault Roof Deck (y = 36.2) split cleanly around the 7m x 7m Sanctum Skylight!
+  const addRoofSlab=(x0,x1,z0,z1)=>{
+    const sw=x1-x0, sd=z1-z0;
+    if(sw<0.2||sd<0.2) return;
+    const rx=(x0+x1)*0.5, rz=(z0+z1)*0.5;
+    mesh(new T.BoxGeometry(sw, 0.55, sd), makeSlateDeckMat(sw, sd), rx, roofY-0.275, rz, false);
+    solids.push({x:rx, z:rz, hw:sw*0.5, hd:sd*0.5, top:roofY, bottom:roofY-0.75, roof:true});
+  };
+  const hX0=hx-hw*0.5, hX1=hx+hw*0.5, hZ0=hz-hd*0.5, hZ1=hz+hd*0.5;
+  addRoofSlab(xMin-0.25, hX0, zMin-0.25, zMax+0.25);
+  addRoofSlab(hX1, xMax+0.25, zMin-0.25, zMax+0.25);
+  addRoofSlab(hX0, hX1, zMin-0.25, hZ0);
+  addRoofSlab(hX0, hX1, hZ1, zMax+0.25);
+  // Roof parapet coping & golden cornice trim
+  [[0,outerD/2+.1,outerW+.5,.35],[0,-outerD/2-.1,outerW+.5,.35],[outerW/2+.1,0,.35,outerD+.5],[-outerW/2-.1,0,.35,outerD+.5]].forEach(a=>{
+    mesh(new T.BoxGeometry(a[2],.28,a[3]), goldTrimM, cx+a[0], roofY+.14, cz+a[1], false);
+  });
+
+  // Smashable Royal Cooper Crest Skylight Dome over Sanctum (x=76, z=-179.5, y=36.2)
+  const curbM=M(0x4a5270, .7);
+  mesh(new T.BoxGeometry(hw+0.6, 0.65, 0.30), curbM, hx, roofY+0.32, hZ0-0.15, false);
+  mesh(new T.BoxGeometry(hw+0.6, 0.65, 0.30), curbM, hx, roofY+0.32, hZ1+0.15, false);
+  mesh(new T.BoxGeometry(0.30, 0.65, hd), curbM, hX0-0.15, roofY+0.32, hz, false);
+  mesh(new T.BoxGeometry(0.30, 0.65, hd), curbM, hX1+0.15, roofY+0.32, hz, false);
+  const glassMat=new T.MeshStandardMaterial({color:0x68e4ff,emissive:0x1b6898,emissiveIntensity:0.65,roughness:0.18,metalness:0.25,transparent:true,opacity:0.78});
+  const glassMesh=mesh(new T.BoxGeometry(hw-0.1, 0.26, hd-0.1), glassMat, hx, roofY+0.48, hz, false);
+  const gBar1=new T.Mesh(new T.BoxGeometry(hw-0.12, 0.30, 0.14), goldTrimM);
+  const gBar2=new T.Mesh(new T.BoxGeometry(0.14, 0.30, hd-0.12), goldTrimM);
+  glassMesh.add(gBar1, gBar2);
+  const lidSolid={x:hx, z:hz, hw:hw*0.5+0.12, hd:hd*0.5+0.12, top:roofY+0.62, bottom:roofY, disabled:false, skylightLid:true};
+  solids.push(lidSolid);
+
+  // 4. Grand South Entry Causeway (connects Forecourt Plaza z=-135 flush into Entry Hall z=-142!)
+  const causeM = makeVaultFloorMat('#1c2444', '#ffd858', 14, 7.5);
+  const cMesh = new T.Mesh(new T.BoxGeometry(14.0, 1.2, 7.6), causeM);
+  cMesh.position.set(cx, entryY-0.6, -138.2); cMesh.receiveShadow=true; cvGrp.add(cMesh);
+  solids.push({x:cx, z:-138.2, hw:7.0, hd:3.8, top:entryY, bottom:entryY-1.2, roof:true});
+  for(const sd of [-1, 1]){
+    mesh(new T.BoxGeometry(0.45, 0.75, 7.6), goldTrimM, cx+sd*6.8, entryY+0.38, -138.2, false);
+    mesh(new T.CylinderGeometry(0.28, 0.36, 2.2, 8), stoneDarkM, cx+sd*6.8, entryY+1.1, -135.2, false);
+    mesh(new T.SphereGeometry(0.26, 8, 6), neonGoldM, cx+sd*6.8, entryY+2.45, -135.2, false);
+  }
+
+  // Monumental South Gate Archway + Giant Cooper Raccoon Crest + Twin Swinging Vault Doors!
+  const gateG=new T.Group(); gateG.position.set(cx, entryY, -141.3); cvGrp.add(gateG);
+  for(const sd of [-1, 1]){
+    const pil=new T.Mesh(new T.BoxGeometry(1.5, 6.8, 1.8), stoneDarkM); pil.position.set(sd*4.4, 3.4, 0); gateG.add(pil);
+    const orbM=new T.MeshBasicMaterial({color:0xffdc66});
+    const orb=new T.Mesh(new T.SphereGeometry(0.40, 10, 8), orbM); orb.position.set(sd*4.4, 7.15, 0); gateG.add(orb);
+    vaultGlowMeshes.push(orbM);
+  }
+  const archTop=new T.Mesh(new T.BoxGeometry(10.6, 1.2, 2.0), stoneDarkM); archTop.position.set(0, 6.6, 0); gateG.add(archTop);
+  const archGold=new T.Mesh(new T.TorusGeometry(3.8, 0.24, 8, 24, Math.PI), goldTrimM); archGold.position.set(0, 6.0, 0.92); gateG.add(archGold);
+  const crestBig=new T.Mesh(new T.PlaneGeometry(4.8, 3.0), crestMat); crestBig.position.set(0, 7.8, 1.05); gateG.add(crestBig);
+  // Twin hinged Vault Doors (swing cleanly open as Sly approaches so he walks right in!)
+  vaultDoorL=new T.Group(); vaultDoorL.position.set(-3.85, 0, 0.15); gateG.add(vaultDoorL);
+  const dL=new T.Mesh(new T.BoxGeometry(3.82, 6.1, 0.36), sapphireM); dL.position.set(1.91, 3.05, 0); vaultDoorL.add(dL);
+  const sL=new T.Mesh(new T.BoxGeometry(0.55, 2.0, 0.44), goldTrimM); sL.position.set(3.45, 3.05, 0); vaultDoorL.add(sL);
+  vaultDoorR=new T.Group(); vaultDoorR.position.set( 3.85, 0, 0.15); gateG.add(vaultDoorR);
+  const dR=new T.Mesh(new T.BoxGeometry(3.82, 6.1, 0.36), sapphireM); dR.position.set(-1.91, 3.05, 0); vaultDoorR.add(dR);
+  const sR=new T.Mesh(new T.BoxGeometry(0.55, 2.0, 0.44), goldTrimM); sR.position.set(-3.45, 3.05, 0); vaultDoorR.add(sR);
+
+  // 5. INTERIOR FLOOR PLATFORMS & ARCHITECTURAL DETAIL (4-Stage Cooper Vault Sanctum!)
+  const flrEntryM  = makeVaultFloorMat('#1a2042', '#ffd858', 30, 12);
+  const flrPitM    = makeVaultFloorMat('#0f142c', '#38c8ff', 30, 16);
+  const flrDaisM   = makeVaultFloorMat('#24224a', '#ffe266', 30, 10);
+
+  // Stage 1: South Entry Hall (y = 26.0, z = -153.5..-142.0)
+  const fEntry = new T.Mesh(new T.BoxGeometry(30.0, 5.2, 11.5), flrEntryM);
+  fEntry.position.set(cx, entryY-2.6, -147.75); fEntry.receiveShadow=true; cvGrp.add(fEntry);
+  solids.push({x:cx, z:-147.75, hw:15.0, hd:5.75, top:entryY, bottom:pitY, interior:true});
+
+  // Stage 2: Central Sunken Laser Chasm Pit Floor (y = 20.8, z = -169.5..-153.5)
+  const fPit = new T.Mesh(new T.BoxGeometry(30.0, 0.5, 16.0), flrPitM);
+  fPit.position.set(cx, pitY-0.25, -161.5); fPit.receiveShadow=true; cvGrp.add(fPit);
+  for(const pz of [-153.5, -169.5]){
+    const rim=new T.Mesh(new T.BoxGeometry(29.8, 0.18, 0.22), neonBlueM); rim.position.set(cx, entryY+0.05, pz); cvGrp.add(rim);
+  }
+
+  // Stage 3: Sanctum Approach Bridge (y = 27.4, x = 68..84, z = -175.5..-169.5)
+  const fBridge = new T.Mesh(new T.BoxGeometry(16.0, 6.6, 6.0), flrEntryM);
+  fBridge.position.set(cx, bridgeY-3.3, -172.5); fBridge.receiveShadow=true; cvGrp.add(fBridge);
+  solids.push({x:cx, z:-172.5, hw:8.0, hd:3.0, top:bridgeY, bottom:pitY, interior:true});
+
+  // Stage 4: North Ancestral Sanctum Dais (y = 28.6, x = 61..91, z = -185.0..-175.5)
+  const fDais = new T.Mesh(new T.BoxGeometry(30.0, 7.8, 9.5), flrDaisM);
+  fDais.position.set(cx, daisY-3.9, -180.25); fDais.receiveShadow=true; cvGrp.add(fDais);
+  solids.push({x:cx, z:-180.25, hw:15.0, hd:4.75, top:daisY, bottom:pitY, interior:true});
+
+  // Twin Elevated Upper Treasure Balconies along West & East Walls (y = 30.8!)
+  for(const [bx, sx] of [[63.8, -1], [88.2, 1]]){
+    const bal=new T.Mesh(new T.BoxGeometry(5.4, 0.75, 9.0), flrDaisM);
+    bal.position.set(bx, 30.8-0.375, -174.5); bal.receiveShadow=true; cvGrp.add(bal);
+    const bTrim=new T.Mesh(new T.BoxGeometry(0.18, 0.24, 9.0), neonGoldM);
+    bTrim.position.set(bx - sx*2.65, 30.85, -174.5); cvGrp.add(bTrim);
+    solids.push({x:bx, z:-174.5, hw:2.7, hd:4.5, top:30.8, bottom:30.0, interior:true});
+  }
+
+  // Interior Architectural Grandeur: Colonnade Pillars, Wall Neon Trim, Cooper Tapestries & Crest Mural!
+  for(const pz of [-146.0, -153.0, -161.5, -170.0, -178.0, -184.2]){
+    for(const sd of [-1, 1]){
+      const col=new T.Mesh(new T.BoxGeometry(0.95, wallH, 0.95), stoneDarkM);
+      col.position.set(cx+sd*14.5, pitY+wallH*0.5, pz); cvGrp.add(col);
+      const cap=new T.Mesh(new T.BoxGeometry(1.15, 0.28, 1.15), goldTrimM);
+      cap.position.set(cx+sd*14.5, roofY-0.55, pz); cvGrp.add(cap);
+    }
+    const rib=new T.Mesh(new T.BoxGeometry(30.0, 0.45, 0.55), stoneDarkM);
+    rib.position.set(cx, roofY-0.45, pz); cvGrp.add(rib);
+  }
+  for(const sd of [-1, 1]){
+    const stripL=new T.Mesh(new T.BoxGeometry(0.12, 0.16, 42.0), neonGoldM);
+    stripL.position.set(cx+sd*14.92, 32.8, -163.5); cvGrp.add(stripL);
+    const stripB=new T.Mesh(new T.BoxGeometry(0.12, 0.14, 42.0), neonBlueM);
+    stripB.position.set(cx+sd*14.92, 26.35, -163.5); cvGrp.add(stripB);
+    for(const bz of [-157.0, -166.0]){
+      const ban=new T.Mesh(new T.PlaneGeometry(2.2, 5.4), sapphireM);
+      ban.position.set(cx+sd*14.85, 31.2, bz); ban.rotation.y = sd>0 ? -Math.PI/2 : Math.PI/2; cvGrp.add(ban);
+      const bCr=new T.Mesh(new T.PlaneGeometry(1.8, 1.15), crestMat);
+      bCr.position.set(cx+sd*14.78, 31.6, bz); bCr.rotation.y = sd>0 ? -Math.PI/2 : Math.PI/2; cvGrp.add(bCr);
+    }
+  }
+  const northCrest=new T.Mesh(new T.PlaneGeometry(6.8, 4.25), crestMat);
+  northCrest.position.set(cx, 32.6, -184.88); cvGrp.add(northCrest);
+
+  // Sanctum Moonlight Shaft Beam + Exit Chevrons
+  const shaftBeam=new T.Mesh(
+    new T.CylinderGeometry(3.0, 3.8, 8.2, 16, 1, true),
+    new T.MeshBasicMaterial({color:0xffe488,transparent:true,opacity:0.10,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending})
+  );
+  shaftBeam.position.set(hx, daisY+4.1, hz); cvGrp.add(shaftBeam);
+  const exitInds=[];
+  const chevMat=new T.MeshBasicMaterial({color:0x66f0ff,transparent:true,opacity:0.82});
+  const chevGeo=new T.ConeGeometry(0.28, 0.48, 4);
+  for(const [ex,ey,ez] of [[82.5, daisY+2.2, -178.5], [72.9, daisY+2.6, -179.0]]){
+    const ch=new T.Mesh(chevGeo, chevMat); ch.position.set(ex, ey, ez); cvGrp.add(ch);
+    exitInds.push({m:ch, baseY:ey});
+  }
+
+  // Hovering Ancestral Thievius Raccoonus Relic on the Golden Center Pedestal (76, 28.6, -179.5)
+  const pedD=new T.Mesh(new T.CylinderGeometry(1.15, 1.45, 0.72, 8), stoneDarkM);
+  pedD.position.set(hx, daisY+0.36, hz); cvGrp.add(pedD);
+  const pedTrim=new T.Mesh(new T.TorusGeometry(1.22, 0.09, 6, 16), goldTrimM);
+  pedTrim.rotation.x=Math.PI/2; pedTrim.position.set(hx, daisY+0.72, hz); cvGrp.add(pedTrim);
+  vaultRelic=new T.Group(); vaultRelic.position.set(hx, daisY+2.15, hz); cvGrp.add(vaultRelic);
+  const rCore=new T.Mesh(new T.OctahedronGeometry(0.58, 0), new T.MeshStandardMaterial({color:0x66ff9e,emissive:0x22cc66,emissiveIntensity:0.95,roughness:0.2,metalness:0.4}));
+  const rRing=new T.Mesh(new T.TorusGeometry(0.86, 0.08, 8, 22), goldTrimM);
+  vaultRelic.add(rCore, rRing);
+
+  // Master Cooper Vault Safe (5 HP -> cracks open for +50G, Golden Surge & shuts down ALL Vault Lasers!)
+  const safeX=76.0, safeZ=-183.4;
+  const safeG=new T.Group(); safeG.position.set(safeX, daisY, safeZ); cvGrp.add(safeG);
+  const sPed=new T.Mesh(new T.BoxGeometry(2.1, 0.34, 1.7), stoneDarkM); sPed.position.y=0.17; safeG.add(sPed);
+  const sBody=new T.Mesh(new T.BoxGeometry(1.65, 1.62, 1.35), sapphireM); sBody.position.y=1.15; sBody.castShadow=true; addInkOutline(sBody, 0.020); safeG.add(sBody);
+  const sTrim=new T.Mesh(new T.BoxGeometry(1.72, 0.18, 1.42), goldTrimM); sTrim.position.y=1.88; safeG.add(sTrim);
+  const sDoor=new T.Group(); sDoor.position.set(-0.76, 1.15, 0.69); safeG.add(sDoor);
+  const sDoorM=new T.Mesh(new T.BoxGeometry(1.52, 1.48, 0.14), M(0x2e4588, .35, .55)); sDoorM.position.x=0.76; addInkOutline(sDoorM, 0.015); sDoor.add(sDoorM);
+  const sDial=new T.Mesh(new T.TorusGeometry(0.30, 0.065, 6, 16), goldTrimM); sDial.position.set(0.76, 0, 0.09); sDoor.add(sDial);
+  const sGem=new T.Mesh(new T.OctahedronGeometry(0.22, 0), new T.MeshBasicMaterial({color:0x66ff9e})); sGem.position.set(0.76, 0, 0.13); sDoor.add(sGem);
+  const sLoot=new T.Mesh(new T.OctahedronGeometry(0.38, 0), new T.MeshBasicMaterial({color:0xffe466})); sLoot.position.set(0, 1.18, 0.05); safeG.add(sLoot);
+  solids.push({x:safeX, z:safeZ, hw:0.95, hd:0.78, top:daisY+1.96, bottom:daisY, interior:true});
+
+  // 6. 4-STAGE COOPER VAULT INTERIOR LASER GAUNTLET!
+  const lasers=[];
+  const emitM=M(0x22263c, .42, .62), railTrackM=M(0x3a405c, .5, .5);
+  const laserRedM  = new T.MeshBasicMaterial({color:0xff2850,transparent:true,opacity:0.90,blending:T.AdditiveBlending});
+  const laserCyanM = new T.MeshBasicMaterial({color:0x42ecff,transparent:true,opacity:0.86,blending:T.AdditiveBlending});
+
+  const addSweepZ=(iy, minZ, maxZ, spd, ph, mat=laserRedM)=>{
+    for(const sx of [inX0+0.12, inX1-0.12]){
+      const trk=new T.Mesh(new T.BoxGeometry(0.12, 0.16, maxZ-minZ+0.6), railTrackM);
+      trk.position.set(sx, iy, (minZ+maxZ)*0.5); cvGrp.add(trk);
+    }
+    const grp=new T.Group(); grp.position.set(cx, iy, (minZ+maxZ)*0.5); cvGrp.add(grp);
+    const len = (inX1 - inX0) - 0.3;
+    const bm=new T.Mesh(new T.CylinderGeometry(0.065,0.065,len,8), mat); bm.rotation.z=Math.PI/2; grp.add(bm);
+    for(const sd of [-1,1]){
+      const cap=new T.Mesh(new T.BoxGeometry(0.28,0.32,0.32), emitM); cap.position.x=sd*(len*0.5); grp.add(cap);
+    }
+    lasers.push({type:'sweepZ', mesh:grp, cx, minZ, maxZ, y:iy, halfLen:len*0.5, spd, ph, curZ:(minZ+maxZ)*0.5});
+  };
+
+  const addSweepY=(zPos, minY, maxY, spd, ph, mat=laserRedM)=>{
+    for(const sx of [inX0+0.12, inX1-0.12]){
+      const trk=new T.Mesh(new T.BoxGeometry(0.12, maxY-minY+0.8, 0.16), railTrackM);
+      trk.position.set(sx, (minY+maxY)*0.5, zPos); cvGrp.add(trk);
+    }
+    const grp=new T.Group(); grp.position.set(cx, (minY+maxY)*0.5, zPos); cvGrp.add(grp);
+    const len = (inX1 - inX0) - 0.3;
+    const bm=new T.Mesh(new T.CylinderGeometry(0.068,0.068,len,8), mat); bm.rotation.z=Math.PI/2; grp.add(bm);
+    for(const sd of [-1,1]){
+      const cap=new T.Mesh(new T.BoxGeometry(0.28,0.32,0.32), emitM); cap.position.x=sd*(len*0.5); grp.add(cap);
+    }
+    lasers.push({type:'sweepY', mesh:grp, cx, cz:zPos, minY, maxY, curY:(minY+maxY)*0.5, halfLen:len*0.5, spd, ph});
+  };
+
+  const addRotPylon=(px, baseY, pz, beamOffY, len, spd, cross=false)=>{
+    const hub=new T.Group(); hub.position.set(px, baseY, pz); cvGrp.add(hub);
+    const post=new T.Mesh(new T.CylinderGeometry(0.24,0.32,beamOffY+0.48,10), emitM); post.position.y=(beamOffY+0.48)*0.5; addInkOutline(post,0.012); hub.add(post);
+    const b1=new T.Mesh(new T.CylinderGeometry(0.062,0.062,len,8), laserRedM); b1.rotation.z=Math.PI/2; b1.position.y=beamOffY; hub.add(b1);
+    if(cross){
+      const b2=new T.Mesh(new T.CylinderGeometry(0.062,0.062,len,8), laserRedM); b2.rotation.x=Math.PI/2; b2.position.y=beamOffY; hub.add(b2);
+    }
+    lasers.push({type:cross?'rotCross':'rotBar', hub, cx:px, cz:pz, y:baseY+beamOffY, halfLen:len*0.5, spd, ang:0});
+  };
+
+  const addPulseBarrier=(px, py, pz, len, period, phase)=>{
+    const pMat = new T.MeshBasicMaterial({color:0xff2850,transparent:true,opacity:0.9,blending:T.AdditiveBlending});
+    const grp=new T.Group(); grp.position.set(px, py, pz); cvGrp.add(grp);
+    const bm=new T.Mesh(new T.CylinderGeometry(0.062,0.062,len,8), pMat); bm.rotation.z=Math.PI/2; grp.add(bm);
+    for(const sd of [-1,1]){
+      const cap=new T.Mesh(new T.BoxGeometry(0.26,0.30,0.30), emitM); cap.position.x=sd*(len*0.5); grp.add(cap);
+    }
+    lasers.push({type:'pulseBar', mesh:grp, mat:pMat, cx:px, cz:pz, y:py, halfLen:len*0.5, period, phase, activeNow:false});
+  };
+
+  // Stage 1 Entry Hall Sweeping Lasers (jump low @ 26.78, crouch/roll under high @ 27.48!)
+  addSweepZ(entryY+0.78, -152.2, -144.2, 1.35, 0.0);
+  addSweepZ(entryY+1.48, -152.2, -144.2, 1.15, 2.2, laserCyanM);
+
+  // Stage 2 Sunken Chasm Pit Cross-Lasers (y = 21.68) + Vertical Chasm Parkour Laser Gates!
+  addRotPylon(69.5, pitY, -161.5, 0.88, 12.5,  1.15, true);
+  addRotPylon(82.5, pitY, -161.5, 0.88, 12.5, -1.15, true);
+  addSweepY(-159.0, 26.8, 30.8, 1.45, 0.0);
+  addSweepY(-164.0, 27.2, 31.4, 1.35, 2.6);
+  // Flanking Tightrope Mid-Wire Pulsing Laser Gates (West x=65 & East x=87!)
+  addPulseBarrier(65.0, 28.05, -161.5, 5.4, 2.6, 0.0);
+  addPulseBarrier(87.0, 28.05, -161.5, 5.4, 2.6, 1.3);
+
+  // Stage 3 Sanctum Bridge Counter-Rotating Laser Pylons!
+  addRotPylon(71.8, bridgeY, -172.2, 0.86, 7.6,  1.30, false);
+  addRotPylon(80.2, bridgeY, -172.2, 0.86, 7.6, -1.30, false);
+
+  // Interior Pit Return Springs + Sanctum Escape Spring + Exit Pipe!
+  vSpringQueue.push({x:65.5, y:pitY, z:-156.0, power:23.0, vaultExit:true});
+  vSpringQueue.push({x:86.5, y:pitY, z:-156.0, power:23.0, vaultExit:true});
+  vSpringQueue.push({x:82.5, y:daisY, z:-178.5, power:25.8, vaultExit:true});
+  vPipeQueue.push([72.7, daisY+0.2, roofY+0.2, -179.0, 1, 0, 71.2, roofY+0.08, -179.0]);
+
+  cooperVault = {
+    name:'Grand Cooper Vault', grandCooper:true, rx:cx, rz:cz, roofTop:roofY, floorY:pitY, safeY:daisY,
+    hx, hz, hw, hd, vx:cx, vz:cz, vw:30.0, vd:42.6, vMinX:inX0, vMaxX:inX1, vMinZ:inZ0, vMaxZ:inZ1,
+    glassMesh, glassMat, exitInds, lidSolid, shaftBeam, chandelier:null, lightCol:0xffdc66,
+    safeG, sDoor, sDial, sGem, sLoot, safeX, safeZ, safeHp:5, safeMaxHp:5, safeHitT:0, safeBroken:false,
+    lasers, broken:false, laserHitCd:0
+  };
+  vaults.push(cooperVault);
+
+  // 7. EXTERIOR FORECOURT LASER PARKOUR APPROACH (2 Pulsing Laser Gates on Cooper Vault Forecourt Plaza!)
+  const addExtPulse=(px, py, pz, len, period, phase)=>{
+    const pMat = new T.MeshBasicMaterial({color:0xff3458,transparent:true,opacity:0.9,blending:T.AdditiveBlending});
+    const grp=new T.Group(); grp.position.set(px, py, pz); world.add(grp);
+    const bm=new T.Mesh(new T.CylinderGeometry(0.068,0.068,len,8), pMat); bm.rotation.z=Math.PI/2; grp.add(bm);
+    for(const sd of [-1,1]){
+      const post=new T.Mesh(new T.CylinderGeometry(0.16,0.22,1.65,8), emitM); post.position.set(sd*(len*0.5), -0.35, 0); grp.add(post);
+      const cap=new T.Mesh(new T.SphereGeometry(0.18,8,6), pMat); cap.position.set(sd*(len*0.5), 0.50, 0); grp.add(cap);
+    }
+    exteriorLasers.push({mesh:grp, mat:pMat, cx:px, cz:pz, y:py, halfLen:len*0.5, period, phase, activeNow:false, hitCd:0});
+  };
+  addExtPulse(76.0, 26.82, -122.0, 12.0, 2.5, 0.0);
+  addExtPulse(76.0, 27.45, -130.5, 12.0, 2.5, 1.25);
+})();
+
+
 // Clean rooftop architectural detail helpers (skylights & penthouse towers — climbable without clutter!)
 function skylight(x,z,w,d,base,tint=0x76b8e8,em=0x1b3a66){
   block(x,z,w,d,0.55,base,0x58607c);
@@ -1589,6 +1940,7 @@ tower(  0.0,-189.0, 6.4, 6.4, 10.2, 29.0, 0x3e4866); // NEW Tour d'Or Summit Dec
 tower( 80.5,  28.5, 4.8, 4.8,  7.8, 10.8, 0x3e6678); // Seine Observatory Tower (top y=18.6)
 tower( 82.5, -22.5, 4.8, 4.8,  8.2, 16.8, 0x624672); // Grand Promenade Pavilion Tower (top y=25.0)
 tower( 80.5, -98.5, 5.0, 5.0,  9.8, 24.4, 0x3a4d74); // Sky-Run Beacon Spire Tower (top y=34.2)
+tower(-68.5,-128.5, 4.8, 4.8,  7.6, 18.6, 0x48587a); // Montmartre North Bastion Watchtower (top y=26.2)
 
 // Distant Parisian Twilight Skyline Silhouette (36 clean moody indigo towers — zero bright clutter!)
 const mansardM=new T.MeshLambertMaterial({color:0x1b1936});
@@ -1806,63 +2158,25 @@ bellRingMesh.rotation.x=-Math.PI/2; bellRingMesh.position.set(50.2, 19.3, -51.2)
   belfryBell=bellPivot;
 }
 
-// 6. LANDMARK C — Opening Goal Roof Cooper Vault Doors + Hovering Thievius Raccoonus Triple-Jump Relic!
-const vaultGlowMeshes=[];
-let vaultDoorL=null, vaultDoorR=null, vaultRelic=null, vaultOpen=0;
+// 6. LANDMARK C — Goal Roof Summit Triumph Arch & Northwest Observatory Copper Telescope Dome!
 {
-  const vg=new T.Group(); vg.position.set(1.0,25.2,-153.8); world.add(vg);
-  const archM=M(0x3d4462,.65,.25), trimM=M(0xe0b22c,.38,.55), doorM=M(0x2b324e,.45,.55);
+  // Sleek Summit Triumph Arch on Goal Roof framing the Northern Citadel & pointing East to the Grand Cooper Vault!
+  const ga=new T.Group(); ga.position.set(1.0, 25.2, -153.8); world.add(ga);
+  const archM=M(0x3d4462,.65,.25), trimM=M(0xe0b22c,.38,.55);
   for(const s of [-1,1]){
-    const pil=new T.Mesh(new T.BoxGeometry(1.1,5.2,1.1),archM); pil.position.set(s*2.8,2.6,0); pil.castShadow=true; vg.add(pil);
-    const orbMat=new T.MeshBasicMaterial({color:0xffd870});
-    const orb=new T.Mesh(new T.SphereGeometry(0.32,12,8),orbMat); orb.position.set(s*2.8,5.55,0); vg.add(orb);
-    vaultGlowMeshes.push(orbMat);
+    const pil=new T.Mesh(new T.BoxGeometry(0.95, 4.6, 0.95), archM); pil.position.set(s*2.4, 2.3, 0); ga.add(pil);
+    const orb=new T.Mesh(new T.SphereGeometry(0.28, 8, 6), beaconMat); orb.position.set(s*2.4, 4.95, 0); ga.add(orb);
   }
-  const lintel=new T.Mesh(new T.BoxGeometry(7.2,0.9,1.3),archM); lintel.position.set(0,5.2,0); vg.add(lintel);
-  const archRing=new T.Mesh(new T.TorusGeometry(2.3,0.18,8,20,Math.PI),trimM); archRing.position.set(0,4.8,0.55); vg.add(archRing);
-  const emblemMat=applyMoonRim(new T.MeshToonMaterial({color:0xe8bc30,gradientMap:celGrad4,emissive:0x604200,emissiveIntensity:0.55}), 0.42);
-  const emblem=new T.Mesh(new T.OctahedronGeometry(0.68,0),emblemMat); emblem.position.set(0,6.2,0.4); vg.add(emblem);
-  {
-    const c=document.createElement('canvas'); c.width=256; c.height=160; const g2=c.getContext('2d');
-    g2.fillStyle='#e8b828'; g2.beginPath(); g2.ellipse(128,80,118,68,0,0,Math.PI*2); g2.fill();
-    g2.lineWidth=8; g2.strokeStyle='#181428'; g2.stroke();
-    g2.save(); g2.translate(48, 42); g2.scale(0.80, 0.80);
-    g2.fillStyle='#ffffff';
-    g2.beginPath(); g2.moveTo(0.3,38.6); g2.lineTo(199.7,38.6); g2.quadraticCurveTo(163.5,81,100,95.7); g2.quadraticCurveTo(36.5,81,0.3,38.6); g2.closePath(); g2.fill();
-    g2.fillStyle='#0208b4';
-    g2.beginPath(); g2.moveTo(0,0.3); g2.lineTo(43,14.2); g2.quadraticCurveTo(100,-8.3,157,14.2); g2.lineTo(200,0.3); g2.lineTo(186.6,28.4); g2.lineTo(199.7,38.6); g2.quadraticCurveTo(165,69.5,121.5,76.4); g2.lineTo(100,67.6); g2.lineTo(78.5,76.4); g2.quadraticCurveTo(35,69.5,0.3,38.6); g2.lineTo(13.4,28.4); g2.closePath(); g2.fill();
-    g2.fillStyle='#ffffff';
-    g2.beginPath(); g2.moveTo(16.1,43.2); g2.lineTo(39.5,37.0); g2.lineTo(77.2,68.1); g2.quadraticCurveTo(44.6,61.3,16.1,43.2); g2.closePath(); g2.fill();
-    g2.beginPath(); g2.moveTo(183.9,43.2); g2.lineTo(160.5,37.0); g2.lineTo(122.8,68.1); g2.quadraticCurveTo(155.4,61.3,183.9,43.2); g2.closePath(); g2.fill();
-    g2.fillStyle='#0208b4';
-    g2.beginPath(); g2.moveTo(90.6,79.8); g2.quadraticCurveTo(100,77.2,109.4,79.8); g2.quadraticCurveTo(104.5,86.2,100,88.2); g2.quadraticCurveTo(95.5,86.2,90.6,79.8); g2.closePath(); g2.fill();
-    g2.restore();
-    const tx=new T.CanvasTexture(c); tx.encoding=T.sRGBEncoding;
-    const med=new T.Mesh(new T.PlaneGeometry(2.4, 1.5), new T.MeshBasicMaterial({map:tx, transparent:true}));
-    med.position.set(0, 5.2, 0.72); vg.add(med);
-  }
-  vaultGlowMeshes.push(emblemMat);
-  // Twin hinged heavy iron-and-gold Cooper Vault Doors (swing open smoothly when 30/30 Clue Bottles are broken!)
-  vaultDoorL=new T.Group(); vaultDoorL.position.set(-2.25, 0, 0.25); vg.add(vaultDoorL);
-  const dL=new T.Mesh(new T.BoxGeometry(2.22,4.72,0.28),doorM); dL.position.set(1.11,2.36,0); vaultDoorL.add(dL);
-  const sL=new T.Mesh(new T.BoxGeometry(0.45,1.2,0.34),trimM); sL.position.set(2.02,2.4,0); vaultDoorL.add(sL);
-  vaultDoorR=new T.Group(); vaultDoorR.position.set( 2.25, 0, 0.25); vg.add(vaultDoorR);
-  const dR=new T.Mesh(new T.BoxGeometry(2.22,4.72,0.28),doorM); dR.position.set(-1.11,2.36,0); vaultDoorR.add(dR);
-  const sR=new T.Mesh(new T.BoxGeometry(0.45,1.2,0.34),trimM); sR.position.set(-2.02,2.4,0); vaultDoorR.add(sR);
-  // Hovering Emerald-Gold Triple-Jump Relic revealed inside the opened vault!
-  const dais=new T.Mesh(new T.CylinderGeometry(0.75,0.95,0.65,8),archM); dais.position.set(0,0.32,-0.55); vg.add(dais);
-  vaultRelic=new T.Group(); vaultRelic.position.set(0,2.1,-0.55); vg.add(vaultRelic);
-  const rCore=new T.Mesh(new T.OctahedronGeometry(0.52,0),new T.MeshStandardMaterial({color:0x66ff9e,emissive:0x22cc66,emissiveIntensity:0.9,roughness:0.2,metalness:0.4}));
-  const rRing=new T.Mesh(new T.TorusGeometry(0.78,0.07,8,20),trimM);
-  vaultRelic.add(rCore,rRing);
+  const lin=new T.Mesh(new T.BoxGeometry(6.0, 0.72, 1.1), archM); lin.position.set(0, 4.65, 0); ga.add(lin);
+  const emb=new T.Mesh(new T.OctahedronGeometry(0.55, 0), trimM); emb.position.set(0, 5.45, 0); ga.add(emb);
+
+  // Northwest Observatory Green-Copper Telescope Dome (-62, 24.4, -166.5)
+  const ob=new T.Group(); ob.position.set(-62.0, 24.4, -166.5); world.add(ob);
+  const obBase=new T.Mesh(new T.CylinderGeometry(2.6, 2.8, 3.2, 14), M(0x5a6280,.74)); obBase.position.y=1.6; ob.add(obBase);
+  const obDome=new T.Mesh(new T.SphereGeometry(2.6, 14, 10, 0, Math.PI*2, 0, Math.PI*0.55), M(0x3ba088,.42,.38)); obDome.position.y=3.15; ob.add(obDome);
+  const obTube=new T.Mesh(new T.CylinderGeometry(0.36, 0.44, 3.4, 10), M(0xe6b832,.36,.58)); obTube.position.set(1.3, 4.7, 0.8); obTube.rotation.set(0.45, 0, -0.78); ob.add(obTube);
+  solids.push({x:-62.0, z:-166.5, hw:2.4, hd:2.4, top:24.4+3.2, bottom:24.4});
 }
-// Emerald Victory Sky-Beam rising from the opened Cooper Vault at 30/30 Clue Bottles!
-const vaultBeam=new T.Mesh(
-  new T.CylinderGeometry(1.15,1.55,68,16,1,true),
-  new T.MeshBasicMaterial({color:0x58ff9c,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,fog:false})
-);
-vaultBeam.position.set(1.0, 25.2 + 34, -154.35);
-scene.add(vaultBeam);
 
 // 3 Parisian Courtyard Thermal Updraft Columns (soar straight back up to high rooftops while Paragliding!)
 const thermals=[];
@@ -1877,7 +2191,10 @@ const thermals=[];
     [-16.0,14.0,-138.0, 38.5, 3.1], // Northern Citadel Thermal -> soars above Goal Lookout, Sky-Bridges & Tour d'Or
     [ 61.5, -9.6,  24.0, 38.0, 3.2], // Grand Sky-Run South Thermal -> lifts Opera Ball-Roll launch right up to Seine Observatory!
     [ 62.5, -9.6, -24.0, 44.0, 3.2], // Grand Sky-Run Mid Thermal -> bridges East Belfry & Grand Promenade Pavilion!
-    [ 60.5, -9.6, -96.0, 48.0, 3.3]  // Grand Sky-Run North Thermal -> links East High Loft & Sky-Run Beacon!
+    [ 60.5, -9.6, -96.0, 48.0, 3.3], // Grand Sky-Run North Thermal -> links East High Loft & Sky-Run Beacon!
+    [ 76.0, 28.6,-179.5, 16.5, 2.7], // Cooper Vault Sanctum Escape Thermal -> soars straight out Skylight Dome!
+    [-54.0, -9.6,-142.0, 42.0, 3.2], // Northwest Canyon Street Thermal -> lifts street explorers straight to NW Bastion & Observatory!
+    [-54.0, -9.6, -14.0, 32.0, 3.0]  // Southwest Château Street Thermal -> links Château & Bistro Terrace!
   ]){
     const grp=new T.Group(); grp.position.set(tx,ty,tz); world.add(grp);
     const col=new T.Mesh(new T.CylinderGeometry(tr*0.76, tr*0.92, th, 14, 1, true), thMatCol);
@@ -2006,6 +2323,10 @@ const springs=[];
   addSpring( 17.0, -9.6, -96.0, 31.5); // Northern Promenade -> launches up toward East High Loft / Spine!
   addSpring( 65.5, -9.6,   0.0, 30.0); // Grand Sky-Run Promenade -> rockets straight onto Observatory / East Terrace!
   addSpring( 71.5, 16.8, -35.0, 25.5); // Grand Promenade Deck -> bounces high onto Pavilion Tower / Express Zipline!
+  addSpring( 85.0, 26.0,-131.5, 24.5); // Vault Forecourt East Spring -> bounces straight up onto Cooper Vault Roof!
+  addSpring(-64.0,  9.4, -10.5, 24.5); // Château Bistro Terrace Spring -> rockets up toward Montmartre Windmill!
+  addSpring(-60.0, 18.6,-121.0, 24.8); // Montmartre North Bastion Spring -> launches up to Watchtower / NW Observatory!
+  addSpring( 52.0, -9.6,-134.0, 32.5); // NE Boulevard Street Spring -> boosts street players up to Vault West Bastion!
   for(const vs of vSpringQueue){
     addSpring(vs.x, vs.y, vs.z, vs.power);
     const spObj=springs[springs.length-1];
@@ -2165,7 +2486,15 @@ function addCrate(x, y, z, isChest=false, isSafe=false){
   [-26.2, -9.6,  -2.0, false], [ 26.2, -9.6,   2.0, false],
   [-10.5, -9.6,  -8.2, false], [ 11.5, -9.6, -24.5, false],
   [-24.2, -9.6, -42.0, false], [ 34.2, -9.6, -34.0, false],
-  [-11.5, -9.6, -82.0, false], [ 16.5, -9.6, -72.0, false]
+  [-11.5, -9.6, -82.0, false], [ 16.5, -9.6, -72.0, false],
+  // Cooper Vault Interior Ancestral Treasure Chests & Balcony Mini-Safes!
+  [ 64.5, 28.6,-182.5, true ], [ 87.5, 28.6,-182.5, true ],
+  [ 63.8, 30.8,-175.5, false, true ], [ 88.2, 30.8,-175.5, false, true ],
+  [ 66.5, 26.0,-145.5, false], [ 85.5, 26.0,-145.5, false],
+  // New Western Districts Loot (NW Bastion, NW Observatory & Château Bistro Terrace)
+  [-61.5, 18.6,-126.5, false, true ], [-60.5, 18.6,-118.5, false],
+  [-66.5, 24.4,-160.0, true ],        [-58.5, 24.4,-160.5, false],
+  [-68.0,  9.4, -16.5, false, true ], [-60.5,  9.4, -10.5, false]
 ].forEach(c=>addCrate(...c));
 
 const rubyGeo=new T.OctahedronGeometry(0.24, 0);
@@ -2241,7 +2570,8 @@ function addSearchlight(sx, sy, sz, rx, ry, rz, baseYaw, sweepAmp, sweepSpd){
   [ 49.5, 11.2,  -41.5,  51.4, 11.2,  -44.2, -1.65, 0.68, 0.76], // East Bell Roof
   [-42.0,  4.2,   19.0, -45.2,  4.2,   12.5, -0.55, 0.75, 0.84], // Le Château Nightclub
   [ 46.0,  6.4,   26.5,  50.5,  6.4,   29.0, -2.30, 0.70, 0.78], // Parisienne Opera House
-  [ -5.5, 25.2, -142.0,  -7.2, 25.2, -145.5,  1.45, 0.70, 0.88]  // Goal Roof Security
+  [ -5.5, 25.2, -142.0,  -7.2, 25.2, -145.5,  1.45, 0.70, 0.88], // Goal Roof Security
+  [ 67.5, 26.0, -126.5,  66.0, 26.0, -123.0,  1.35, 0.65, 0.84]  // Cooper Vault Forecourt Security (Relay also disables exterior lasers!)
 ].forEach(s=>addSearchlight(...s));
 
 // 7. NEW LANDMARK D — "LE CHÂTEAU NOIR" Glowing Neon Nightclub Sign on NightclubDJ (-52.8, 15.2, 25.5)!
@@ -2686,6 +3016,12 @@ addSpire( 32.0,24.8,-161.5, 3.8);  addSpire(  0.0,39.2,-189.0, 5.2); // Crowning
 addSpire(-27.2,  2.6,  -5.5, 3.6);  addSpire(-33.5,  2.6, -11.5, 3.8);
 addSpire(-16.0, 12.6, -79.5, 3.8);  addSpire(-49.8, 14.6, -79.8, 4.0);
 addSpire( 70.0, 10.8,  18.0, 4.0);  addSpire( 71.5, 24.4, -88.0, 4.2);
+// Cooper Vault Interior Sunken-Chasm Acrobat Spires (center parkour line!)
+addSpire( 76.0, 20.8,-156.5, 6.2);  addSpire( 76.0, 20.8,-166.5, 6.8);
+// Cooper Vault Exterior Approach & Roof Finial Spires
+addSpire( 76.0, 24.4,-102.0, 3.6);  addSpire( 76.0, 26.0,-118.0, 3.8);  addSpire( 57.5, 24.8,-134.0, 3.8);
+// Northwest & Southwest Expansion Spires
+addSpire(-64.0,  9.4, -21.5, 4.0);  addSpire(-58.0, 18.6,-116.5, 3.8);  addSpire(-55.5, 24.4,-164.0, 4.0);
 
 // --- Place 44 Dual-Mode Wires & High-Speed Sky-King Ziplines (12m – 98.1m!) ---
 addRail( -7.5,  3.85,  17.5,   8.5,  3.85,  17.5, 3.85);
@@ -2747,6 +3083,25 @@ addRail( 80.2,  26.20, -24.5,  48.0,  5.20,  -2.0, 1.40); // Grand Promenade Tow
 addRail( 78.2,  35.40, -96.5,  78.0, 18.20, -34.0, 1.40); // Sky-Run Beacon Tower -> Grand Promenade 65m mega-slide!
 addRail( 78.2,  35.40, -98.5,  46.0, 12.60, -46.0, 1.40); // Sky-Run Beacon Tower -> East Belfry 65m vista plunge!
 addRail( 38.0,  26.20,-166.0,  76.0, 25.80, -88.0, 1.40); // East Sky-Bridge -> Sky-Run Beacon 86m high sky-cable!
+// === GRAND COOPER VAULT INTERIOR CHASM FLANKING TIGHTROPES ===
+addRail( 65.0,  27.20,-153.2,  65.0, 28.40,-169.8, 1.20); // Vault Interior West Tightrope (past pulsing laser!)
+addRail( 87.0,  27.20,-153.2,  87.0, 28.40,-169.8, 1.20); // Vault Interior East Tightrope (past pulsing laser!)
+// === COOPER VAULT APPROACH & GRAND ESCAPE EXPRESS ZIPLINES ===
+addRail( 76.0,  26.00,-101.5,  76.0, 27.60,-118.2, 1.50); // SkyBeacon -> Cooper Vault Forecourt high-wire!
+addRail(  8.5,  26.60,-146.0,  46.5, 26.20,-134.0, 1.50); // Goal Roof -> Vault West Bastion direct sky-wire!
+addRail(  3.2,  40.60,-186.2,  66.5, 27.60,-126.0, 1.40); // 88m Tour d'Or Summit -> Cooper Vault Forecourt express zipline!
+addRail( 38.5,  26.20,-166.0,  60.5, 37.40,-166.0, 1.40); // East Sky-Bridge -> Cooper Vault Roof high cable!
+addRail( 76.0,  37.60,-142.0,  46.0, 12.60, -46.0, 1.40); // 104m VAULT ROOF GRAND ESCAPE ZIPLINE -> East Belfry!
+addRail( 61.5,  37.60,-142.0,   4.0, 15.60, -66.0, 1.40); // 98m VAULT ROOF EXPRESS ESCAPE ZIPLINE -> Roof 4 -> Cooper Van!
+// === NORTHWEST & SOUTHWEST EMPTY-SPACE INTERCONNECTED WIRES ===
+addRail(-53.5,  16.00, -88.5, -62.0, 20.00,-116.0, 1.40); // TQ_West -> Montmartre North Bastion wire
+addRail(-68.5,  27.60,-128.5, -38.0, 20.40,-120.0, 1.40); // NW Bastion Watchtower -> West Overlook zipline!
+addRail(-64.0,  20.00,-132.5, -62.0, 25.80,-156.5, 1.40); // NW Bastion -> NW Observatory high-wire
+addRail(-54.5,  25.80,-164.0, -38.5, 26.20,-166.0, 1.40); // NW Observatory -> West Sky-Bridge wire
+addRail(-58.5,  25.80,-168.0, -10.5, 30.40,-184.0, 1.40); // NW Observatory -> Tour d'Or Citadel soaring cable!
+addRail(-54.0,   5.60,  10.0, -62.0, 10.80,  -6.5, 1.40); // Le Château -> Château Bistro Terrace wire
+addRail(-64.0,  10.80, -21.5, -66.0, 16.20, -43.5, 1.40); // Château Bistro Terrace -> Montmartre Windmill wire
+addRail(-56.5,  10.80, -14.0, -38.0,  4.60, -24.0, 1.40); // Château Bistro Terrace -> West Plaza boot-slide!
 
 // 4. Suspended Parisian Streetlamp Grapple-Swings (single-arc canyon pendulum vaults!)
 const lampGlobeM=new T.MeshBasicMaterial({color:0xffe494});
@@ -2834,15 +3189,21 @@ function addHookSuspension(hx, hy, hz){
   const arm = new T.Mesh(new T.BoxGeometry(2.5, 0.10, 0.10), ironM);
   arm.position.set(hx + 1.2, topY + 0.12, hz); world.add(arm);
 }
-function addLampHook(x, y, z){
+function addLampHook(x, y, z, interiorCeilY=null){
   const g=new T.Group(); g.position.set(x, y, z); world.add(g);
-  const chain=new T.Mesh(hkShortChainG,ironM); chain.position.y=1.90; g.add(chain);
+  if(interiorCeilY !== null){
+    const cLen = Math.max(0.5, interiorCeilY - (y + 0.72));
+    const chain=new T.Mesh(new T.CylinderGeometry(0.036, 0.036, cLen, 6), ironM);
+    chain.position.y = 0.72 + cLen*0.5; g.add(chain);
+  } else {
+    const chain=new T.Mesh(hkShortChainG,ironM); chain.position.y=1.90; g.add(chain);
+  }
   const cap=new T.Mesh(hkCapG,ironM); cap.position.y=0.72; g.add(cap);
   const lantern=new T.Mesh(hkLanG,lampGlobeM); lantern.position.y=0.38; g.add(lantern);
   const halo=new T.Sprite(lampHaloM); halo.position.y=0.36; halo.scale.setScalar(1.95); g.add(halo);
   const base=new T.Mesh(hkBaseG,ironM); base.position.y=0.08; g.add(base);
   const ring=new T.Mesh(hkRingG,hkRingM); ring.position.y=-0.22; g.add(ring);
-  addHookSuspension(x, y, z);
+  if(interiorCeilY === null) addHookSuspension(x, y, z);
   const ringPos=new T.Vector3(x, y-0.22, z);
   const id='hook_'+hooks.length;
   hooks.push({id, pos:ringPos, g, ring, ph:hooks.length*0.95});
@@ -2870,7 +3231,16 @@ function addLampHook(x, y, z){
   [-30.0,  9.2,  -15.5],
   [ 62.5, 16.2,   24.0],
   [ 62.5, 22.4,  -28.0],
-  [ 60.5, 29.8,  -94.0]
+  [ 60.5, 29.8,  -94.0],
+  // Cooper Vault Interior Center Chasm Pendulum Hook (hangs cleanly from ceiling y=36.2!)
+  [ 76.0, 32.0, -161.5, 36.2],
+  // Cooper Vault Approach & Expanded Western Canyon Hooks
+  [ 76.0, 31.2, -109.5],
+  [ 61.0, 31.0, -130.0],
+  [ 49.0, 31.6, -164.0],
+  [-63.0, 26.8, -144.5],
+  [-46.5, 30.8, -165.0],
+  [-65.0, 17.8,  -32.5]
 ].forEach(h=>addLampHook(...h));
 
 // 5. 14 Classic Sly Cooper Horizontal Parisian Flagpole Spin-Bars (360° gymnastic wall-pole swings + fluttering pennants!)
@@ -2936,7 +3306,13 @@ function addFlagpole(x, y, z, nx, nz, ci=0, baseY=null){
   [-58.00, 16.8, -84.0, -1,  0, 0, 14.6], // TQ_West West parapet stanchion
   // Grand Sky-Run Vista Tower Wall-Bolted Spin-Bars (2)
   [ 78.10, 16.4,  28.5, -1,  0, 1, null], // Seine Observatory Tower West wall-bolted
-  [ 80.10, 22.8, -22.5, -1,  0, 2, null]  // Grand Promenade Tower West wall-bolted
+  [ 80.10, 22.8, -22.5, -1,  0, 2, null], // Grand Promenade Tower West wall-bolted
+  // Cooper Vault Interior Flanking Chasm Wall Spin-Bars (fling straight onto Upper Treasure Balconies!)
+  [ 61.00, 29.4,-166.5,  1,  0, 2, null],
+  [ 91.00, 29.4,-166.5, -1,  0, 2, null],
+  // Vault West Bastion & NW Bastion Spin-Bars
+  [ 58.00, 27.6,-134.0,  1,  0, 0, 24.8],
+  [-66.10, 23.2,-128.5,  1,  0, 1, null]
 ].forEach(fp=>addFlagpole(...fp));
 
 // --- Place 16 Climbable Pipes ---
@@ -2984,6 +3360,14 @@ addPipe( 77.85, 24.6, 34.35, -98.5, -1,  0,  79.4, 34.25, -98.5); // Sky-Run Bea
 addPipe( 67.60, -9.4, 10.95,  24.0, -1,  0,  69.2, 10.90,  24.0); // Street -> Seine Observatory
 addPipe( 69.60, -9.4, 16.95, -28.0, -1,  0,  71.2, 16.90, -28.0); // Street -> Grand Promenade
 addPipe( 67.60, -9.4, 24.55, -94.0, -1,  0,  69.2, 24.50, -94.0); // Street -> Sky-Run Beacon
+// Cooper Vault Exterior Drainpipes & Roof Access Pipe
+addPipe( 63.60, -9.4, 26.15,-126.0, -1,  0,  65.2, 26.10,-126.0); // Street -> Cooper Vault Forecourt
+addPipe( 66.50, 26.2, 36.35,-140.65, 0,  1,  66.5, 36.30,-142.4); // Forecourt -> Cooper Vault Roof Deck
+// Northwest & Southwest Expansion Drainpipes & Watchtower Pipe
+addPipe(-65.95, 18.8, 26.35,-128.5,  1,  0, -67.4, 26.25,-128.5); // NW Bastion Watchtower pipe
+addPipe(-55.60, -9.4, 18.75,-124.0,  1,  0, -57.2, 18.70,-124.0); // Street -> NW Bastion
+addPipe(-53.60, -9.4, 24.55,-164.0,  1,  0, -55.2, 24.50,-164.0); // Street -> NW Observatory
+addPipe(-55.60, -9.4,  9.55, -14.0,  1,  0, -57.2,  9.50, -14.0); // Street -> Château Bistro Terrace
 
 // ---------- 14 Classic Sly Cooper Jump-In Wooden Hiding Barrels (Rooftops, Streets & Tunnel Alcoves!) ----------
 const barrels=[];
@@ -4889,7 +5273,13 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
   [-9.6, [[ 30.0,   8.0], [ 30.0,  34.0]], [ 25.5,  34.5,   2.0,  40.0], false], // Opera House Street
   [-9.6, [[ 12.2, -40.0], [ 12.2, -64.0]], [  8.5,  16.0, -72.0, -34.0], true ], // Central Avenue — BULLDOG BRUTE
   [-9.6, [[-19.0, -52.0], [-19.0, -82.0]], [-26.5, -10.5, -88.0, -42.0], false], // Clocktower Plaza
-  [-9.6, [[-20.0,-118.5], [ 20.0,-118.5]], [-25.0,  25.0,-122.5,-115.0], true ]  // Northern Promenade — BULLDOG BRUTE
+  [-9.6, [[-20.0,-118.5], [ 20.0,-118.5]], [-25.0,  25.0,-122.5,-115.0], true ], // Northern Promenade — BULLDOG BRUTE
+  // Cooper Vault Security & Expanded Western District Patrols!
+  [26.0, [[ 71.0,-126.5], [ 81.0,-126.5]], [ 65.5,  86.5,-133.5,-118.5], true ], // Cooper Vault Forecourt — BULLDOG BRUTE
+  [26.0, [[ 68.0,-147.5], [ 84.0,-147.5]], [ 62.5,  89.5,-152.5,-143.5], false], // Cooper Vault Entry Hall — WEASEL GENDARME
+  [18.6, [[-61.5,-119.5], [-61.5,-129.0]], [-70.5, -57.5,-131.5,-116.5], true ], // Montmartre North Bastion — BULLDOG BRUTE
+  [24.4, [[-59.0,-159.0], [-67.0,-159.0]], [-68.5, -55.5,-170.5,-157.5], false], // NW Observatory — WEASEL GENDARME
+  [ 9.4, [[-68.0, -10.5], [-60.0, -17.5]], [-70.5, -57.5, -20.5,  -7.5], false]  // Château Bistro Terrace — WEASEL GENDARME
 ].forEach(cfg=>addGuard(...cfg));
 
 // ---------- RIVAL ROOFTOP BOSS: INSPECTOR FOXX (Sculpted Interpol Pursuit & Duel Encounter!) ----------
@@ -4915,7 +5305,10 @@ const FOX_PERCHES=[
   {x: 22.0, y: 9.2, z: -56.0, name:'Roof 3'},
   {x: 22.0, y: 4.4, z: -28.0, name:'Roof 2'},
   {x:  0.0, y: 0.0, z: -28.0, name:'Roof 1'},
-  {x:  0.0, y: 0.0, z:  12.0, name:'Start Roof'}
+  {x:  0.0, y: 0.0, z:  12.0, name:'Start Roof'},
+  {x: 76.0, y:26.0, z:-126.0, name:'Cooper Vault Forecourt'},
+  {x: 76.0, y:36.2, z:-164.0, name:'Cooper Vault Roof'},
+  {x:-62.0, y:24.4, z:-160.0, name:'NW Observatory'}
 ];
 
 const inspector=(()=>{
@@ -6179,7 +6572,7 @@ function triggerClueSonar(){
     if(d2<bestD2){bestD2=d2; best=bt;}
   }
   if(!best){
-    P.sonarTarget = new T.Vector3(1.0, 25.2, -153.8);
+    P.sonarTarget = COOPER_VAULT_POS.clone();
     P.sonarT = 4.5;
     showToast('ALL 30/30 CLUES — VAULT OPEN!', 'em', 2.4);
     return;
@@ -7857,6 +8250,7 @@ function doHit(isShockwave=false){
       addStyle(2);
       showToast('SPOTLIGHT DISABLED! +10 GOLD', 'cy', 1.8);
       spawnPopup(org.clone().add(new T.Vector3(0,0.9,0)), 'RELAY DOWN! +10', 'cy');
+      if(Math.hypot(sl.rx - 66.0, sl.rz - (-123.0)) < 2.0){for(const el of exteriorLasers) el.mesh.visible=false;}
       advanceHeistRelay();
     }
   }
@@ -7884,12 +8278,13 @@ function doHit(isShockwave=false){
         spawnPopup(org.clone().add(new T.Vector3(0,0.9,0)), 'VAULT OPEN!', 'cy');
       }
     }
-    if(v.broken && !v.safeBroken && !P.hitSet.has(v)){
+    if((v.broken || v.grandCooper) && !v.safeBroken && !P.hitSet.has(v)){
+      const sBaseY = (v.safeY !== undefined) ? v.safeY : v.floorY;
       const dx=v.safeX-P.pos.x, dz=v.safeZ-P.pos.z, d=Math.hypot(dx,dz);
-      if(d < Math.max(shockRad, 3.35) && Math.abs((v.floorY+1.0) - (P.pos.y+0.8)) < 2.6){
+      if(d < Math.max(shockRad, 3.55) && Math.abs((sBaseY+1.0) - (P.pos.y+0.8)) < 2.6){
         P.hitSet.add(v);
         v.safeHp -= (isSlam || isShockwave) ? 2 : 1; v.safeHitT = 0.16;
-        hitSpark.position.set(v.safeX, v.floorY+1.1, v.safeZ);
+        hitSpark.position.set(v.safeX, sBaseY+1.1, v.safeZ);
         P.hitSparkT = 0.20; P.hitPunch = 0.14; P.hitStop = Math.max(P.hitStop, 0.028);
         if(v.safeHp <= 0){
           v.safeHp = 0;
@@ -7897,18 +8292,23 @@ function doHit(isShockwave=false){
           v.sDoor.rotation.y = -2.1;
           v.sLoot.visible = false;
           for(const ls of v.lasers){if(ls.hub) ls.hub.visible=false; if(ls.mesh) ls.mesh.visible=false;}
-          spawnLootCoins(v.safeX, v.floorY+0.3, v.safeZ, 14);
-          P.gold += 35; saveProgress();
+          if(v.grandCooper){
+            for(const el of exteriorLasers) el.mesh.visible = false;
+            if(!v.broken){v.broken=true; v.glassMesh.visible=false; v.lidSolid.disabled=true; v.shaftBeam.material.opacity=0.18;}
+          }
+          const rewardG = v.grandCooper ? 50 : 35;
+          spawnLootCoins(v.safeX, sBaseY+0.3, v.safeZ, v.grandCooper ? 18 : 14);
+          P.gold += rewardG; saveProgress();
           P.surgeT = P.upg.magnet ? 10.0 : 6.5;
-          slamRing.position.set(v.safeX, v.floorY+0.12, v.safeZ); slamRing.scale.setScalar(0.7); slamRing.material.color.setHex(0xffdf58); P.slamFx = 0.30;
+          slamRing.position.set(v.safeX, sBaseY+0.12, v.safeZ); slamRing.scale.setScalar(0.7); slamRing.material.color.setHex(0xffdf58); P.slamFx = 0.30;
           P.camShake = Math.max(P.camShake, 0.28);
           SFX.safeBreak();
           addStyle(3);
-          showToast(v.name.toUpperCase()+' CRACKED! +35 GOLD', 'em', 2.5);
-          spawnPopup(_tmpV1.set(v.safeX, v.floorY+2.2, v.safeZ), 'SAFE CRACKED! +35G', 'gd');
+          showToast(v.name.toUpperCase()+' CRACKED! +'+rewardG+' GOLD', 'em', 2.5);
+          spawnPopup(_tmpV1.set(v.safeX, sBaseY+2.2, v.safeZ), 'SAFE CRACKED! +'+rewardG+'G', 'gd');
         } else {
           SFX.safeHit(1 - v.safeHp/v.safeMaxHp);
-          spawnPopup(_tmpV1.set(v.safeX, v.floorY+2.0, v.safeZ), 'CLINK! '+v.safeHp+' LEFT', 'cy');
+          spawnPopup(_tmpV1.set(v.safeX, sBaseY+2.0, v.safeZ), 'CLINK! '+v.safeHp+' LEFT', 'cy');
         }
       }
     }
@@ -8049,10 +8449,11 @@ function respawn(full){
     for(let i=healthCharms.length-1;i>=0;i--){scene.remove(healthCharms[i].m); healthCharms.splice(i,1);}
     dashRingMesh.visible=false;
     for(const v of vaults){
-      v.broken=false; v.glassMesh.visible=true; v.lidSolid.disabled=false; v.shaftBeam.material.opacity=0;
-      v.safeHp=v.safeMaxHp||5; v.safeBroken=false; v.sDoor.rotation.y=0; v.sLoot.visible=true; v.laserHitCd=0;
+      v.broken=false; v.glassMesh.visible=true; v.lidSolid.disabled=false; v.shaftBeam.material.opacity=v.grandCooper?0.10:0;
+      v.safeHp=v.safeMaxHp||5; v.safeHitT=0; v.safeBroken=false; v.sDoor.rotation.y=0; v.sLoot.visible=true; v.laserHitCd=0;
       for(const ls of v.lasers){if(ls.hub) ls.hub.visible=true; if(ls.mesh) ls.mesh.visible=true;}
     }
+    for(const el of exteriorLasers){el.mesh.visible=true; el.hitCd=0;}
     for(const sl of searchlights){sl.active=true; sl.cone.visible=true; sl.pool.visible=true; sl.rLed.material.color.setHex(0xff4438); sl.rCoil.visible=true; sl.lensM.color.setHex(0xfff0aa); if(sl.cableMat) sl.cableMat.color.setHex(0x4ce8ff); sl.objDia.visible=false;}
     for(let i=lootCoins.length-1;i>=0;i--){scene.remove(lootCoins[i].m); lootCoins.splice(i,1);}
     for(let i=splinters.length-1;i>=0;i--){splinters[i].m.material.dispose(); scene.remove(splinters[i].m); splinters.splice(i,1);}
@@ -8315,9 +8716,14 @@ function update(dt,t){
      if(P.pos.x>=tn.minX && P.pos.x<=tn.maxX && P.pos.z>=tn.minZ && P.pos.z<=tn.maxZ && P.pos.y<tn.ceilY-0.2){dName=tn.name; break;}
    }
    if(dName){}
+   else if(P.pos.x > 60.5 && P.pos.x < 91.5 && P.pos.z > -185.5 && P.pos.z < -141.5 && P.pos.y >= 19.5 && P.pos.y < 35.8) dName = 'Cooper Vault Interior';
+   else if(P.pos.x > 46 && P.pos.z < -114) dName = 'Cooper Vault Fortress';
    else if(P.pos.y < -5.8) dName = 'Parisian Streets';
+   else if(P.pos.x < -50 && P.pos.z < -146) dName = 'Northwest Observatory';
+   else if(P.pos.x < -50 && P.pos.z < -108) dName = 'Montmartre Bastion';
+   else if(P.pos.x < -52 && P.pos.z > -28 && P.pos.z < 2) dName = 'Château Bistro Terrace';
    else if(P.pos.z < -158) dName = "Tour d'Or Citadel";
-   else if(P.pos.z < -134 && Math.abs(P.pos.x) < 22) dName = 'Cooper Vault Plaza';
+   else if(P.pos.z < -134 && Math.abs(P.pos.x) < 22) dName = 'Summit Goal Plaza';
    else if(P.pos.x > 60) dName = 'Grand Sky-Run Promenade';
    else if(P.pos.x < -58) dName = 'Montmartre Windmill';
    else if(P.pos.x < -32 && P.pos.z > 4) dName = 'Le Château Noir';
@@ -8584,11 +8990,33 @@ function update(dt,t){
          if(inside && Math.abs(P.pos.x - ls.cx) < ls.halfLen && Math.abs(P.pos.z - ls.curZ) < 0.36 && P.pos.y < ls.y + 0.14 && slyTopL > ls.y - 0.14){
            hitLaser = true;
          }
+       } else if(ls.type==='sweepY'){
+         const u = 0.5 + 0.5*Math.sin(t*ls.spd + ls.ph);
+         ls.curY = ls.minY + u*(ls.maxY - ls.minY);
+         ls.mesh.position.y = ls.curY;
+         const slyTopL = P.pos.y + (P.ballRoll ? 0.86 : ((P.sneaking || P.rollT > 0) ? 1.10 : 1.55));
+         if(inside && Math.abs(P.pos.x - ls.cx) < ls.halfLen && Math.abs(P.pos.z - ls.cz) < 0.38 && P.pos.y < ls.curY + 0.16 && slyTopL > ls.curY - 0.16){
+           hitLaser = true;
+         }
+       } else if(ls.type==='pulseBar'){
+         const cyc = ((t + ls.phase) % ls.period) / ls.period;
+         const onBeam = cyc >= 0.45;
+         const warnBeam = cyc >= 0.25 && cyc < 0.45;
+         ls.activeNow = onBeam;
+         ls.mesh.children[0].visible = onBeam || warnBeam;
+         if(warnBeam){ls.mat.color.setHex(0xffb838); ls.mat.opacity = 0.22 + 0.18*Math.sin(t*36);}
+         else if(onBeam){ls.mat.color.setHex(0xff2850); ls.mat.opacity = 0.90;}
+         const slyTopL = P.pos.y + (P.ballRoll ? 0.86 : ((P.sneaking || P.rollT > 0) ? 1.10 : 1.55));
+         if(inside && onBeam && Math.abs(P.pos.x - ls.cx) < ls.halfLen && Math.abs(P.pos.z - ls.cz) < 0.36 && P.pos.y < ls.y + 0.15 && slyTopL > ls.y - 0.15){
+           hitLaser = true;
+         }
        }
        if(hitLaser && v.laserHitCd <= 0 && P.invulnT <= 0 && P.hurtCd <= 0 && !P.bino){
          v.laserHitCd = 1.1;
          const dxH = v.hx - P.pos.x, dzH = v.hz - P.pos.z, dH = Math.hypot(dxH, dzH) || 1;
-         hurtPlayer(1, (dxH/dH)*7.5, 5.2, (dzH/dH)*7.5, 'LASER TRIPPED! JUMP OR ROLL THROUGH!');
+         const pushX = v.grandCooper ? 0.0 : (dxH/dH);
+         const pushZ = v.grandCooper ? 1.0 : (dzH/dH);
+         hurtPlayer(1, pushX*7.5, 5.2, pushZ*7.5, 'LASER TRIPPED! JUMP, CROUCH OR ROLL!');
        }
      }
    }
@@ -8599,10 +9027,33 @@ function update(dt,t){
      activeTunnel = tn; break;
    }
  }
+ // Update Cooper Vault Exterior Forecourt Pulsing Laser Gates!
+ for(const el of exteriorLasers){
+   if(!el.mesh.visible) continue;
+   if(el.hitCd > 0) el.hitCd -= dt;
+   const cyc = ((t + el.phase) % el.period) / el.period;
+   const onB = cyc >= 0.46, warnB = cyc >= 0.26 && cyc < 0.46;
+   el.activeNow = onB;
+   el.mesh.children[0].visible = onB || warnB;
+   if(warnB){el.mat.color.setHex(0xffbe42); el.mat.opacity = 0.24 + 0.18*Math.sin(t*36);}
+   else if(onB){el.mat.color.setHex(0xff3058); el.mat.opacity = 0.90;}
+   const slyTopE = P.pos.y + (P.ballRoll ? 0.86 : ((P.sneaking || P.rollT > 0) ? 1.10 : 1.55));
+   if(onB && el.hitCd <= 0 && P.invulnT <= 0 && P.hurtCd <= 0 && !P.bino && Math.abs(P.pos.x - el.cx) < el.halfLen && Math.abs(P.pos.z - el.cz) < 0.38 && P.pos.y < el.y + 0.16 && slyTopE > el.y - 0.16){
+     el.hitCd = 1.1;
+     hurtPlayer(1, 0, 5.4, 7.6, 'FORECOURT LASER! JUMP, CROUCH OR SMASH RELAY!');
+   }
+ }
  if(activeVault){
    vaultLight.color.setHex(activeVault.lightCol);
-   vaultLight.intensity = 1.55;
-   vaultLight.position.set(activeVault.vx, activeVault.floorY + 4.3, activeVault.vz);
+   if(activeVault.grandCooper){
+     vaultLight.distance = 36;
+     vaultLight.intensity = 1.75;
+     vaultLight.position.set(P.pos.x, Math.min(activeVault.roofTop - 1.5, P.pos.y + 4.8), P.pos.z);
+   } else {
+     vaultLight.distance = 18;
+     vaultLight.intensity = 1.55;
+     vaultLight.position.set(activeVault.vx, activeVault.floorY + 4.3, activeVault.vz);
+   }
  } else if(activeTunnel){
    vaultLight.color.setHex(activeTunnel.glowCol);
    vaultLight.intensity = 1.35;
@@ -8629,12 +9080,13 @@ function update(dt,t){
      if(H.stage === 1){
        hb.textContent = 'HEIST 1/3 · SMASH 3 SECURITY RELAYS ('+H.relaysHit+'/3)';
      } else if(H.stage === 2){
-       hb.textContent = 'HEIST 2/3 · CLAIM THE RELIC AT GOAL ROOF COOPER VAULT!';
-       if(Math.hypot(P.pos.x - 1.0, P.pos.z - (-153.8)) < 3.4 && Math.abs(P.pos.y - 25.2) < 3.0){
-         H.stage = 3; H.escT = 65.0; hb.classList.add('urgent');
+       hb.textContent = 'HEIST 2/3 · INFILTRATE THE COOPER VAULT SANCTUM (NE)!';
+       if(Math.hypot(P.pos.x - COOPER_VAULT_POS.x, P.pos.z - COOPER_VAULT_POS.z) < 3.6 && Math.abs(P.pos.y - COOPER_VAULT_POS.y) < 3.2){
+         H.stage = 3; H.escT = 75.0; hb.classList.add('urgent');
+         if(cooperVault && !cooperVault.broken){cooperVault.broken=true; cooperVault.glassMesh.visible=false; cooperVault.lidSolid.disabled=true; cooperVault.shaftBeam.material.opacity=0.18;}
          SFX.allClues(); P.camShake = Math.max(P.camShake, 0.28);
          resetInspector(true);
-         showToast('RELIC STOLEN! ESCAPE TO COOPER VAN!', 'rd', 2.8);
+         showToast('RELIC STOLEN! SOAR OUT SKYLIGHT TO COOPER VAN!', 'rd', 3.0);
        }
      } else if(H.stage === 3){
        H.escT -= dt;
@@ -9671,9 +10123,9 @@ function update(dt,t){
  fz+=(camTargetZ-fz)*(1-Math.exp(-camFollowXZ*dt));
  const camFollowY = isHookCam ? 7.2 : (P.grounded||nav.mode!=='none' ? 9.2 : (P.gliding ? 6.8 : (P.chain>0 ? 5.6 : 4.0)));
  fy+=(camTargetY-fy)*(1-Math.exp(-camFollowY*dt));
- const tgtDist = activeVault ? 4.9 : (activeTunnel ? 4.6 : (isHookCam ? 8.6 : (P.gliding ? 8.3 : (isFlatSwing ? 8.3 : (isSlidingNow ? 8.0 : 7.4)))));
+ const tgtDist = activeVault ? (activeVault.grandCooper ? 7.2 : 4.9) : (activeTunnel ? 4.6 : (isHookCam ? 8.6 : (P.gliding ? 8.3 : (isFlatSwing ? 8.3 : (isSlidingNow ? 8.0 : 7.4)))));
  camDistCur += (tgtDist - camDistCur)*(1 - Math.exp(-6.2*dt));
- const tgtPitchCap = activeVault ? 0.42 : (activeTunnel ? 0.28 : 0.95);
+ const tgtPitchCap = activeVault ? (activeVault.grandCooper ? 0.62 : 0.42) : (activeTunnel ? 0.28 : 0.95);
  camPitchCap += (tgtPitchCap - camPitchCap)*(1 - Math.exp(-7.5*dt));
  const dist = camDistCur;
  const effPitch = Math.min(camPitch, camPitchCap);
@@ -9701,7 +10153,7 @@ function update(dt,t){
    for(const bt of bottles) checkScan(bt, bt.g.position.x, bt.g.position.y+1.2, bt.g.position.z, ()=>_scanV.set(bt.g.position.x,bt.g.position.y+1.2,bt.g.position.z), ()=>!bt.got, 'GREEN CLUE BOTTLE', 'Break to unlock the Cooper Vault', 0x58ff9c);
    for(const sl of searchlights) checkScan(sl, sl.rx, sl.ry+2.1, sl.rz, ()=>_scanV.set(sl.rx,sl.ry+2.1,sl.rz), ()=>sl.active, 'SECURITY POWER RELAY', 'Smash with cane to kill spotlight (+10G)', 0x62e6ff);
    for(const cr of crates) if(cr.isChest) checkScan(cr, cr.x, cr.y+1.4, cr.z, ()=>_scanV.set(cr.x,cr.y+1.4,cr.z), ()=>!cr.broken, 'TREASURE CHEST', '8 Gold + Golden Cane Surge!', 0xffd848);
-   checkScan(vaultRelic, 1.0, 27.8, -153.8, ()=>_scanV.set(1.0,27.8,-153.8), ()=>true, 'COOPER VAULT', P.tripleUnlocked?'Vault Open — Triple Jump Active!':'Unlock with 30/30 Clues or Heist', 0xffe066);
+   checkScan(vaultRelic, 76.0, 31.0, -179.5, ()=>_scanV.set(76.0,31.0,-179.5), ()=>true, 'GRAND COOPER VAULT', 'Walk-In Laser Parkour Sanctum · Crack Master Safe (+50G) or Claim Relic!', 0xffe066);
    checkScan(vanBeacon, vanPos.x, vanPos.y+2.8, vanPos.z, ()=>_scanV.set(vanPos.x,vanPos.y+2.8,vanPos.z), ()=>true, 'COOPER GETAWAY VAN', 'ThiefNet Terminal & Heist Extraction', 0x62e8ff);
    for(const th of thermals) checkScan(th, th.x, th.y+th.h*0.5, th.z, ()=>_scanV.set(th.x,th.y+th.h*0.5,th.z), ()=>true, 'THERMAL UPDRAFT', 'Paraglide inside to soar skyward!', 0x76e8ff);
    checkScan(inspector, inspector.pos.x, inspector.pos.y+2.5, inspector.pos.z, ()=>_scanV.set(inspector.pos.x,inspector.pos.y+2.5,inspector.pos.z), ()=>!inspector.defeated, 'INSPECTOR FOXX (RIVAL)', inspector.hp+'/'+inspector.maxHp+' HP · Parry Shock Bolts with Cane! (+75G)', 0xff4288);
@@ -10770,17 +11222,19 @@ function update(dt,t){
      sm.sp.material.opacity = Math.sin(u*Math.PI)*0.24;
    }
  }
- // Smoothly swing open the Cooper Vault doors & elevate the spinning emerald-gold Triple-Jump Relic when 30/30 unlocked!
- const tgtVault = (P.tripleUnlocked || (P.heist.active && P.heist.stage >= 2)) ? 1 : 0;
- vaultOpen += (tgtVault - vaultOpen)*(1 - Math.exp(-3.2*dt));
- if(vaultDoorL) vaultDoorL.rotation.y = -vaultOpen * 1.88;
- if(vaultDoorR) vaultDoorR.rotation.y =  vaultOpen * 1.88;
+ // Grand Cooper Vault Doors swing wide open automatically when Sly approaches (always enterable!), or lock open at 30/30 / Heist!
+ const nearGate = (Math.hypot(p.x - 76.0, p.z - (-141.5)) < 16.0 && p.y > 19.0) || (activeVault && activeVault.grandCooper);
+ const tgtVault = (nearGate || P.tripleUnlocked || (P.heist.active && P.heist.stage >= 2)) ? 1 : 0;
+ vaultOpen += (tgtVault - vaultOpen)*(1 - Math.exp(-3.6*dt));
+ if(vaultDoorL) vaultDoorL.rotation.y = -vaultOpen * 1.92;
+ if(vaultDoorR) vaultDoorR.rotation.y =  vaultOpen * 1.92;
  if(vaultRelic){
-   vaultRelic.rotation.y = t*(P.tripleUnlocked ? 2.4 : 0.6);
-   vaultRelic.position.y = 1.95 + vaultOpen*0.55 + Math.sin(t*3.2)*0.14;
-   vaultRelic.scale.setScalar(0.85 + vaultOpen*0.35);
+   vaultRelic.rotation.y = t*(P.tripleUnlocked ? 2.4 : 1.1);
+   vaultRelic.position.y = 28.6 + 2.05 + vaultOpen*0.42 + Math.sin(t*3.2)*0.14;
+   vaultRelic.scale.setScalar(0.95 + vaultOpen*0.25);
  }
- vaultBeam.material.opacity = vaultOpen * (0.14 + 0.05*Math.sin(t*3.6));
+ const beamVis = (P.tripleUnlocked || (P.heist.active && P.heist.stage === 2)) ? 1 : 0.38;
+ vaultBeam.material.opacity = beamVis * (0.14 + 0.05*Math.sin(t*3.6));
  vaultBeam.rotation.y = t*0.9;
 
  // Ground Contact Shadow (always shown on Low Graphics since real-time shadowMap is off!) & Airborne Drop Reticle
@@ -11426,7 +11880,7 @@ function update(dt,t){
        const pct = 50 + (diff / 1.25) * 46;
        if(pct >= 4 && pct <= 96) pipsHtml += '<span class="cpip '+cls+'" style="left:'+pct.toFixed(1)+'%"></span>';
      };
-     addPip(1.0, -153.8, 'vlt');
+     addPip(COOPER_VAULT_POS.x, COOPER_VAULT_POS.z, 'vlt');
      addPip(vanPos.x, vanPos.z, 'van');
      if(!inspector.defeated) addPip(inspector.pos.x, inspector.pos.z, 'boss');
      for(const sn of snipers) if(!sn.dead && sn.state==='lock') addPip(sn.pos.x, sn.pos.z, 'boss');
