@@ -60,18 +60,18 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #joy{position:absolute;left:calc(28px + env(safe-area-inset-left));bottom:calc(46px + env(safe-area-inset-bottom));width:190px;height:190px;border-radius:50%;border:2px solid #ffffff80;background:#ffffff22;touch-action:none}
 #stick{position:absolute;left:60px;top:60px;width:70px;height:70px;border-radius:50%;background:#f4efe4e6;box-shadow:0 3px 12px #0006;pointer-events:none}
 #pad{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(48px + env(safe-area-inset-bottom));width:214px;height:214px;border-radius:50%;pointer-events:auto;touch-action:none}
-#pad button{position:absolute;width:86px;height:86px;padding:0;border-radius:50%;border:2.5px solid rgba(255,255,255,.42);background:rgba(128,134,152,.34);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-weight:700;font-size:13.5px;color:rgba(248,250,255,.92);touch-action:none;pointer-events:auto}
+#pad button{position:absolute;width:86px;height:86px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.36);background:radial-gradient(circle at 35% 28%,rgba(172,178,196,.36),rgba(98,104,122,.28));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-weight:700;font-size:13.5px;color:rgba(248,250,255,.94);touch-action:none;pointer-events:auto}
 #pad button{transition:transform .05s,filter .05s,box-shadow .10s,background .10s}
-#pad button:active,#pad button.down{filter:brightness(1.34);transform:scale(0.92)!important}
+#pad button:active,#pad button.down{filter:brightness(1.32);transform:scale(0.92)!important}
 #jump{left:64px;top:128px;font-size:16.5px}
 #swing{left:0;top:64px}
 #act{left:128px;top:64px}
-#act.ready{background:rgba(165,174,196,.52);border-color:rgba(255,255,255,.78);box-shadow:0 0 16px rgba(255,255,255,.28);transform:scale(1.04)}
-#act.stealth{background:rgba(175,182,202,.52);border-color:rgba(255,255,255,.78);box-shadow:0 0 16px rgba(255,255,255,.26);transform:scale(1.04)}
+#act.ready{background:radial-gradient(circle at 35% 28%,rgba(204,212,232,.52),rgba(136,144,166,.42));border-color:rgba(255,255,255,.78);box-shadow:0 0 16px rgba(255,255,255,.26);transform:scale(1.04)}
+#act.stealth{background:radial-gradient(circle at 35% 28%,rgba(208,214,232,.52),rgba(140,146,168,.42));border-color:rgba(255,255,255,.78);box-shadow:0 0 16px rgba(255,255,255,.24);transform:scale(1.04)}
 #glide{left:64px;top:0;transition:background .10s,box-shadow .10s,transform .10s}
-#glide.ready{background:rgba(160,168,190,.48);border-color:rgba(255,255,255,.70)}
-#glide.on{background:rgba(186,194,214,.58);color:#1a1c28;border-color:rgba(255,255,255,.88);box-shadow:0 0 14px rgba(255,255,255,.25);transform:scale(1.04)}
-#upHit{left:-4px;top:-4px;width:62px!important;height:62px!important;background:rgba(128,134,152,.34);border-width:2px!important;font-size:11.5px!important;line-height:1.1;box-shadow:0 3px 10px #0004}
+#glide.ready{background:radial-gradient(circle at 35% 28%,rgba(192,200,220,.46),rgba(124,132,152,.36));border-color:rgba(255,255,255,.66)}
+#glide.on{background:radial-gradient(circle at 35% 28%,rgba(222,228,244,.64),rgba(166,174,194,.52));color:#181a26;border-color:rgba(255,255,255,.88);box-shadow:0 0 14px rgba(255,255,255,.26);transform:scale(1.04)}
+#upHit{left:-4px;top:-4px;width:62px!important;height:62px!important;background:radial-gradient(circle at 35% 28%,rgba(172,178,196,.36),rgba(98,104,122,.28));border-width:2px!important;font-size:11.5px!important;line-height:1.1;box-shadow:0 3px 10px #0004}
 #upHit:active,#upHit.down{filter:brightness(1.35);transform:scale(0.92)!important}
 .clue-badge.done{color:#ffe978;text-shadow:0 0 10px #52ff92aa}
 .guard-badge{display:inline-flex;align-items:center;gap:3px;margin-left:8px;color:#ff8b8b;font-weight:700}
@@ -81,11 +81,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .style-badge:empty{display:none}
 .surge-badge{display:inline-flex;align-items:center;margin-left:6px;color:#ffdf58;font-weight:800;text-shadow:0 0 8px #ffb822cc}
 #gadgets{position:absolute;left:calc(28px + env(safe-area-inset-left));bottom:calc(250px + env(safe-area-inset-bottom));display:flex;gap:12px;pointer-events:none}
-#gadgets button{width:68px;height:68px;border-radius:50%;border:2.5px solid #ffffffaa;font:700 11px/1.15 inherit;color:#fff;pointer-events:auto;touch-action:none;box-shadow:0 3px 12px #0006;transition:transform .06s,filter .06s,opacity .15s}
-#gadgets button:active,#gadgets button.down{transform:scale(0.91);filter:brightness(1.34)}
-#gadgets button.cd{opacity:.52;filter:saturate(.35)}
-#smokeBtn{background:rgba(128,134,152,.34);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:rgba(248,250,255,.92);border-color:rgba(255,255,255,.42)}
-#lureBtn{background:rgba(128,134,152,.34);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:rgba(248,250,255,.92);border-color:rgba(255,255,255,.42)}
+#gadgets button{width:68px;height:68px;border-radius:50%;border:2px solid rgba(255,255,255,.36);font:700 11px/1.15 inherit;color:rgba(248,250,255,.94);pointer-events:auto;touch-action:none;text-shadow:0 1px 3px #0007;box-shadow:0 4px 14px #0005,inset 0 1.5px 0 rgba(255,255,255,.32);transition:transform .06s,filter .06s,opacity .15s}
+#gadgets button:active,#gadgets button.down{transform:scale(0.91);filter:brightness(1.32)}
+#gadgets button.cd{opacity:.48;filter:saturate(.35)}
+#smokeBtn,#lureBtn,#sneakBtn{background:radial-gradient(circle at 35% 28%,rgba(172,178,196,.36),rgba(98,104,122,.28));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#sneakBtn.on{background:radial-gradient(circle at 35% 28%,rgba(222,228,244,.64),rgba(166,174,194,.52))!important;color:#181a26!important;border-color:rgba(255,255,255,.88)!important;box-shadow:0 0 14px rgba(255,255,255,.26)!important;transform:scale(1.04)}
 #heistBar{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#1a1134e0;border:1.5px solid #ffd45a99;border-radius:12px;padding:7px 14px;font:700 12.5px inherit;color:#ffe98c;letter-spacing:.35px;text-align:center;pointer-events:none;box-shadow:0 4px 18px #0006;white-space:nowrap;max-width:72vw;overflow:hidden;text-overflow:ellipsis;display:none}
 #heistBar.on{display:block}
 #heistBar.urgent{border-color:#ff5442cc;color:#ff9e8e;animation:hbPulse .7s ease-in-out infinite alternate}
@@ -135,7 +135,7 @@ button{font-family:inherit}
 #topR #heistBtn.on,#topR #bgm.on{background:#e8a825!important;color:#24183f!important}
 #topR #gfxBtn{color:#98e8ff!important}
 #topR #gfxBtn.low{background:#2d78e6!important;color:#fff!important;border-color:#bfe8ff!important}
-#game.lowGfx #hud,#game.lowGfx #heistBar,#game.lowGfx #toast,#game.lowGfx #msg,#game.lowGfx #compass,#game.lowGfx #bossBar,#game.lowGfx #topR button,#game.lowGfx #joy,#game.lowGfx #distBanner{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(18,13,38,.86)!important}
+#game.lowGfx #hud,#game.lowGfx #heistBar,#game.lowGfx #toast,#game.lowGfx #msg,#game.lowGfx #compass,#game.lowGfx #bossBar,#game.lowGfx #topR button:not(.on):not(.low),#game.lowGfx #joy,#game.lowGfx #distBanner,#game.lowGfx #pad button,#game.lowGfx #gadgets button{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(18,13,38,.86)!important}
 #fpsHud{margin-left:7px;font-size:11.5px;color:#9ed4ffbb;font-weight:600}
 #pad button{letter-spacing:.4px;text-shadow:0 1px 3px #0007;box-shadow:0 6px 16px #0006,inset 0 2px 0 #ffffff55,inset 0 -7px 12px #0003}
 #joy{background:radial-gradient(circle,#ffffff10 0,#ffffff0c 62%,#ffffff26 100%);border-color:#ffffff70;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:border-color .12s,box-shadow .12s}
@@ -205,14 +205,14 @@ button{font-family:inherit}
 #toast{top:calc(198px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));font-size:15px;padding:7px 14px}
 #topR{max-width:56vw;gap:6px}
 #topR button{min-height:32px;padding:0 11px;font-size:11.5px;border-radius:16px}
-#heistBar{top:calc(78px + env(safe-area-inset-top));font-size:15px;padding:9px 18px;border-radius:14px;max-width:min(46vw,520px)}
-#compass{top:calc(14px + env(safe-area-inset-top));width:min(280px,36vw);height:32px}
-#compass.underHeist{top:calc(126px + env(safe-area-inset-top))}
-#bossBar{top:calc(54px + env(safe-area-inset-top));width:min(310px,42vw)}
-#bossBar.underHeist{top:calc(166px + env(safe-area-inset-top))}
-#distBanner{top:calc(54px + env(safe-area-inset-top));font-size:13.5px}
-#distBanner.low{top:calc(132px + env(safe-area-inset-top))}
-#distBanner.low2{top:calc(216px + env(safe-area-inset-top))}
+#heistBar{top:calc(52px + env(safe-area-inset-top));font-size:13.5px;padding:7px 16px;border-radius:13px;max-width:min(48vw,500px)}
+#compass{top:calc(12px + env(safe-area-inset-top));width:min(264px,34vw);height:30px}
+#compass.underHeist{top:calc(92px + env(safe-area-inset-top))}
+#bossBar{top:calc(50px + env(safe-area-inset-top));width:min(296px,40vw)}
+#bossBar.underHeist{top:calc(130px + env(safe-area-inset-top))}
+#distBanner{top:calc(50px + env(safe-area-inset-top));font-size:13px}
+#distBanner.low{top:calc(130px + env(safe-area-inset-top))}
+#distBanner.low2{top:calc(184px + env(safe-area-inset-top))}
 #joy{width:228px;height:228px;left:calc(42px + env(safe-area-inset-left));bottom:calc(62px + env(safe-area-inset-bottom))}
 #stick{width:88px;height:88px;left:70px;top:70px}
 #pad{width:270px;height:270px;right:calc(18px + env(safe-area-inset-right));bottom:calc(68px + env(safe-area-inset-bottom))}
@@ -222,8 +222,8 @@ button{font-family:inherit}
 #act{left:160px;top:80px}
 #glide{left:80px;top:0}
 #pad #upHit{left:-6px;top:-6px;width:78px!important;height:78px!important;font-size:13.5px!important}
-#gadgets{left:calc(42px + env(safe-area-inset-left));bottom:calc(308px + env(safe-area-inset-bottom));gap:16px}
-#gadgets button{width:84px;height:84px;font-size:12.5px}
+#gadgets{left:calc(34px + env(safe-area-inset-left));bottom:calc(308px + env(safe-area-inset-bottom));gap:12px}
+#gadgets button{width:76px;height:76px;font-size:12px}
 #binoScan{font-size:15px;min-width:260px}
 #binoScan small{font-size:13px}
 #binoBar button{min-height:52px;padding:0 20px;font-size:15px;border-radius:14px}
@@ -261,12 +261,13 @@ button{font-family:inherit}
         <!-- Active blue health radial wedge (fills clockwise from 126deg over top to 54deg) -->
         <path id="slyHpArc" d="M 110,62 L 24.8,179.3 A 145,145 0 1,1 195.2,179.3 Z" fill="#4ca9de"/>
         <!-- Depleted lower jumps-left dark amber wedge (32deg..148deg, wider span) -->
-        <path d="M 110,62 L 233.0,138.8 A 145,145 0 0,1 -13.0,138.8 Z" fill="#4b2104"/>
+        <path d="M 110,62 L 233.0,138.8 A 145,145 0 0,1 -13.0,138.8 Z" fill="#471f04"/>
         <!-- Active orange jumps-left wedge (fills from left 148deg to right 32deg) -->
-        <path id="slyJumpArc" d="M 110,62 L 233.0,138.8 A 145,145 0 0,1 -13.0,138.8 Z" fill="#d8963c"/>
+        <path id="slyJumpArc" d="M 110,62 L 233.0,138.8 A 145,145 0 0,1 -13.0,138.8 Z" fill="#e29b38"/>
       </g>
-      <!-- Crisp dark comic border around oval -->
-      <ellipse cx="110" cy="62" rx="105.5" ry="58.5" fill="none" stroke="#0b1024" stroke-width="2.2" stroke-opacity="0.72"/>
+      <!-- Crisp dark comic border + subtle inner rim highlight around oval -->
+      <ellipse cx="110" cy="62" rx="103.5" ry="56.5" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-opacity="0.22"/>
+      <ellipse cx="110" cy="62" rx="105.5" ry="58.5" fill="none" stroke="#0b1024" stroke-width="2.4" stroke-opacity="0.78"/>
       <!-- Centered Razor-Sharp Sly Cooper Logo with Authentic Black Comic Outline -->
       <g transform="translate(46, 30.5) scale(0.64)">
         <use href="#sly-logo-outline" fill="#0c0e1a" stroke="#0c0e1a" stroke-width="11" stroke-linejoin="miter" stroke-miterlimit="5"/>
@@ -281,7 +282,7 @@ button{font-family:inherit}
   <div id="bossBar"><div id="bossHead"><span>★ CARMELITA FOXX</span><span id="bossHpTxt">20/20</span></div><div id="bossTrack"><div id="bossFill"></div></div></div>
   <div id="distBanner"></div>
   <div id="topR"><button id="gfxBtn" title="Toggle Low / High Graphics">GFX: High</button><button id="bgm">♪ Music</button><button id="scopeBtn">Scope</button><button id="heistBtn">Heist</button><button id="topBtn">Top</button><button id="reset">Reset</button></div>
-  <div id="gadgets"><button id="smokeBtn">SMOKE<span class="kh"><br>[G]</span></button><button id="lureBtn">LURE<span class="kh"><br>[R]</span></button></div>
+  <div id="gadgets"><button id="smokeBtn">SMOKE<span class="kh"><br>[G]</span></button><button id="lureBtn">LURE<span class="kh"><br>[R]</span></button><button id="sneakBtn">SNEAK<span class="kh"><br>[⇧]</span></button></div>
   <div id="joy"><div id="stick"></div></div>
   <div id="pad"><button id="upHit">▲<br>UP</button><button id="glide">GLIDE</button><button id="swing">SWING</button><button id="act">USE</button><button id="jump">JUMP</button></div>
   <div id="bino">
@@ -3650,8 +3651,8 @@ const eyeMeshes=[], brows=[], ears=[], maskTies=[]; let capRef=null;
   }
 
   // ALL-BLUE SLY THIEF CAP (NO yellow! Snug clearance over forehead & crown -> ZERO clipping!)
-  const capGroup=G3(head,0,0.004,0);
-  capGroup.rotation.set(-0.05, 0, -0.02);
+  const capGroup=G3(head,0,0.002,0.003);
+  capGroup.rotation.set(-0.03, 0, -0.02);
   capRef=capGroup;
   // Slightly peaked Sly 2/3 cap crown (all blue, clears entire upper cranium & brow cleanly!)
   const capGeo=toFaceted(buildLoft([
@@ -4823,7 +4824,7 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
     coneMat, discMat, coneMesh, discMesh, alertIcon, confIcon, hpGroup, hpPips, armorPip, teleRing, teleFill,
     radioProp:gArms[1].hand.userData.radioProp||null, radioLed:gArms[1].hand.userData.radioLed||null,
     pouch:gPouch, pouchGlint:pGlint, hasLoot:true,
-    lurePos:null, lureT:0,
+    lurePos:null, _lureV:new T.Vector3(), _radioV:new T.Vector3(), lureT:0,
     heavy, sx, sy, sz, baseConeCol,
     pos, spawnPos:pos.clone(), baseY:roofTopY, bounds, wps, wpIdx:1%wps.length, waitT:0,
     face:face0, spawnFace:face0, hp:maxHp, maxHp, regenIdleT:0, regenTickT:0, armorBrokenT:0,
@@ -4868,6 +4869,9 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
 const foxBolts=[], blimpMines=[];
 const mineGeo=new T.OctahedronGeometry(0.32, 0);
 const mineRingGeo=new T.RingGeometry(1.9, 2.25, 24); mineRingGeo.rotateX(-Math.PI/2);
+const mineMatHot=new T.MeshBasicMaterial({color:0xff4472});
+const mineMatRefl=new T.MeshBasicMaterial({color:0xffdf48});
+const mineRingMatShared=new T.MeshBasicMaterial({color:0xff4468,transparent:true,opacity:0.55,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending});
 const boltGeo=new T.SphereGeometry(0.22, 10, 8);
 const boltHaloGeo=new T.RingGeometry(0.24, 0.42, 14);
 const FOX_PERCHES=[
@@ -5118,7 +5122,7 @@ const inspector=(()=>{
 function resetInspector(toHeistPursuit=false){
   const F=inspector;
   F.hp = F.maxHp; F.regenIdleT = 0; F.regenTickT = 0; F.phase = 1; F.defeated = false; F.stunT = 0; F.hitsTakenBurst = 0;
-  for(let i=blimpMines.length-1;i>=0;i--){blimpMines[i].m.material.dispose(); blimpMines[i].ring.material.dispose(); scene.remove(blimpMines[i].m); scene.remove(blimpMines[i].ring); blimpMines.splice(i,1);}
+  for(let i=blimpMines.length-1;i>=0;i--){scene.remove(blimpMines[i].m); scene.remove(blimpMines[i].ring); blimpMines.splice(i,1);}
   F.state = 'patrol'; F.stateT = 0; F.shotCd = 1.6; F.leapCd = 3.2;
   F.perchIdx = toHeistPursuit ? 7 : 0; // Roof 4 (intercepting escape) or Goal Roof
   const pr = FOX_PERCHES[F.perchIdx];
@@ -5717,6 +5721,25 @@ function padDown(e){
   b.el.classList.add('down');
   b.down();
 }
+function padMove(e){
+  const cur=padPtrs.get(e.pointerId);
+  if(!cur) return;
+  let hit=null, bestD=1e9;
+  for(const b of padBtns){
+    const r=b.el.getBoundingClientRect();
+    const rad=r.width*0.5;
+    const d=Math.hypot(e.clientX-(r.left+rad), e.clientY-(r.top+rad));
+    if(d <= rad*0.92 && d < bestD){bestD=d; hit=b;}
+  }
+  if(hit && hit!==cur){
+    padPtrs.set(e.pointerId, hit);
+    let oldHeld=false;
+    for(const ob of padPtrs.values()) if(ob===cur){oldHeld=true; break;}
+    if(!oldHeld){cur.el.classList.remove('down'); if(cur.up) cur.up();}
+    hit.el.classList.add('down');
+    hit.down();
+  }
+}
 function padUp(e){
   const b=padPtrs.get(e.pointerId);
   if(!b) return;
@@ -5740,6 +5763,16 @@ for(const [gid, gfn] of [['smokeBtn', useSmokeBomb], ['lureBtn', throwLureCoin]]
   gel.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();gel.classList.add('down');gfn();});
   const gEnd=()=>gel.classList.remove('down');
   gel.addEventListener('pointerup',gEnd); gel.addEventListener('pointercancel',gEnd);
+}
+{
+  const snEl=$('sneakBtn');
+  snEl.addEventListener('pointerdown',e=>{
+    e.preventDefault(); e.stopPropagation();
+    snEl.classList.add('down');
+    if(!P.bino && !P.tnOpen && !P.jbOpen){P.sneakToggle=!P.sneakToggle; SFX.step('roof', true);}
+  });
+  const snEnd=()=>snEl.classList.remove('down');
+  snEl.addEventListener('pointerup',snEnd); snEl.addEventListener('pointercancel',snEnd);
 }
 $('scopeBtn').addEventListener('pointerdown',e=>{e.stopPropagation();});$('scopeBtn').addEventListener('click',()=>toggleBinocucom());
 $('heistBtn').addEventListener('pointerdown',e=>{e.stopPropagation();});$('heistBtn').addEventListener('click',()=>toggleHeistJob());
@@ -5784,6 +5817,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{e.preventDefault(); start
 // Single window-level pointermove/up/cancel router: zero stuck buttons, zero dropped holds, zero Safari setPointerCapture fights!
 addEventListener('pointermove',e=>{
   if(e.pointerId===jPid){e.preventDefault(); jMove(e); return;}
+  if(padPtrs.has(e.pointerId)){e.preventDefault(); padMove(e); return;}
   if(e.pointerId===camPid){e.preventDefault(); moveCamDrag(e); return;}
 },{passive:false});
 const onAnyPtrEnd=e=>{jEnd(e); padUp(e); endCamDrag(e);};
@@ -5819,7 +5853,7 @@ addEventListener('keyup',e=>{
     P.sneakHeld=false;
     if((performance.now() - P.sneakDownT) < 240){
       P.sneakToggle=!P.sneakToggle;
-      showToast(P.sneakToggle ? 'SNEAK MODE: ON' : 'SNEAK MODE: OFF', P.sneakToggle ? 'cy' : '', 1.0);
+      // HUD sneak state reflected on button & badge
     }
     return;
   }
@@ -6183,7 +6217,7 @@ function useSmokeBomb(){
     }
   }
   showToast(blinded>0 ? ('SMOKE VANISH! ('+blinded+' BLINDED)') : 'SMOKE SCREEN!', 'cy', 1.5);
-  spawnPopup(origin.clone().add(new T.Vector3(0,1.9,0)), 'SMOKE!', 'cy');
+  // Smoke cloud & ring provide visual cue
 }
 
 // Sculpted Wind-Up Brass Alarm Clock Decoy (shared geometries, zero GPU leaks!)
@@ -6221,7 +6255,7 @@ function throwLureCoin(){
     landed:false, age:0, dur:isAlarm ? 6.4 : 4.4, pulseT:0, tickT:0, pulses:0, groundY:P.pos.y
   });
   SFX.coinToss();
-  showToast(isAlarm ? 'ALARM-CLOCK DECOY TOSSED!' : 'COIN LURE TOSSED', isAlarm ? 'cy' : '', 1.25);
+  // Lure toss feedback handled by SFX & animation
 }
 
 // Thief Gadget 3: First-Person Binocucom Scope (B / Scope)
@@ -6395,7 +6429,7 @@ function startDiveSlam(){
   P.vel.y = -21.5;
   clearTrail();
   SFX.diveStart();
-  showToast('CANE DIVE-SLAM!', '', 1.0);
+  // Dive-slam feedback handled by SFX & smear
 }
 
 function setGlide(on){
@@ -6861,7 +6895,7 @@ function attachToNav(cand){
     P.face = Math.atan2(wl.nx, wl.nz);
     setCaneBack(true);
     SFX.wallAttach();
-    showToast('WALL SNEAK — SLIDE TO CORNER-PEEK', 'em', 1.3);
+    // Wall sneak state shown in HUD
     return;
   }
   if(cand.type==='barrel'){
@@ -6878,7 +6912,7 @@ function attachToNav(cand){
       }
     }
     SFX.barrelIn();
-    showToast('HIDING IN BARREL — SNEAK OR JUMP OUT', 'em', 1.4);
+    // Barrel stealth shown in HUD
     return;
   }
   const wasAirborne = !P.grounded;
@@ -6889,8 +6923,7 @@ function attachToNav(cand){
       if(P.chain >= 2){
         SFX.chainChime(P.chain);
         addStyle(1);
-        const cTxt = P.chain>=6 ? ('SKY MASTER ×'+P.chain+'!') : (P.chain>=4 ? ('SKY FLOW ×'+P.chain+'!') : ('CHAIN ×'+P.chain+'!'));
-        showToast(cTxt, 'cy', 1.05);
+        if(P.chain >= 4 && P.chain % 2 === 0) showToast((P.chain>=6 ? 'SKY MASTER ×' : 'SKY FLOW ×')+P.chain+'!', 'cy', 1.0);
         if(P.chain % 4 === 0){P.gold += 3; spawnPopup(_tmpV1.set(P.pos.x, P.pos.y+1.8, P.pos.z), 'FLOW +3G!', 'cy');}
       }
     } else {
@@ -6938,7 +6971,7 @@ function attachToNav(cand){
     setCaneBack(false); // Keep golden cane out during hook-and-reel to ledge!
     triggerSnapBurst(P.nav.pullPt);
     SFX.caneHook();
-    showToast('CANE HOOK!', 'cy', 1.15);
+    // Cane hook feedback handled by chime & sparkle burst
     return;
   } else if(cand.type==='pipe'){
     P.face = Math.atan2(-cand.obj.nx, -cand.obj.nz);
@@ -7157,6 +7190,18 @@ function startGroundSwing(fromCancel=false){
   P.hitSet.clear();
   P.comboWin = P.atkDur + 0.52;
   P.idleT = 0; P.idleAct = 0;
+  if(P.grounded && P.nav.mode==='none' && !P.sneaking){
+    const fxL=Math.sin(P.face), fzL=Math.cos(P.face);
+    const aheadG = groundAt(P.pos.x + fxL*0.80, P.pos.z + fzL*0.80, P.pos.y + 0.65);
+    if(aheadG && aheadG._hitY >= P.pos.y - 0.55){
+      const lunge = (P.combo===2 || isSpike) ? 4.2 : 2.7;
+      const curFwd = P.vel.x*fxL + P.vel.z*fzL;
+      if(curFwd < lunge){
+        P.vel.x += fxL*(lunge - curFwd)*0.72;
+        P.vel.z += fzL*(lunge - curFwd)*0.72;
+      }
+    }
+  }
   if(!fromCancel) clearTrail();
   SFX.swing(isSpike ? 2 : P.combo, false);
 }
@@ -7203,7 +7248,7 @@ function startSpinAttack(){
   triggerSmear('dive');
   SFX.spinAttack();
   if(P.upg.shock) SFX.shockWave();
-  showToast('CANE CYCLONE SPIN!', 'cy', 1.15);
+  // Cyclone spin feedback handled by shockwave & SFX
   doHit(true);
 }
 function startUpHit(fromCancel=false){
@@ -7294,7 +7339,7 @@ function pressJump(){
       triggerSnapBurst(P.pos);
       SFX.flip();
       addStyle(sweetSpot ? 3 : 2);
-      showToast(sweetSpot ? 'APEX BAR FLING!' : 'BAR FLING!', 'cy', 1.15);
+      if(sweetSpot) showToast('APEX BAR FLING!', 'cy', 1.0);
       return;
     } else if(mode==='hook' && obj){
       // Manual Pendulum Release at ANY angle along the 10:30..6:00..1:30 arc!
@@ -7310,15 +7355,16 @@ function pressJump(){
       }
       const arcFrac = Math.min(1, Math.abs(pAng0) / (Math.PI * 0.75));
       const tangSpd = Math.abs(pVel0) * L_h;
-      const launchH = Math.min(18.5, Math.max(8.2, tangSpd * 0.92 + 5.0 + arcFrac * 4.2));
-      const lvY = 12.0 + arcFrac * 4.2 + Math.min(2.2, tangSpd * 0.14);
+      const highSweet = arcFrac >= 0.48 && (pAng0 * pVel0 >= -0.35);
+      const launchH = Math.min(19.0, Math.max(9.2, tangSpd * 0.96 + (highSweet ? 6.2 : 5.0) + arcFrac * 4.0));
+      const lvY = (highSweet ? 13.4 : 12.2) + arcFrac * 3.6 + Math.min(2.0, tangSpd * 0.12);
       P.vel.set(aimX * launchH, lvY, aimZ * launchH);
       P.face = Math.atan2(aimX, aimZ);
-      P.flip = (arcFrac > 0.45 || launchH > 11.0) ? 1.05 : 0.72;
+      P.flip = (arcFrac > 0.40 || launchH > 10.5) ? 1.10 : 0.78;
       P.sq = -0.24;
       triggerSnapBurst(P.pos);
       SFX.flip();
-      if(arcFrac > 0.55){addStyle(1); showToast('SWING VAULT!', 'cy', 1.05);}
+      if(arcFrac > 0.50) addStyle(1);
       return;
     } else {
       P.vel.y=JV;
@@ -7373,8 +7419,7 @@ function pressJump(){
       triggerDust(P.pos.x - wk.nx*0.28, P.pos.y + 0.65, P.pos.z - wk.nz*0.28, 1.0);
       SFX.wallKick();
       addStyle(1);
-      P.chain++; P.chainT=3.2; showToast(P.chain>=2?('WALL CHAIN ×'+P.chain+'!'):'WALL KICK!', 'cy', 1.05);
-      spawnPopup(P.pos.clone().add(new T.Vector3(0,1.6,0)), 'WALL KICK!', 'cy');
+      P.chain++; P.chainT=3.2;
     }
     else if(tryAirJump()){}
     else P.buf=.17;
@@ -7487,7 +7532,8 @@ function doHit(isShockwave=false){
     const yDiff=(g.pos.y+0.85)-(P.pos.y+0.85);
     const canSpike = (!P.atkUp && !isShockwave && g.airborne && g.launchedT > 0);
     const hitRange = Math.max(shockRad, (canSpike ? 4.35 : (P.atkUp ? 3.55 : (P.atkAir ? 3.65 : 3.45))) + (g.heavy ? 0.22 : 0));
-    const yOk = canSpike ? (yDiff > -2.2 && yDiff < 5.0) : (P.atkUp ? (yDiff > -1.5 && yDiff < 3.4) : (P.atkAir ? (yDiff > -2.8 && yDiff < 2.8) : (yDiff > -1.8 && yDiff < 2.6)));
+    const rampPad = P.lastRamp ? 0.55 : 0;
+    const yOk = canSpike ? (yDiff > -2.3 && yDiff < 5.0) : (P.atkUp ? (yDiff > -1.6 - rampPad && yDiff < 3.5 + rampPad) : (P.atkAir ? (yDiff > -2.9 && yDiff < 2.9) : (yDiff > -1.9 - rampPad && yDiff < 2.7 + rampPad)));
     if(d < hitRange && (isShockwave || d < 1.55 || (dx*fx_ + dz*fz_) > d * 0.14) && yOk){
       P.hitSet.add(g);
       if(g.radioT > 0){g.radioT = 0; showToast('RADIO CALL INTERRUPTED!', 'em', 1.3);}
@@ -7527,7 +7573,7 @@ function doHit(isShockwave=false){
         dmg = Math.min(g.heavy ? 6 : 5, dmg);
       }
       addStyle(dmg >= 2 ? 2 : 1);
-      spawnPopup(_tmpV1.set(g.pos.x, g.pos.y+(g.heavy?2.1:1.8), g.pos.z), isStealth ? ('SNEAK -'+dmg) : (interrupted ? 'CRACK -'+dmg : '-'+dmg), isStealth ? 'em' : (dmg>=2 ? 'gd' : ''));
+      if(isStealth || interrupted || dmg>=2) spawnPopup(_tmpV1.set(g.pos.x, g.pos.y+(g.heavy?2.1:1.8), g.pos.z), isStealth ? ('SNEAK -'+dmg) : (interrupted ? 'CRACK -'+dmg : '-'+dmg), isStealth ? 'em' : 'gd');
       if(g.hp - dmg <= 0 || dmg >= 2) P.camShake = Math.max(P.camShake, g.hp-dmg<=0 ? 0.24 : 0.16);
 
       g.hp -= dmg;
@@ -7891,6 +7937,7 @@ function resolveWalls(){
   for(let iter=0;iter<2;iter++){
     for(const s of solids){
       if(s.disabled || s.bottom >= p.y + HGT) continue;
+      if(Math.abs(p.x - s.x) >= s.hw + R || Math.abs(p.z - s.z) >= s.hd + R) continue;
       const sTopAt = s.ramp ? solidTopAt(s, p.x, p.z) : s.top;
       if(sTopAt <= p.y + STEP + (s.ramp ? 0.42 : 0)) continue;
       const cx = Math.max(s.x - s.hw, Math.min(s.x + s.hw, p.x));
@@ -8047,7 +8094,7 @@ function clampGuardObstacles(g){
 
 const _scanV = new T.Vector3();
 const _hudC  = {state:'',speed:'',clue:'',gold:'',style:'',surge:'',guard:'',pips:'',hp:'',jb:'',gb:'',act:'',sb:'',lb:'',binoH:'',binoS:'',bossHp:'',bossPct:-1};
-const _elSpdFx=$('speedFx'), _elSlyM=$('slyMeter'), _elHpArc=$('slyHpArc'), _elJumpArc=$('slyJumpArc'), _elState=$('state'), _elSpeed=$('speed'), _elClue=$('clueNum'), _elGold=$('goldHud'), _elStyle=$('styleHud'), _elSurge=$('surgeHud'), _elGuard=$('guardHud'), _elSmoke=$('smokeBtn'), _elLure=$('lureBtn'), _elComp=$('compass'), _elCompLbl=$('compLbl'), _elCompTrk=$('compTrack'), _elBoss=$('bossBar'), _elBossTxt=$('bossHpTxt'), _elBossFill=$('bossFill');
+const _elSpdFx=$('speedFx'), _elSlyM=$('slyMeter'), _elHpArc=$('slyHpArc'), _elJumpArc=$('slyJumpArc'), _elState=$('state'), _elSpeed=$('speed'), _elClue=$('clueNum'), _elGold=$('goldHud'), _elStyle=$('styleHud'), _elSurge=$('surgeHud'), _elGuard=$('guardHud'), _elSmoke=$('smokeBtn'), _elLure=$('lureBtn'), _elSneak=$('sneakBtn'), _elComp=$('compass'), _elCompLbl=$('compLbl'), _elCompTrk=$('compTrack'), _elBoss=$('bossBar'), _elBossTxt=$('bossHpTxt'), _elBossFill=$('bossFill');
 
 function update(dt,t){
  const p=P.pos;
@@ -8144,9 +8191,9 @@ function update(dt,t){
        const mx = P.pos.x + (Math.random()-.5)*6.5, mz = P.pos.z + (Math.random()-.5)*6.5;
        const gsM = groundAt(mx, mz, P.pos.y + 4.0);
        const myT = gsM ? gsM.top : P.pos.y;
-       const mm = new T.Mesh(mineGeo, new T.MeshBasicMaterial({color:0xff4472}));
+       const mm = new T.Mesh(mineGeo, mineMatHot);
        mm.position.set(mx, myT + 14.5, mz); scene.add(mm);
-       const mr = new T.Mesh(mineRingGeo, new T.MeshBasicMaterial({color:0xff4468,transparent:true,opacity:0.55,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));
+       const mr = new T.Mesh(mineRingGeo, mineRingMatShared);
        mr.position.set(mx, myT + 0.09, mz); scene.add(mr);
        blimpMines.push({m:mm, ring:mr, x:mx, y:myT+14.5, z:mz, targetY:myT+0.35, vy:-7.5, vx:0, vz:0, fuse:1.45, landed:false, reflected:false});
      }
@@ -8158,13 +8205,13 @@ function update(dt,t){
      const bm=blimpMines[i];
      bm.m.rotation.y += dt*6; bm.m.rotation.x += dt*4;
      if(bm.reflected){
-       if(inspector.defeated){bm.m.material.dispose(); bm.ring.material.dispose(); scene.remove(bm.m); scene.remove(bm.ring); blimpMines.splice(i,1); continue;}
+       if(inspector.defeated){scene.remove(bm.m); scene.remove(bm.ring); blimpMines.splice(i,1); continue;}
        const dx=inspector.pos.x - bm.x, dy=(inspector.pos.y+1.1) - bm.y, dz=inspector.pos.z - bm.z;
        const d=Math.hypot(dx,dy,dz)||1;
        bm.x += (dx/d)*36*dt; bm.y += (dy/d)*36*dt; bm.z += (dz/d)*36*dt;
        bm.m.position.set(bm.x, bm.y, bm.z);
        if(d < 1.35){
-         bm.m.material.dispose(); bm.ring.material.dispose(); scene.remove(bm.m); scene.remove(bm.ring); blimpMines.splice(i,1);
+         scene.remove(bm.m); scene.remove(bm.ring); blimpMines.splice(i,1);
          damageInspector(3, true);
          SFX.diveImpact();
          continue;
@@ -8182,7 +8229,7 @@ function update(dt,t){
        const dP = Math.hypot(P.pos.x - bm.x, P.pos.z - bm.z);
        if(mineParry && dP < 3.4 && Math.abs(P.pos.y - (bm.targetY-0.35)) < 2.2){
          bm.reflected = true; bm.ring.visible = false;
-         bm.m.material.color.setHex(0xffdf48); bm.m.scale.setScalar(1.35);
+         bm.m.material = mineMatRefl; bm.m.scale.setScalar(1.35);
          SFX.parry();
          P.hitStop = 0.045; P.camShake = Math.max(P.camShake, 0.20);
          showToast('MINE PARRY BACK AT FOXX!', 'cy', 1.35);
@@ -8197,7 +8244,7 @@ function update(dt,t){
            const awX = dP>0.01?(P.pos.x-bm.x)/dP:1, awZ = dP>0.01?(P.pos.z-bm.z)/dP:0;
            hurtPlayer(1, awX*9.0, 6.2, awZ*9.0, 'BLIMP SHOCK-MINE!');
          }
-         bm.m.material.dispose(); bm.ring.material.dispose(); scene.remove(bm.m); scene.remove(bm.ring); blimpMines.splice(i,1);
+         scene.remove(bm.m); scene.remove(bm.ring); blimpMines.splice(i,1);
        }
      }
    }
@@ -8228,8 +8275,7 @@ function update(dt,t){
      triggerSnapBurst(P.pos);
      SFX.spring();
      addStyle(1);
-     P.chain++; P.chainT=3.2; if(P.chain>=2) SFX.chainChime(P.chain); showToast(P.chain>=2?('SPRING CHAIN ×'+P.chain+'!'):'SPRING VAULT!', 'cy', 1.15);
-     spawnPopup(_tmpV1.set(P.pos.x, P.pos.y+1.5, P.pos.z), 'BOING!', 'cy');
+     P.chain++; P.chainT=3.2; if(P.chain>=2) SFX.chainChime(P.chain);
    }
  }
  // Parisian District Nameplate Detection (8 iconic districts across the 23 rooftops!)
@@ -8346,7 +8392,7 @@ function update(dt,t){
        for(const g of guards){
          if(g.dead || g.alertT > 0 || g.airborne) continue;
          if(Math.hypot(g.pos.x - lc.m.position.x, g.pos.z - lc.m.position.z) < pullR && Math.abs(g.pos.y - gsL.top) < (lc.isAlarm ? 5.2 : 2.2)){
-           g.lurePos = lc.m.position.clone(); g.lureT = lc.isAlarm ? 6.8 : 4.5; g.waitT = 0; lured++;
+           g._lureV.copy(lc.m.position); g.lurePos = g._lureV; g.lureT = lc.isAlarm ? 6.8 : 4.5; g.waitT = 0; lured++;
          }
        }
        if(lured > 0) showToast(lc.isAlarm ? ('ALARM DECOY PULLED '+lured+' GUARDS!') : ('GUARD DISTRACTED! ('+lured+')'), lc.isAlarm?'cy':'', 1.5);
@@ -8367,7 +8413,7 @@ function update(dt,t){
        for(const g of guards){
          if(g.dead || g.alertT > 0 || g.airborne) continue;
          if(Math.hypot(g.pos.x - lc.m.position.x, g.pos.z - lc.m.position.z) < pullR && Math.abs(g.pos.y - lc.groundY) < 5.2){
-           g.lurePos = lc.m.position.clone(); g.lureT = Math.max(g.lureT, 5.2); g.waitT = 0;
+           g._lureV.copy(lc.m.position); g.lurePos = g._lureV; g.lureT = Math.max(g.lureT, 5.2); g.waitT = 0;
          }
        }
      }
@@ -9195,7 +9241,7 @@ function update(dt,t){
        triggerSnapBurst(p);
        SFX.flip();
        addStyle(1);
-       showToast('SKY APEX VAULT!', 'cy', 1.1);
+       // Apex vault feedback handled by sparkle burst & SFX
      } else {
        nav.hangSwing += (Math.max(-0.45, Math.min(0.45, -nav.pendVel * 0.085)) - nav.hangSwing) * (1 - Math.exp(-10 * dt));
        const rHor = Math.sin(nav.pendAng) * L_h, rY = -Math.cos(nav.pendAng) * L_h;
@@ -9250,7 +9296,7 @@ function update(dt,t){
        P.vel.y += (14.4 - P.vel.y)*(1 - Math.exp(-7.5*dt));
        P.glidePitch += ((0.10 + mag*0.12) - P.glidePitch)*(1 - Math.exp(-8*dt));
        SFX.setWind(1.0);
-       if(P.thermalCd <= 0){P.thermalCd = 1.8; SFX.thermal(); showToast('UPDRAFT!', 'cy', 1.1);}
+       if(P.thermalCd <= 0){P.thermalCd = 1.8; SFX.thermal();}
      } else {
        // Faster, crisper Sly 2/3 sink slope (28% gentler glide ratio with Turbo Glider!)
        const baseSink = P.upg.glider ? -2.25 : -3.15;
@@ -9436,8 +9482,8 @@ function update(dt,t){
          P.grounded = false; P.jumps = 1; P.flip = 1.25; P.sq = -0.30; P.rampCd = 0.42;
          triggerSnapBurst(p); triggerDust(p.x, p.y, p.z, 1.45);
          SFX.spring(); addStyle(2); P.chain++; P.chainT=3.4;
-         showToast(P.ballRoll ? 'BALL RAMP LAUNCH!' : 'RAMP LAUNCH!', 'cy', 1.25);
-         spawnPopup(_tmpV1.set(p.x, p.y+1.8, p.z), 'LAUNCH!', 'cy');
+         // Ramp launch feedback handled by SFX & dust burst
+         // Ramp launch burst provides visual cue
        }
      }
    } else {
@@ -9449,7 +9495,7 @@ function update(dt,t){
          P.vel.y = Math.max(P.vel.y, Math.min(23.5, upSpd * lr.slopeTan * 1.32 + (P.ballRoll ? 6.4 : 4.2)));
          P.jumps = 1; P.flip = 1.20; P.rampCd = 0.42;
          triggerSnapBurst(p); SFX.spring(); addStyle(2);
-         showToast(P.ballRoll ? 'BALL RAMP LAUNCH!' : 'RAMP LAUNCH!', 'cy', 1.25);
+         // Ramp launch feedback handled by SFX & dust burst
        }
      }
      P.lastRamp = null;
@@ -9559,12 +9605,13 @@ function update(dt,t){
  const camTargetX = isHookCam ? (p.x*0.40 + nav.wirePt.x*0.60) : (camPend ? (p.x*0.65 + nav.wirePt.x*0.35) : (p.x + peekOffX));
  const camTargetZ = isHookCam ? (p.z*0.40 + nav.wirePt.z*0.60) : (camPend ? (p.z*0.65 + nav.wirePt.z*0.35) : (p.z + peekOffZ));
  const camTargetY = isHookCam ? (nav.wirePt.y - 0.65 + Math.max(0, -Math.cos(nav.pendAng))*1.15) : (camPend ? (nav.wirePt.y - 1.35) : (p.y + 1.26));
- const camFollowXZ = isHookCam ? 8.5 : 14;
+ const camFollowXZ = isHookCam ? 9.5 : 14;
  fx+=(camTargetX-fx)*(1-Math.exp(-camFollowXZ*dt));
  fz+=(camTargetZ-fz)*(1-Math.exp(-camFollowXZ*dt));
- fy+=(camTargetY-fy)*(1-Math.exp(-(isHookCam?6.5:(P.grounded||nav.mode!=='none'?9:(P.gliding?6.5:3.5)))*dt));
- const tgtDist = activeVault ? 4.9 : (activeTunnel ? 4.6 : (isHookCam ? 8.7 : (P.gliding ? 8.3 : (isFlatSwing ? 8.4 : (isSlidingNow ? 8.0 : 7.4)))));
- camDistCur += (tgtDist - camDistCur)*(1 - Math.exp(-7.5*dt));
+ const camFollowY = isHookCam ? 7.2 : (P.grounded||nav.mode!=='none' ? 9.2 : (P.gliding ? 6.8 : (P.chain>0 ? 5.6 : 4.0)));
+ fy+=(camTargetY-fy)*(1-Math.exp(-camFollowY*dt));
+ const tgtDist = activeVault ? 4.9 : (activeTunnel ? 4.6 : (isHookCam ? 8.6 : (P.gliding ? 8.3 : (isFlatSwing ? 8.3 : (isSlidingNow ? 8.0 : 7.4)))));
+ camDistCur += (tgtDist - camDistCur)*(1 - Math.exp(-6.2*dt));
  const tgtPitchCap = activeVault ? 0.42 : (activeTunnel ? 0.28 : 0.95);
  camPitchCap += (tgtPitchCap - camPitchCap)*(1 - Math.exp(-7.5*dt));
  const dist = camDistCur;
@@ -10399,7 +10446,7 @@ function update(dt,t){
  J.lSX  += (tLSX  - J.lSX)*jr;   J.lSY  += (tLSY  - J.lSY)*jr;   J.lSZ  += (tLSZ  - J.lSZ)*jr;   J.lEX += (tLEX - J.lEX)*jr;
  J.rSX  += (tRSX  - J.rSX)*jr;   J.rSY  += (tRSY  - J.rSY)*jr;   J.rSZ  += (tRSZ  - J.rSZ)*jr;   J.rEX += (tREX - J.rEX)*jr;
  J.earP += (tEarP - J.earP)*(1 - Math.exp(-13*dt));
- J.capX += ((-0.05 + 0.14*capAdjustW) - J.capX)*(1 - Math.exp(-14*dt));
+ J.capX += ((-0.03 + 0.14*capAdjustW - Math.min(0.08, sp*0.006)) - J.capX)*(1 - Math.exp(-14*dt));
  J.capZ += ((-0.02 - 0.04*capAdjustW) - J.capZ)*(1 - Math.exp(-14*dt));
 
  // Write solved transforms to 3D rig (`body` = pelvis/legs/tail, `upperTorso` = waist spine, `chest` = upper ribcage!)
@@ -10647,7 +10694,7 @@ function update(dt,t){
      SFX.pigeonScatter();
      for(const g of guards){
        if(!g.dead && g.alertT<=0 && !g.airborne && Math.abs(g.pos.y - p.y)<3.0 && Math.hypot(g.pos.x - p.x, g.pos.z - p.z) < 16.0){
-         if(g.lurePos) g.lurePos.copy(p); else g.lurePos = p.clone();
+         g._lureV.copy(p); g.lurePos = g._lureV;
          g.lureT = 3.6; g.waitT = 0;
        }
      }
@@ -10817,6 +10864,8 @@ function update(dt,t){
          const u = 1 - Math.max(0, g.atkT)/0.34;
          const dxP = P.pos.x - g.pos.x, dzP = P.pos.z - g.pos.z;
          if(u < 0.65) g.face += wrap(Math.atan2(dxP, dzP) - g.face)*(1 - Math.exp(-10*dt));
+         g.coneMat.color.setHex(u > 0.45 ? 0xff4c38 : 0xff9838);
+         g.discMat.color.setHex(u > 0.45 ? 0xff4c38 : 0xff9838);
          g.body.position.y = 0.94 + u*0.04;
          g.body.rotation.set(-0.20*u, -0.35*u, 0);
          g.armR.sh.rotation.set(-2.55*u - 0.6*(1-u), 0, -0.28); g.armR.el.rotation.x = -0.55;
@@ -10871,6 +10920,7 @@ function update(dt,t){
          if(g.teleRing){
            g.teleRing.visible = true;
            g.teleFill.scale.setScalar(0.16 + u*0.84);
+           g.teleFill.material.opacity = 0.24 + u*0.36 + (u > 0.72 ? Math.sin(t*44)*0.12 : 0);
          }
          g.body.position.y = 0.92 + u*0.06;
          g.body.rotation.x = -0.22*u;
@@ -10959,7 +11009,7 @@ function update(dt,t){
                if(od < 32 && Math.abs(o.pos.y - g.pos.y) < 10.5){
                  o.alertT = Math.max(o.alertT, 5.2);
                  o.radioAlertT = 6.5;
-                 o.radioTarget = P.pos.clone();
+                 o._radioV.copy(P.pos); o.radioTarget = o._radioV;
                  called++;
                }
              }
@@ -11353,6 +11403,7 @@ function update(dt,t){
    const sbH = P.smokeCd > 0 ? ('SMOKE<br>'+Math.ceil(P.smokeCd)+'s') : 'SMOKE<span class="kh"><br>[G]</span>';
    if(_hudC.sb!==sbH){_hudC.sb=sbH; _elSmoke.innerHTML=sbH;}
    _elLure.classList.toggle('cd', P.lureCd > 0);
+   _elSneak.classList.toggle('on', P.sneakToggle || P.sneakHeld);
    const lWord = P.upg.alarm ? 'ALARM' : 'LURE';
    const lbH = P.lureCd > 0 ? (lWord+'<br>'+Math.ceil(P.lureCd)+'s') : (lWord+'<span class="kh"><br>[R]</span>');
    if(_hudC.lb!==lbH){_hudC.lb=lbH; _elLure.innerHTML=lbH;}
