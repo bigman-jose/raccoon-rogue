@@ -10,8 +10,13 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#241a3d;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:-apple-system,system-ui,"Segoe UI",sans-serif;color:#fff}
 #game{position:fixed;left:0;top:0;right:0;bottom:0;overflow:hidden}
 canvas{display:block;width:100%;height:100%;touch-action:none}
-#hud{position:absolute;top:calc(10px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));background:#1a1233b8;padding:8px 12px;border-radius:12px;font-size:13px;line-height:1.45;pointer-events:none}
-#toast{position:absolute;top:calc(68px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));background:#1c1438d8;border:1.5px solid #ffd86699;color:#ffe98a;padding:5px 11px;border-radius:10px;font:700 12px inherit;letter-spacing:.4px;pointer-events:none;opacity:0;transform:translateY(-4px);transition:opacity .16s,transform .16s;text-shadow:0 1px 4px #000a}
+#slyMeter{position:absolute;top:calc(10px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));width:146px;height:82px;pointer-events:none;z-index:10;filter:drop-shadow(0 4px 10px rgba(0,0,0,.55));transition:opacity .18s,transform .12s}
+#slyMeter.hide{opacity:0}
+#slyMeter.hit{animation:slyHit .24s ease-out}
+#slyMeter.lowHp #slyHpArc{filter:drop-shadow(0 0 6px #ff5454)}
+@keyframes slyHit{0%{transform:scale(1)}30%{transform:scale(0.92) rotate(-3deg)}65%{transform:scale(1.04) rotate(2deg)}100%{transform:scale(1)}}
+#hud{position:absolute;top:calc(98px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));background:#1a1233b8;padding:8px 12px;border-radius:12px;font-size:13px;line-height:1.45;pointer-events:none}
+#toast{position:absolute;top:calc(162px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));background:#1c1438d8;border:1.5px solid #ffd86699;color:#ffe98a;padding:5px 11px;border-radius:10px;font:700 12px inherit;letter-spacing:.4px;pointer-events:none;opacity:0;transform:translateY(-4px);transition:opacity .16s,transform .16s;text-shadow:0 1px 4px #000a}
 #toast.on{opacity:1;transform:translateY(0)}
 #toast.em{border-color:#58ff9aaa;color:#7cffb2}
 #toast.cy{border-color:#54d8ffaa;color:#8eeaff}
@@ -54,20 +59,20 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #yt-wrap{position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0.001;pointer-events:none;overflow:hidden}
 #joy{position:absolute;left:calc(30px + env(safe-area-inset-left));bottom:calc(36px + env(safe-area-inset-bottom));width:184px;height:184px;border-radius:50%;border:2px solid #ffffff80;background:#ffffff22;touch-action:none}
 #stick{position:absolute;left:58px;top:58px;width:68px;height:68px;border-radius:50%;background:#f4efe4e6;box-shadow:0 3px 12px #0006;pointer-events:none}
-#pad{position:absolute;right:calc(26px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:238px;height:238px;pointer-events:none}
-#pad button{position:absolute;width:84px;height:84px;padding:0;border-radius:50%;border:3px solid #ffffffaa;font-weight:700;font-size:13px;color:#fff;touch-action:none;pointer-events:auto}
-#pad button{transition:transform .08s,filter .08s,box-shadow .12s,background .12s}
-#pad button:active{filter:brightness(1.32);transform:scale(0.92)!important}
-#jump{left:77px;top:154px;background:#e8a825;color:#2a1d4a;font-size:16px}
-#swing{left:0;top:77px;background:#c8433c}
-#act{left:154px;top:77px;background:#3c8c5a}
-#act.ready{background:#1e9bff;border-color:#d4f4ff;box-shadow:0 0 24px #38b6ff,0 0 10px #ffffffbb;transform:scale(1.08)}
-#act.stealth{background:#e09a22;border-color:#fff2b8;box-shadow:0 0 20px #ffd24ccc;transform:scale(1.06)}
-#glide{left:77px;top:0;background:#3a4b8c;transition:background .12s,box-shadow .12s,transform .12s}
+#pad{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:206px;height:206px;border-radius:50%;pointer-events:auto;touch-action:none}
+#pad button{position:absolute;width:78px;height:78px;padding:0;border-radius:50%;border:3px solid #ffffffaa;font-weight:700;font-size:13px;color:#fff;touch-action:none;pointer-events:auto}
+#pad button{transition:transform .06s,filter .06s,box-shadow .10s,background .10s}
+#pad button:active,#pad button.down{filter:brightness(1.32);transform:scale(0.92)!important}
+#jump{left:64px;top:128px;background:#e8a825;color:#2a1d4a;font-size:16px}
+#swing{left:0;top:64px;background:#c8433c}
+#act{left:128px;top:64px;background:#3c8c5a}
+#act.ready{background:#1e9bff;border-color:#d4f4ff;box-shadow:0 0 24px #38b6ff,0 0 10px #ffffffbb;transform:scale(1.06)}
+#act.stealth{background:#e09a22;border-color:#fff2b8;box-shadow:0 0 20px #ffd24ccc;transform:scale(1.05)}
+#glide{left:64px;top:0;background:#3a4b8c;transition:background .10s,box-shadow .10s,transform .10s}
 #glide.ready{background:#2d78e6;border-color:#c8e8ff;box-shadow:0 0 16px #3b9cffaa}
-#glide.on{background:#f0b624;color:#24183f;border-color:#fff3b8;box-shadow:0 0 20px #ffd24ccc;transform:scale(1.06)}
-#upHit{left:10px;top:10px;width:58px!important;height:58px!important;background:#e47824;border-width:2.5px!important;font-size:11px!important;line-height:1.1;box-shadow:0 3px 10px #0005}
-#upHit:active{filter:brightness(1.35);transform:scale(0.95)}
+#glide.on{background:#f0b624;color:#24183f;border-color:#fff3b8;box-shadow:0 0 20px #ffd24ccc;transform:scale(1.05)}
+#upHit{left:2px;top:2px;width:54px!important;height:54px!important;background:#e47824;border-width:2.5px!important;font-size:11px!important;line-height:1.1;box-shadow:0 3px 10px #0005}
+#upHit:active,#upHit.down{filter:brightness(1.35);transform:scale(0.93)!important}
 .clue-badge.done{color:#ffe978;text-shadow:0 0 10px #52ff92aa}
 .guard-badge{display:inline-flex;align-items:center;gap:3px;margin-left:8px;color:#ff8b8b;font-weight:700}
 .gold-badge{display:inline-flex;align-items:center;gap:3px;margin-left:8px;color:#ffd85a;font-weight:700;pointer-events:auto;cursor:pointer;padding:1px 6px;border-radius:7px;transition:background .15s}
@@ -190,10 +195,10 @@ button{font-family:inherit}
 #tnRain.on{background:#3aa0e8;color:#0e1d36;border-color:#d4f4ff}
 @media (pointer:coarse){.kh{display:none}}
 @media (pointer:coarse) and (min-width:700px) and (min-height:700px){
-#hud{font-size:16px;padding:12px 16px;border-radius:18px}
+#slyMeter{top:calc(12px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));width:178px;height:100px}
+#hud{top:calc(120px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));font-size:16px;padding:11px 15px;border-radius:18px}
 #hud b{font-size:19px}
-#pips i{width:11px;height:11px}
-#toast{top:calc(88px + env(safe-area-inset-top));font-size:15px;padding:7px 14px}
+#toast{top:calc(198px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));font-size:15px;padding:7px 14px}
 #topR{max-width:none;gap:10px}
 #topR button{min-height:48px;padding:0 20px;font-size:15px;border-radius:24px}
 #heistBar{top:calc(78px + env(safe-area-inset-top));font-size:15px;padding:9px 18px;border-radius:14px;max-width:min(46vw,520px)}
@@ -206,14 +211,13 @@ button{font-family:inherit}
 #distBanner.low2{top:calc(216px + env(safe-area-inset-top))}
 #joy{width:224px;height:224px;left:calc(44px + env(safe-area-inset-left));bottom:calc(48px + env(safe-area-inset-bottom))}
 #stick{width:86px;height:86px;left:69px;top:69px}
-#pad{width:292px;height:292px;right:calc(40px + env(safe-area-inset-right));bottom:calc(44px + env(safe-area-inset-bottom))}
-#pad button{width:104px;height:104px;font-size:15px}
-#jump{left:94px;top:188px;font-size:18px}
-#swing{left:0;top:94px}
-#act{left:188px;top:94px}
-#glide{left:94px;top:0}
-#pad #upHit{left:2px;top:2px;width:78px!important;height:78px!important;font-size:13.5px!important}
-#hpPips i{width:11px;height:11px}
+#pad{width:248px;height:248px;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom))}
+#pad button{width:96px;height:96px;font-size:15px}
+#jump{left:76px;top:152px;font-size:18px}
+#swing{left:0;top:76px}
+#act{left:152px;top:76px}
+#glide{left:76px;top:0}
+#pad #upHit{left:0px;top:0px;width:68px!important;height:68px!important;font-size:13px!important}
 #gadgets{left:calc(44px + env(safe-area-inset-left));bottom:calc(290px + env(safe-area-inset-bottom));gap:16px}
 #gadgets button{width:78px;height:78px;font-size:12px}
 #binoScan{font-size:15px;min-width:260px}
@@ -230,7 +234,43 @@ button{font-family:inherit}
   <div id="hurtFlash"></div>
   <div id="lightFlash"></div>
   <div id="speedFx"></div>
-  <div id="hud"><b id="state">Loading</b><span id="hpPips" title="Health"></span><span id="pips"></span><span id="styleHud" class="style-badge"></span><span id="surgeHud" class="surge-badge"></span><br><span id="speed"></span><span id="coins" class="clue-badge" title="Tap or press V for Clue Sonar"><svg class="clue-ico" viewBox="0 0 12 16"><path d="M5 1h2v3l3 3v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7l3-3V1z" fill="#3be078" stroke="#103820" stroke-width="1"/><rect x="3.5" y="7.5" width="5" height="4.8" rx="1" fill="#f6eb9c"/><path d="M5.2 0h1.6l.8 2.4H4.6z" fill="#ffffff"/></svg><span id="clueNum">0/30</span></span><span id="goldHud" class="gold-badge" title="Tap or press N for ThiefNet Shop">● 0</span><span id="guardHud" class="guard-badge"></span></div>
+  <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+    <defs>
+      <symbol id="sly-logo" viewBox="-4 -4 208 104" shape-rendering="geometricPrecision">
+    <path d="M 0.3,38.6 L 20,38.6 L 180,38.6 L 199.7,38.6 Q 163.5,81 100,95.7 Q 36.5,81 0.3,38.6 Z" fill="#ffffff"/>
+    <path d="M 0,0.3 L 43,14.2 Q 100,-8.3 157,14.2 L 200,0.3 L 186.6,28.4 L 199.7,38.6 Q 165,69.5 121.5,76.4 L 100,67.6 L 78.5,76.4 Q 35,69.5 0.3,38.6 L 13.4,28.4 Z" fill="#0208b4"/>
+    <path d="M 16.1,43.2 L 39.5,37.0 L 77.2,68.1 Q 44.6,61.3 16.1,43.2 Z" fill="#ffffff"/>
+    <path d="M 183.9,43.2 L 160.5,37.0 L 122.8,68.1 Q 155.4,61.3 183.9,43.2 Z" fill="#ffffff"/>
+    <path d="M 90.6,79.8 Q 100,77.2 109.4,79.8 Q 104.5,86.2 100,88.2 Q 95.5,86.2 90.6,79.8 Z" fill="#0208b4"/>
+      </symbol>
+      <path id="sly-logo-outline" d="M 0,0.3 L 43,14.2 Q 100,-8.3 157,14.2 L 200,0.3 L 186.6,28.4 L 199.7,38.6 Q 163.5,81 100,95.7 Q 36.5,81 0.3,38.6 L 13.4,28.4 Z"/>
+    </defs>
+  </svg>
+  <div id="slyMeter" title="Health (Blue) &amp; Jumps Left (Orange)">
+    <svg viewBox="0 0 220 124" width="100%" height="100%" shape-rendering="geometricPrecision">
+      <defs>
+        <clipPath id="slyOvalClip"><ellipse cx="110" cy="62" rx="105.5" ry="58.5"/></clipPath>
+      </defs>
+      <g clip-path="url(#slyOvalClip)">
+        <!-- Depleted upper health navy base -->
+        <rect x="0" y="0" width="220" height="124" fill="#03315b"/>
+        <!-- Active blue health radial wedge (fills clockwise from 126deg over top to 54deg) -->
+        <path id="slyHpArc" d="M 110,62 L 24.8,179.3 A 145,145 0 1,1 195.2,179.3 Z" fill="#4ca9de"/>
+        <!-- Depleted lower jumps-left dark amber wedge (54deg..126deg) -->
+        <path d="M 110,62 L 195.2,179.3 A 145,145 0 0,1 24.8,179.3 Z" fill="#4b2104"/>
+        <!-- Active orange jumps-left wedge (fills from left 126deg to right 54deg) -->
+        <path id="slyJumpArc" d="M 110,62 L 195.2,179.3 A 145,145 0 0,1 24.8,179.3 Z" fill="#d8963c"/>
+      </g>
+      <!-- Crisp dark comic border around oval -->
+      <ellipse cx="110" cy="62" rx="105.5" ry="58.5" fill="none" stroke="#0b1024" stroke-width="2.2" stroke-opacity="0.72"/>
+      <!-- Centered Razor-Sharp Sly Cooper Logo with Authentic Black Comic Outline -->
+      <g transform="translate(46, 30.5) scale(0.64)">
+        <use href="#sly-logo-outline" fill="#0c0e1a" stroke="#0c0e1a" stroke-width="11" stroke-linejoin="miter" stroke-miterlimit="5"/>
+        <use href="#sly-logo" x="-4" y="-4" width="208" height="104"/>
+      </g>
+    </svg>
+  </div>
+  <div id="hud"><b id="state">Loading</b><span id="styleHud" class="style-badge"></span><span id="surgeHud" class="surge-badge"></span><br><span id="speed"></span><span id="coins" class="clue-badge" title="Tap or press V for Clue Sonar"><svg class="clue-ico" viewBox="0 0 12 16"><path d="M5 1h2v3l3 3v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7l3-3V1z" fill="#3be078" stroke="#103820" stroke-width="1"/><rect x="3.5" y="7.5" width="5" height="4.8" rx="1" fill="#f6eb9c"/><path d="M5.2 0h1.6l.8 2.4H4.6z" fill="#ffffff"/></svg><span id="clueNum">0/30</span></span><span id="goldHud" class="gold-badge" title="Tap or press N for ThiefNet Shop">● 0</span><span id="guardHud" class="guard-badge"></span></div>
   <div id="toast"></div>
   <div id="heistBar"></div>
   <div id="compass"><div id="compLbl">000° N</div><div id="compTrack"></div></div>
@@ -2562,11 +2602,26 @@ const fpFlagMats = [
   applyMoonRim(new T.MeshToonMaterial({color:0xd43848,gradientMap:celGrad4,side:T.DoubleSide}), 0.32),
   applyMoonRim(new T.MeshToonMaterial({color:0xe8b62c,gradientMap:celGrad4,side:T.DoubleSide}), 0.36)
 ];
-function addFlagpole(x, y, z, nx, nz, ci=0){
+const fpBraceG = new T.CylinderGeometry(0.032, 0.036, 0.86, 6);
+const fpBaseG  = new T.BoxGeometry(0.28, 0.20, 0.28);
+function addFlagpole(x, y, z, nx, nz, ci=0, baseY=null){
   const g=new T.Group(); g.position.set(x, y, z);
   g.rotation.y = Math.atan2(-nz, nx);
   world.add(g);
-  const brk = new T.Mesh(fpBrkG, ironM); brk.position.set(0.06, 0, 0); g.add(brk);
+  if(baseY !== null){
+    // Rooftop-edge Parisian parapet stanchion post firmly bolted down into the roof deck (ZERO floating!)
+    const postH = Math.max(0.6, (y - baseY) + 0.36);
+    const post = new T.Mesh(new T.CylinderGeometry(0.078, 0.105, postH, 8), ironM);
+    post.position.set(-0.04, 0.22 - postH*0.5, 0); post.castShadow=true; g.add(post);
+    const foot = new T.Mesh(fpBaseG, ironM);
+    foot.position.set(-0.04, (baseY - y) + 0.08, 0); g.add(foot);
+    const topCap = new T.Mesh(fpFinG, fpGoldM);
+    topCap.position.set(-0.04, 0.26, 0); g.add(topCap);
+  }
+  // Heavy iron mounting flange embedded slightly (-0.04) into wall/stanchion + angled under-brace strut!
+  const brk = new T.Mesh(fpBrkG, ironM); brk.position.set(0.02, 0, 0); g.add(brk);
+  const brace = new T.Mesh(fpBraceG, ironM);
+  brace.position.set(0.30, -0.32, 0); brace.rotation.z = -0.76; g.add(brace);
   const bar = new T.Mesh(fpBarG, ironLightM); bar.position.set(1.12, 0, 0); bar.castShadow=true; g.add(bar);
   const fin = new T.Mesh(fpFinG, fpGoldM); fin.position.set(2.26, 0, 0); g.add(fin);
   const flag = new T.Mesh(fpFlagG, fpFlagMats[ci%3]);
@@ -2582,20 +2637,20 @@ function addFlagpole(x, y, z, nx, nz, ci=0){
   }
 }
 [
-  [-16.10,  7.2,   1.2,  1,  0, 0],
-  [ 16.30,  4.8,  14.2, -1,  0, 1],
-  [ -6.50,  1.6,  -6.0,  0, -1, 2],
-  [  7.00,  2.2, -28.0,  1,  0, 0],
-  [ 22.00,  6.8, -33.0,  0, -1, 1],
-  [ 17.00, 11.4, -56.0, -1,  0, 2],
-  [-26.00,  5.6, -28.0,  1,  0, 0],
-  [-36.50, 17.4, -73.5,  1,  0, 1],
-  [ 35.50,  6.2,  -2.0, -1,  0, 2],
-  [ 46.60, 16.2, -47.6, -1,  0, 0],
-  [-36.00,  6.8,  17.5,  1,  0, 1],
-  [ 35.00,  8.8,  29.5, -1,  0, 0],
-  [-57.00, 17.6, -52.0,  1,  0, 1],
-  [ -3.60, 28.4,-148.3,  1,  0, 2]
+  [-16.10,  7.2,   0.5,  1,  0, 0, null], // StartW Penthouse wall-bolted
+  [ 16.30,  4.8,  15.0, -1,  0, 1, null], // StartE Lookout wall-bolted
+  [ -6.50,  1.6,  -6.0,  0, -1, 2,  0.0], // StartRoof North parapet stanchion
+  [  7.00,  2.2, -28.0,  1,  0, 0,  0.0], // Roof1 East parapet stanchion
+  [ 22.00,  6.8, -33.0,  0, -1, 1,  4.4], // Roof2 North parapet stanchion
+  [ 17.00, 11.4, -56.0, -1,  0, 2,  9.2], // Roof3 West parapet stanchion
+  [-26.00,  5.6, -28.0,  1,  0, 0,  3.2], // WestPlaza East parapet stanchion
+  [-36.50, 17.4, -74.8,  1,  0, 1, null], // WestClock Tower wall-bolted
+  [ 35.50,  6.2,  -2.0, -1,  0, 2,  3.8], // EastTerrace West parapet stanchion
+  [ 46.60, 16.2, -48.8, -1,  0, 0, null], // EastBell Tower wall-bolted
+  [-36.00,  6.8,  17.5,  1,  0, 1,  4.2], // Le Château East parapet stanchion
+  [ 35.00,  8.8,  29.5, -1,  0, 0,  6.4], // Opera West parapet stanchion
+  [-57.00, 17.6, -52.0,  1,  0, 1, 14.8], // Windmill East parapet stanchion
+  [ -3.60, 28.4,-149.5,  1,  0, 2, null]  // Goal Lookout Tower wall-bolted
 ].forEach(fp=>addFlagpole(...fp));
 
 // --- Place 16 Climbable Pipes ---
@@ -5329,7 +5384,7 @@ function jEnd(e){if(e.pointerId!==jPid)return;jPid=null;joy.x=joy.y=0;stick.styl
 jEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();jPid=e.pointerId;jEl.classList.add('on');try{jEl.setPointerCapture(e.pointerId)}catch(_){}jMove(e)});
 jEl.addEventListener('pointermove',e=>{if(e.pointerId===jPid)jMove(e)});
 jEl.addEventListener('pointerup',jEnd);jEl.addEventListener('pointercancel',jEnd);
-const gb=$('glide');
+const padEl=$('pad'), gb=$('glide'), swBtn=$('swing'), upBtn=$('upHit'), actBtnEl=$('act'), jb=$('jump');
 let rollHeld=false, rollHoldT=0;
 function startRollHold(){rollHeld=true; rollHoldT=0; pressGlide();}
 function endRollHold(){
@@ -5340,19 +5395,48 @@ function endRollHold(){
     gb.classList.remove('ball');
   }
 }
-gb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();startRollHold()});
-gb.addEventListener('pointerup',endRollHold);gb.addEventListener('pointercancel',endRollHold);gb.addEventListener('pointerleave',endRollHold);
 let swingHeld=false, swingHoldT=0;
-const swBtn=$('swing');
 function startSwingHold(){swingHeld=true; swingHoldT=0; pressSwing();}
 function endSwingHold(){swingHeld=false; swingHoldT=0; swBtn.classList.remove('charging');}
-swBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();startSwingHold()});
-swBtn.addEventListener('pointerup',endSwingHold);swBtn.addEventListener('pointercancel',endSwingHold);swBtn.addEventListener('pointerleave',endSwingHold);
-$('upHit').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pressUpHit()});
-$('act').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();interact()});
-const jb=$('jump');
-jb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pressJump()});
-jb.addEventListener('pointerup',releaseJump);jb.addEventListener('pointercancel',releaseJump);jb.addEventListener('pointerleave',releaseJump);
+
+// Unified multi-touch `#pad` capture: eliminates `pointerleave` drops AND routes dead-zone gap taps to the nearest button!
+const padBtns=[
+  {el:jb,       down:pressJump,     up:releaseJump},
+  {el:swBtn,    down:startSwingHold,up:endSwingHold},
+  {el:actBtnEl, down:interact,      up:null},
+  {el:gb,       down:startRollHold, up:endRollHold},
+  {el:upBtn,    down:pressUpHit,    up:null}
+];
+const padPtrs=new Map();
+function resolvePadButton(e){
+  for(const b of padBtns) if(e.target===b.el || b.el.contains(e.target)) return b;
+  let best=null, bestD=96;
+  for(const b of padBtns){
+    const r=b.el.getBoundingClientRect();
+    const d=Math.hypot(e.clientX-(r.left+r.width*0.5), e.clientY-(r.top+r.height*0.5));
+    if(d < bestD){bestD=d; best=b;}
+  }
+  return best;
+}
+function padDown(e){
+  e.preventDefault(); e.stopPropagation();
+  const b=resolvePadButton(e);
+  if(!b) return;
+  padPtrs.set(e.pointerId, b);
+  b.el.classList.add('down');
+  try{padEl.setPointerCapture(e.pointerId);}catch(_){}
+  b.down();
+}
+function padUp(e){
+  const b=padPtrs.get(e.pointerId);
+  if(!b) return;
+  padPtrs.delete(e.pointerId);
+  b.el.classList.remove('down');
+  if(b.up) b.up();
+}
+padEl.addEventListener('pointerdown', padDown);
+padEl.addEventListener('pointerup', padUp);
+padEl.addEventListener('pointercancel', padUp);
 $('reset').addEventListener('pointerdown',e=>{e.stopPropagation()});$('reset').addEventListener('click',()=>respawn(true));
 $('topBtn').addEventListener('pointerdown',e=>{e.stopPropagation()});$('topBtn').addEventListener('click',()=>teleportTop());
 $('coins').addEventListener('pointerdown',e=>{e.stopPropagation();});$('coins').addEventListener('click',()=>triggerClueSonar());
@@ -5812,7 +5896,7 @@ function hurtPlayer(dmg, kbX, kbY, kbZ, toastTxt=''){
   P.hurtCd = 1.18;
   P.vel.set(kbX, kbY, kbZ);
   P.grounded = false; P.jumps = 1; P.sq = 0.28;
-  $('hurtFlash').classList.add('on');
+  $('hurtFlash').classList.add('on'); _elSlyM.classList.remove('hit'); void _elSlyM.offsetWidth; _elSlyM.classList.add('hit');
   P.camShake = Math.max(P.camShake, 0.24);
   SFX.hurt();
   if(P.hp <= 0){
@@ -7564,7 +7648,7 @@ function clampGuardObstacles(g){
 
 const _scanV = new T.Vector3();
 const _hudC  = {state:'',speed:'',clue:'',gold:'',style:'',surge:'',guard:'',pips:'',hp:'',jb:'',gb:'',act:'',sb:'',lb:'',binoH:'',binoS:'',bossHp:'',bossPct:-1};
-const _elSpdFx=$('speedFx'), _elHp=$('hpPips'), _elState=$('state'), _elSpeed=$('speed'), _elClue=$('clueNum'), _elGold=$('goldHud'), _elStyle=$('styleHud'), _elSurge=$('surgeHud'), _elGuard=$('guardHud'), _elPips=$('pips'), _elSmoke=$('smokeBtn'), _elLure=$('lureBtn'), _elComp=$('compass'), _elCompLbl=$('compLbl'), _elCompTrk=$('compTrack'), _elBoss=$('bossBar'), _elBossTxt=$('bossHpTxt'), _elBossFill=$('bossFill');
+const _elSpdFx=$('speedFx'), _elSlyM=$('slyMeter'), _elHpArc=$('slyHpArc'), _elJumpArc=$('slyJumpArc'), _elState=$('state'), _elSpeed=$('speed'), _elClue=$('clueNum'), _elGold=$('goldHud'), _elStyle=$('styleHud'), _elSurge=$('surgeHud'), _elGuard=$('guardHud'), _elSmoke=$('smokeBtn'), _elLure=$('lureBtn'), _elComp=$('compass'), _elCompLbl=$('compLbl'), _elCompTrk=$('compTrack'), _elBoss=$('bossBar'), _elBossTxt=$('bossHpTxt'), _elBossFill=$('bossFill');
 
 function update(dt,t){
  if(P.tnOpen || P.jbOpen) return;
@@ -10730,23 +10814,42 @@ function update(dt,t){
  const kTxt = P.koCount>0 ? ('⚡ '+P.koCount+'/'+guards.length) : '';
  if(_hudC.guard!==kTxt){_hudC.guard=kTxt; _elGuard.textContent=kTxt;}
  {
+   _elSlyM.classList.toggle('hide', P.bino);
+   _elSlyM.classList.toggle('lowHp', P.hp <= 1);
+   const hpKey = P.hp + '/' + P.maxHp;
+   if(_hudC.hp !== hpKey){
+     _hudC.hp = hpKey;
+     const hf = Math.max(0, Math.min(1, P.hp / Math.max(1, P.maxHp)));
+     if(hf <= 0.001){
+       _elHpArc.setAttribute('d', '');
+     } else {
+       // Upper 288° arc: sweeps clockwise from 126° (bottom-left) over the top to 54° (bottom-right)!
+       const a0 = 126 * Math.PI/180;
+       const span = 288 * hf * Math.PI/180;
+       const a1 = a0 + span;
+       const x0 = (110 + 145*Math.cos(a0)).toFixed(1), y0 = (62 + 145*Math.sin(a0)).toFixed(1);
+       const x1 = (110 + 145*Math.cos(a1)).toFixed(1), y1 = (62 + 145*Math.sin(a1)).toFixed(1);
+       const large = span > Math.PI ? 1 : 0;
+       _elHpArc.setAttribute('d', 'M 110,62 L '+x0+','+y0+' A 145,145 0 '+large+',1 '+x1+','+y1+' Z');
+     }
+   }
    const maxJ = P.tripleUnlocked ? 3 : 2;
-   let phm = '';
-   for(let i=0;i<maxJ;i++){
-     const isOff = i < P.jumps;
-     const cls = (i===2 ? 'tri' : '') + (isOff ? (i===2 ? ' off' : 'off') : '');
-     phm += cls ? '<i class="'+cls+'"></i>' : '<i></i>';
+   const jLeft = Math.max(0, maxJ - P.jumps);
+   const jKey = jLeft + '/' + maxJ;
+   if(_hudC.pips !== jKey){
+     _hudC.pips = jKey;
+     const jf = jLeft / maxJ;
+     if(jf <= 0.001){
+       _elJumpArc.setAttribute('d', '');
+     } else {
+       // Lower 72° orange wedge: fills left-to-right from 126° (bottom-left) counter-clockwise toward 54° (bottom-right)!
+       const a0 = 126 * Math.PI/180;
+       const a1 = (126 - 72*jf) * Math.PI/180;
+       const x0 = (110 + 145*Math.cos(a0)).toFixed(1), y0 = (62 + 145*Math.sin(a0)).toFixed(1);
+       const x1 = (110 + 145*Math.cos(a1)).toFixed(1), y1 = (62 + 145*Math.sin(a1)).toFixed(1);
+       _elJumpArc.setAttribute('d', 'M 110,62 L '+x0+','+y0+' A 145,145 0 0,0 '+x1+','+y1+' Z');
+     }
    }
-   if(_hudC.pips!==phm){_hudC.pips=phm; _elPips.innerHTML=phm;}
- }
- {
-   let hhm = '';
-   for(let i=0;i<P.maxHp;i++){
-     const off = i >= P.hp;
-     const cls = off ? 'off' : (P.hp <= 2 ? 'low' : '');
-     hhm += cls ? '<i class="'+cls+'"></i>' : '<i></i>';
-   }
-   if(_hudC.hp!==hhm){_hudC.hp=hhm; _elHp.innerHTML=hhm;}
  }
  // Zero-Churn Boss Health Bar (only appears when actively dueling or pursued by Inspector Foxx!)
  {
