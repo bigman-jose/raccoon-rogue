@@ -952,7 +952,7 @@ function roofWithVault(rx, rz, rw, rd, top, ci, hx, hz, hw, hd, vx, vz, vw, vd, 
     makeSweepEmitter(1.95, 1.45, 0.8, vMinZ+1.4, vMaxZ-1.6, vw-0.5);
   }
 
-  vSpringQueue.push({x: hx + hw*0.26, y: floorY, z: hz, power: 22.2, vaultExit:true});
+  vSpringQueue.push({x: hx + hw*0.26, y: floorY, z: hz, power: 23.8, vaultExit:true});
   vPipeQueue.push([hMinX + 0.20, floorY + 0.20, top + 0.15, hz, 1, 0, hMinX - 0.85, top + 0.05, hz]);
 
   vaults.push({
@@ -1275,9 +1275,9 @@ const thermals=[];
   const thMatCol=new T.MeshBasicMaterial({color:0x52c8ff,transparent:true,opacity:0.065,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending});
   const thBaseM=new T.MeshBasicMaterial({color:0x8cf2ff,transparent:true,opacity:0.24,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending});
   for(const [tx,ty,tz,th,tr] of [
-    [-6.5,  0.0,   2.5, 14.8, 2.6], // Start Courtyard Thermal -> lifts to West Penthouse, Spine & Nightclub
-    [10.5, -2.0, -42.0, 22.5, 2.8], // Central Avenue Thermal -> lifts to Roof 2/3, East Bell & Roof 4
-    [-16.0,14.0,-138.0, 22.0, 2.8]  // Northern Citadel Thermal -> lifts to Goal Roof, Sky-Bridges & Tour d'Or
+    [-6.5,  0.0,   2.5, 25.5, 2.9], // Start Courtyard Thermal -> soars above West Penthouse, Spine & Nightclub
+    [10.5, -2.0, -42.0, 34.5, 3.1], // Central Avenue Thermal -> soars above Roof 4, East Bell & West Clocktower
+    [-16.0,14.0,-138.0, 38.5, 3.1]  // Northern Citadel Thermal -> soars above Goal Lookout, Sky-Bridges & Tour d'Or
   ]){
     const grp=new T.Group(); grp.position.set(tx,ty,tz); world.add(grp);
     const col=new T.Mesh(new T.CylinderGeometry(tr*0.76, tr*0.92, th, 14, 1, true), thMatCol);
@@ -1285,11 +1285,11 @@ const thermals=[];
     const baseR=new T.Mesh(new T.RingGeometry(tr*0.58, tr*0.86, 24), thBaseM);
     baseR.rotation.x=-Math.PI/2; baseR.position.y=0.08; grp.add(baseR);
     const rings=[];
-    for(let ri=0;ri<4;ri++){
-      const rg=new T.Mesh(new T.TorusGeometry(tr*(0.55+ri*0.07), 0.045, 6, 20), thMatRing.clone());
+    for(let ri=0;ri<6;ri++){
+      const rg=new T.Mesh(new T.TorusGeometry(tr*(0.55+(ri%4)*0.07), 0.045, 6, 20), thMatRing.clone());
       rg.rotation.x=Math.PI/2;
       grp.add(rg);
-      rings.push({m:rg, ph:ri/4});
+      rings.push({m:rg, ph:ri/6});
     }
     thermals.push({x:tx, y:ty, z:tz, h:th, r:tr, grp, rings});
   }
@@ -1386,18 +1386,18 @@ const springs=[];
     const pad=new T.Group(); pad.position.y=0.72; sg.add(pad);
     const top=new T.Mesh(canGeo, sprTopM); top.castShadow=true; top.receiveShadow=true; pad.add(top);
     const rim=new T.Mesh(rimGeo, sprRimM); rim.position.y=0.05; pad.add(rim);
-    springs.push({g:sg, pad, x, y:y+0.86, z, r:1.68, power, bounceT:0, cd:0});
+    springs.push({g:sg, pad, x, baseY:y, y:y+0.86, z, r:1.88, power, bounceT:0, cd:0});
   }
-  addSpring(-12.2,  0.0,   4.5, 20.6); // Start Roof -> launches right onto West Penthouse / Spire chain!
-  addSpring( 12.2,  0.0,  16.5, 18.8); // Start Roof East -> launches onto East Lookout / Opera crossing!
-  addSpring( -3.0,  0.0, -32.2, 19.6); // Roof 1 North -> launches up to Roof 2 / West Plaza!
-  addSpring(-38.0,  3.2, -33.2, 20.8); // West Plaza -> launches up toward West Clocktower!
-  addSpring( 46.5,  3.8,  -7.5, 20.4); // East Terrace -> launches up toward East Bell Roof!
-  addSpring(  0.0, 25.2,-150.5, 20.5); // Goal Roof -> launches straight up to Lookout / Tour d'Or Sky-Bridge!
+  addSpring(-12.2,  0.0,   4.5, 26.2); // Start Roof -> rockets straight onto West Penthouse / Spire chain!
+  addSpring( 12.2,  0.0,  16.5, 23.6); // Start Roof East -> rockets onto East Lookout / Opera crossing!
+  addSpring( -3.0,  0.0, -32.2, 24.8); // Roof 1 North -> rockets up to Roof 2 / West Plaza!
+  addSpring(-38.0,  3.2, -33.2, 26.4); // West Plaza -> rockets up to West Clocktower!
+  addSpring( 46.5,  3.8,  -7.5, 25.8); // East Terrace -> rockets up to East Bell Roof!
+  addSpring(  0.0, 25.2,-150.5, 25.4); // Goal Roof -> rockets straight up to Lookout / Tour d'Or Sky-Bridge!
   for(const vs of vSpringQueue){
     addSpring(vs.x, vs.y, vs.z, vs.power);
     const spObj=springs[springs.length-1];
-    spObj.r = 1.05; spObj.vaultExit = true;
+    spObj.r = 1.15; spObj.vaultExit = true;
     spObj.g.scale.set(0.76, 0.85, 0.76);
   }
 }
@@ -2904,7 +2904,7 @@ const _spPts=[], _spRight=[], _spUp=[];
 for(let i=0;i<=NT;i++){_spPts.push(new T.Vector3());_spRight.push(new T.Vector3());_spUp.push(new T.Vector3());}
 const _qStep=new T.Quaternion(), _qAcc=new T.Quaternion(), _eul=new T.Euler(0,0,0,'YXZ');
 const _vDir=new T.Vector3(), _vR=new T.Vector3(), _vU=new T.Vector3(), _vP=new T.Vector3();
-const _qRig=new T.Quaternion(), _qHandW=new T.Quaternion(), _qElW=new T.Quaternion(), _qCaneWant=new T.Quaternion(), _qBladeSpin=new T.Quaternion(), _qPend=new T.Quaternion(), _qFace=new T.Quaternion(), _eulCane=new T.Euler(0,0,0,'YXZ'), _yAxis=new T.Vector3(0,1,0), _mGrip=new T.Matrix4(), _vGx=new T.Vector3(), _vGy=new T.Vector3(), _vGz=new T.Vector3(), _vFaUp=new T.Vector3(), _vWirePt=new T.Vector3(), _vSaddle=new T.Vector3(), _vWireAxis=new T.Vector3();
+const _qRig=new T.Quaternion(), _qHandW=new T.Quaternion(), _qElW=new T.Quaternion(), _qCaneWant=new T.Quaternion(), _qBladeSpin=new T.Quaternion(), _qPend=new T.Quaternion(), _qFace=new T.Quaternion(), _eulCane=new T.Euler(0,0,0,'YXZ'), _yAxis=new T.Vector3(0,1,0), _vDownY=new T.Vector3(0,-1,0), _mGrip=new T.Matrix4(), _vGx=new T.Vector3(), _vGy=new T.Vector3(), _vGz=new T.Vector3(), _vFaUp=new T.Vector3(), _vWirePt=new T.Vector3(), _vSaddle=new T.Vector3(), _vWireAxis=new T.Vector3();
 
 function updateTailMesh(k){
   _qAcc.identity();
@@ -3516,7 +3516,7 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
     pos, spawnPos:pos.clone(), baseY:roofTopY, bounds, wps, wpIdx:1%wps.length, waitT:0,
     face:face0, spawnFace:face0, hp:maxHp, maxHp, regenIdleT:0, regenTickT:0, armorBrokenT:0,
     atkState:'none', atkT:0, atkCd:0,
-    dead:false, koT:0, airborne:false,
+    dead:false, koT:0, airborne:false, launchedT:0, spiked:false, spikeHitFloor:false,
     vx:0, vy:0, vz:0, stunT:0, alertT:0, radioT:0, radioCd:0, radioAlertT:0, radioTarget:null, spinA:0, walkPh:Math.random()*6.28
   });
 }
@@ -4285,7 +4285,7 @@ const P={
   phase:0,prevSinPh:0,airW:0,brakeW:0,skidT:0,skidCd:0,skidDustT:0,pivotT:0,pivotDir:1,
   // Paraglider state (faster horizontal soaring + punchier Sly 2/3 sink rate!)
   gliding:false,glideVis:0,glidePitch:0,
-  atk:0,atkDur:ATK_DUR,atkAir:false,atkUp:false,combo:0,airCombo:0,comboWin:0,atkBuf:0,atkBufType:'',hitDone:false,hitSet:new Set(),hurtCd:0,koCount:0,
+  atk:0,atkDur:ATK_DUR,atkAir:false,atkUp:false,atkSpike:false,combo:0,airCombo:0,comboWin:0,atkBuf:0,atkBufType:'',hitDone:false,hitSet:new Set(),hurtCd:0,koCount:0,
   airSlamPrimed:0,slamFx:0,hitSparkT:0,hitPunch:0,hitStop:0,dustT:0,thermalCd:0,
   gold:0,coinChain:0,coinChainT:0,surgeT:0,pickCount:0,
   smokeCd:0,smokeRingT:0,lureCd:0,lureRingT:0,stealthed:false,
@@ -4305,7 +4305,7 @@ const P={
   nav:{
     mode:'none',obj:null,t:0,y:0,snapT:0,snapDur:0.11,
     from:new T.Vector3(),to:new T.Vector3(),pullPt:new T.Vector3(),
-    cd:0,lastId:'',climbPh:0,climbVel:0,railSpd:0,grinding:false,pendAng:0,pendVel:0,hangSwing:0,wirePt:new T.Vector3(),hookAxis:new T.Vector3(1,0,0),burstT:0,useBuf:0,
+    cd:0,lastId:'',climbPh:0,climbVel:0,railSpd:0,grinding:false,pendAng:0,pendVel:0,hookX:0,hookZ:0,hookVx:0,hookVz:0,hangSwing:0,wirePt:new T.Vector3(),hookAxis:new T.Vector3(1,0,0),burstT:0,useBuf:0,
     latchSpin:0,snapArc:0.28,canePull:0,
     ledgePushT:0,ledgeNx:0,ledgeNz:0,ledgeTop:0,ledgeCd:0,
     shimmyPh:0,shimmyDir:0,prevShimSin:0,cornerT:0,cornerDur:0.22,cornerFaceFrom:0,cornerFaceTo:0,cornerArcX:0,cornerArcZ:0
@@ -4773,7 +4773,7 @@ function pressGlide(){
     if(P.nav.grinding){
       const rl=P.nav.obj, downSgn=rl.dir.y < 0 ? 1 : -1;
       const curDown = P.nav.railSpd * downSgn;
-      P.nav.railSpd = downSgn * Math.max(6.2, curDown);
+      P.nav.railSpd = downSgn * Math.max(8.4, curDown);
       P.face = Math.atan2(rl.dir.x*downSgn, rl.dir.z*downSgn);
       SFX.grindStart();
     } else {
@@ -4955,19 +4955,20 @@ function findNearestBlueSparkle(){
     }
   }
 
-  // Extended Cane-Length Pipe Catch (~2.55m reach with line-of-sight wall check!)
+  // Extended Cane-Length & Grounded Walk-Up Pipe Catch (walk up & press USE/F on any upward pipe — no jump needed!)
   for(const pp of pipes){
     if(P.nav.cd>0 && P.nav.lastId===pp.id) continue;
     const dx=p.x-pp.x, dz=p.z-pp.z;
     const hd=Math.hypot(dx, dz);
     const frontDot = dx*pp.nx + dz*pp.nz;
     const relTop = p.y - pp.topY;
-    const py=Math.max(pp.botY+0.2, Math.min(pp.topY-0.55, p.y+0.35));
-    const maxPipeR = (airborne && relTop > 0) ? (2.55 + Math.min(0.90, relTop * 0.30)) : 2.55;
-    if(hd < maxPipeR && frontDot > -0.22 && p.y >= pp.botY-0.18 && p.y <= (airborne ? pp.topY+2.30 : pp.topY-0.20)){
+    const py=Math.max(pp.botY+0.18, Math.min(pp.topY-0.55, p.y+0.32));
+    const maxPipeR = (airborne && relTop > 0) ? (2.55 + Math.min(0.90, relTop * 0.30)) : 2.65;
+    const minFront = (!airborne && hd < 1.35) ? -0.38 : -0.22;
+    if(hd < maxPipeR && frontDot > minFront && p.y >= pp.botY-0.75 && p.y <= (airborne ? pp.topY+2.30 : pp.topY-0.20)){
       const sxP = pp.x + pp.nx*0.36, szP = pp.z + pp.nz*0.36;
       if(hd > 1.35 && solidBlocksBetween(p.x, p.y+0.65, p.z, sxP, py, szP)) continue;
-      const sc = hd + (relTop>0 ? relTop*0.30 : 0) + 0.08;
+      const sc = hd + (relTop>0 ? relTop*0.30 : 0) + 0.06;
       if(sc<bestScore){
         bestScore=sc;
         best={type:'pipe',obj:pp,y:py,relY:Math.max(0, relTop),pullPos:new T.Vector3(pp.x, py+0.58, pp.z),snapPos:new T.Vector3(sxP, py, szP)};
@@ -5023,15 +5024,19 @@ function findNearestBlueSparkle(){
   return best;
 }
 
-// Automatic Rooftop & Tall-Tower Ledge Grab Detection (ONLY when falling near a true coping lip!)
+// Automatic Rooftop & Tall-Tower Ledge Grab Detection (works seamlessly while falling OR Paragliding into a roof edge!)
 function findLedgeGrab(){
-  if(P.grounded || P.gliding || P.nav.mode!=='none' || P.nav.ledgeCd>0 || P.atk>0 || P.vel.y > 1.2) return null;
+  const maxVy = P.gliding ? 3.5 : 1.2;
+  if(P.grounded || P.nav.mode!=='none' || P.nav.ledgeCd>0 || P.atk>0 || P.vel.y > maxVy) return null;
   const p=P.pos, fx_=Math.sin(P.face), fz_=Math.cos(P.face);
+  const dyMin = P.gliding ? 0.42 : 1.45, dyMax = P.gliding ? 2.38 : 2.05;
+  const outMin = P.gliding ? 0.02 : 0.06, outMax = P.gliding ? 0.88 : 0.62;
+  const minDot = P.gliding ? 0.22 : 0.45;
   for(const so of solids){
     if(so.disabled || so.interior) continue;
     if(!so.roof && (so.top - so.bottom < 3.6)) continue;
     const dy = so.top - p.y;
-    if(dy < 1.45 || dy > 2.05) continue;
+    if(dy < dyMin || dy > dyMax) continue;
     const dx = p.x - so.x, dz = p.z - so.z;
     const faces=[
       [ 1, 0,  dx - so.hw, dz, so.hd, so.x + so.hw, p.z],
@@ -5041,14 +5046,14 @@ function findLedgeGrab(){
     ];
     for(const f of faces){
       const nx=f[0], nz=f[1], outD=f[2], perp=f[3], span=f[4];
-      if(outD > 0.06 && outD < 0.62 && Math.abs(perp) < span - 0.36){
+      if(outD > outMin && outD < outMax && Math.abs(perp) < span - 0.36){
         let inVaultHole=false;
         for(const v of vaults){
           if(Math.abs(so.top - v.roofTop)<0.1 && Math.abs(f[5]-v.hx)<=v.hw*0.5+0.3 && Math.abs(f[6]-v.hz)<=v.hd*0.5+0.3){inVaultHole=true;break;}
         }
         if(inVaultHole) continue;
         const faceDot = fx_*(-nx) + fz_*(-nz);
-        if(faceDot > 0.45){
+        if(faceDot > minDot){
           const landX = f[5] - nx*0.58, landZ = f[6] - nz*0.58;
           let blocked=false;
           for(const o of solids){
@@ -5140,6 +5145,7 @@ function attachToNav(cand){
   P.nav.climbVel = 0;
   P.nav.pendAng = 0;
   P.nav.pendVel = 0;
+  P.nav.hookX = 0; P.nav.hookZ = 0; P.nav.hookVx = 0; P.nav.hookVz = 0;
   P.nav.hangSwing = 0;
   P.nav.useBuf = 0;
   P.vel.set(0,0,0);
@@ -5186,7 +5192,7 @@ function attachToNav(cand){
       // Always face downhill along angled zipline wires & carry entry momentum!
       const downSgn = rl.dir.y < 0 ? 1 : -1;
       const entryAlong = Math.max(0, (prevVx*rl.dir.x + prevVz*rl.dir.z)*downSgn);
-      P.nav.railSpd = downSgn * Math.max(5.2, entryAlong);
+      P.nav.railSpd = downSgn * Math.max(7.4, entryAlong);
       P.face = Math.atan2(rl.dir.x*downSgn, rl.dir.z*downSgn);
       // Carry subtle lateral entry swing into the zipline sway!
       const entryLat = (prevVx*ppx + prevVz*ppz) * (downSgn);
@@ -5217,17 +5223,17 @@ function attachToNav(cand){
   } else if(cand.type==='hook'){
     const hk=cand.obj;
     const hSpd = Math.hypot(prevVx, prevVz);
-    // Swing cleanly along Sly's approach vector (or facing direction if nearly still)
-    const dirX = hSpd > 1.2 ? prevVx/hSpd : Math.sin(P.face);
-    const dirZ = hSpd > 1.2 ? prevVz/hSpd : Math.cos(P.face);
-    P.face = Math.atan2(dirX, dirZ);
-    // Axis perpendicular to forward swing plane: rot(axis, +theta) swings Sly's body forward in +dir!
-    // cross(axis, -Y) = +dir => axis = (-dirZ, 0, dirX)
-    P.nav.hookAxis.set(-dirZ, 0, dirX).normalize();
+    const rx0 = P.pos.x - hk.pos.x, rz0 = P.pos.z - hk.pos.z;
+    const r0 = Math.hypot(rx0, rz0), maxInitR = 2.18;
+    const sc0 = r0 > maxInitR ? (maxInitR / r0) : 1;
+    P.nav.hookX = rx0 * sc0;
+    P.nav.hookZ = rz0 * sc0;
+    // Carry full incoming horizontal momentum cleanly into the free-pump pendulum swing!
+    P.nav.hookVx = Math.max(-14.5, Math.min(14.5, prevVx * 0.96));
+    P.nav.hookVz = Math.max(-14.5, Math.min(14.5, prevVz * 0.96));
+    if(hSpd > 1.2) P.face = Math.atan2(prevVx, prevVz);
     P.nav.wirePt.copy(hk.pos);
-    P.nav.pendAng = -0.82;
-    P.nav.pendVel = Math.max(3.4, Math.min(4.8, 3.3 + hSpd*0.14));
-    P.nav.snapT = 0; // instant rhythmic pendulum catch!
+    P.nav.snapT = 0;
     P.nav.canePull = 0;
     setCaneBack(false);
     triggerSnapBurst(hk.pos);
@@ -5252,6 +5258,7 @@ function detachNav(cdTime=0.24){
   P.nav.grinding = false;
   P.nav.pendAng = 0;
   P.nav.pendVel = 0;
+  P.nav.hookX = 0; P.nav.hookZ = 0; P.nav.hookVx = 0; P.nav.hookVz = 0;
   P.nav.climbVel = 0;
   P.nav.shimmyDir = 0; P.nav.cornerT = 0;
   SFX.setZip(0);
@@ -5279,10 +5286,11 @@ function softFaceCombatTarget(){
   for(const g of guards){
     if(g.dead) continue;
     const dx=g.pos.x-P.pos.x, dz=g.pos.z-P.pos.z, d=Math.hypot(dx,dz);
-    if(d<0.2 || d>4.0 || Math.abs(g.pos.y-P.pos.y)>2.6) continue;
+    const maxDyG = (g.airborne && g.launchedT > 0) ? 5.2 : 2.6;
+    if(d<0.2 || d>4.3 || Math.abs(g.pos.y-P.pos.y)>maxDyG) continue;
     const dot=(dx*fx_+dz*fz_)/d;
     if(dot>0.55){
-      const threatBonus = (g.alertT>0 || g.radioT>0) ? 0.55 : 0;
+      const threatBonus = (g.airborne && g.launchedT>0) ? 1.10 : ((g.alertT>0 || g.radioT>0) ? 0.55 : 0);
       const sc = d*(1.25 - dot*0.35) - threatBonus;
       if(sc<bestSc){bestSc=sc; bestAng=Math.atan2(dx,dz);}
     }
@@ -5317,31 +5325,45 @@ function softFaceCombatTarget(){
   if(bestAng!==null) P.face += wrap(bestAng - P.face) * 0.68;
 }
 
+function hasLaunchedGuardInFront(){
+  const fx_=Math.sin(P.face), fz_=Math.cos(P.face);
+  for(const g of guards){
+    if(g.dead || !g.airborne || g.launchedT <= 0) continue;
+    const dx=g.pos.x - P.pos.x, dz=g.pos.z - P.pos.z, d=Math.hypot(dx,dz);
+    const yDiff=(g.pos.y + 0.8) - (P.pos.y + 0.8);
+    if(d < 4.4 && yDiff > -2.0 && yDiff < 5.0 && (d < 1.85 || (dx*fx_ + dz*fz_) > d*0.12)) return true;
+  }
+  return false;
+}
 function startGroundSwing(fromCancel=false){
   P.rollT=0;
   softFaceCombatTarget();
-  // Seamless 3-Hit Sly Cooper Combo: 0 = Forehand Sweep -> 1 = Backhand Sweep -> 2 = Overhead Finisher!
-  P.combo = P.comboWin > 0 ? ((P.combo + 1) % 3) : 0;
-  P.atkDur = P.combo===2 ? ATK_FIN_DUR : ATK_DUR;
+  const isSpike = hasLaunchedGuardInFront();
+  // Seamless 3-Hit Sly Cooper Combo: 0 = Forehand Sweep -> 1 = Backhand Sweep -> 2 = Overhead Finisher (or Spike Slam on launched enemies!)
+  P.combo = isSpike ? 2 : (P.comboWin > 0 ? ((P.combo + 1) % 3) : 0);
+  P.atkDur = (P.combo===2 || isSpike) ? ATK_FIN_DUR : ATK_DUR;
   P.atk = P.atkDur;
   P.atkAir = false;
   P.atkUp = false;
+  P.atkSpike = isSpike;
   P.hitDone = false;
   smearFired = false;
   P.hitSet.clear();
   P.comboWin = P.atkDur + 0.52;
   P.idleT = 0; P.idleAct = 0;
   if(!fromCancel) clearTrail();
-  SFX.swing(P.combo, false);
+  SFX.swing(isSpike ? 2 : P.combo, false);
 }
 function startAirSwing(fromCancel=false){
   if(P.gliding) setGlide(false);
   softFaceCombatTarget();
+  const isSpike = hasLaunchedGuardInFront();
   P.airCombo = (P.comboWin > 0 && P.atkAir) ? (P.airCombo ^ 1) : 0;
-  P.atkDur = ATK_AIR_DUR;
+  P.atkDur = isSpike ? 0.36 : ATK_AIR_DUR;
   P.atk = P.atkDur;
   P.atkAir = true;
   P.atkUp = false;
+  P.atkSpike = isSpike;
   P.hitDone = false;
   smearFired = false;
   P.hitSet.clear();
@@ -5350,7 +5372,7 @@ function startAirSwing(fromCancel=false){
   P.comboWin = P.atkDur + 0.42;
   P.idleT = 0; P.idleAct = 0;
   if(!fromCancel) clearTrail();
-  SFX.swing(P.airCombo, true);
+  SFX.swing(isSpike ? 2 : P.airCombo, !isSpike);
 }
 function startUpHit(fromCancel=false){
   P.rollT=0;
@@ -5360,6 +5382,7 @@ function startUpHit(fromCancel=false){
   P.atk = P.atkDur;
   P.atkAir = (!P.grounded && P.nav.mode==='none');
   P.atkUp = true;
+  P.atkSpike = false;
   P.hitDone = false;
   smearFired = false;
   P.hitSet.clear();
@@ -5370,6 +5393,18 @@ function startUpHit(fromCancel=false){
   SFX.upHit();
 }
 
+function getCurrentMoveInput(){
+  let ix=joy.x, iy=joy.y;
+  const kx=(K.d?1:0)-(K.a?1:0), ky=(K.w?1:0)-(K.s?1:0);
+  if(kx||ky){ix=kx; iy=ky;}
+  let mag=Math.min(1, Math.hypot(ix,iy));
+  if(mag<0.12) return {wx:0, wz:0, mag:0};
+  mag=Math.min(1, (mag-0.12)/0.8);
+  const fxd=-Math.sin(camYaw), fzd=-Math.cos(camYaw), rxd=Math.cos(camYaw), rzd=-Math.sin(camYaw);
+  let wx=fxd*iy+rxd*ix, wz=fzd*iy+rzd*ix;
+  const wl=Math.hypot(wx,wz)||1;
+  return {wx:wx/wl, wz:wz/wl, mag};
+}
 function pressJump(){
   if(P.bino || P.tnOpen) return;
   jumpHeld=true;
@@ -5381,8 +5416,9 @@ function pressJump(){
 
   if(P.nav.mode!=='none'){
     const mode=P.nav.mode, obj=P.nav.obj, rSpd=P.nav.railSpd, pAng0=P.nav.pendAng, pVel0=P.nav.pendVel;
+    const hX0=P.nav.hookX, hZ0=P.nav.hookZ, hVx0=P.nav.hookVx, hVz0=P.nav.hookVz;
     // Shorter cooldown when vaulting up from under a wire so you can smoothly re-catch ON TOP of the wire!
-    detachNav(mode==='hang' ? 0.16 : 0.24);
+    detachNav(mode==='hang' ? 0.16 : (mode==='hook' ? 0.30 : 0.24));
     P.grounded=false; P.coyote=0; P.jumps=1; P.sq=-.20;
     if(mode==='pipe' && obj){
       P.vel.set(obj.nx*5.4, JV*0.94, obj.nz*5.4);
@@ -5410,15 +5446,32 @@ function pressJump(){
       SFX.flip();
       return;
     } else if(mode==='hook' && obj){
-      // Juicy Grapple-Swing Vault Release!
-      const fxH=Math.sin(P.face), fzH=Math.cos(P.face);
-      const boost = 13.8 + Math.max(0, pAng0)*2.2;
-      P.vel.set(fxH*boost, 13.4 + Math.max(0, pAng0)*1.6, fzH*boost);
-      P.flip = 1.0; P.sq = -0.26;
+      // Smooth Momentum-Driven Pendulum Release! Carries swing speed & arc height cleanly in your swing/stick direction!
+      const mi = getCurrentMoveInput();
+      const swSpd = Math.hypot(hVx0, hVz0);
+      const hRad = Math.hypot(hX0, hZ0);
+      const arcFrac = Math.min(1, hRad / 2.25);
+      const outVel = hRad > 0.1 ? Math.max(0, (hVx0*hX0 + hVz0*hZ0)/hRad) : 0;
+      let aimX = Math.sin(P.face), aimZ = Math.cos(P.face);
+      if(mi.mag > 0.20){aimX = mi.wx; aimZ = mi.wz;}
+      else if(swSpd > 1.8){aimX = hVx0 / swSpd; aimZ = hVz0 / swSpd;}
+      let lvX = hVx0 * 1.15 + aimX * (5.0 + arcFrac * 3.2);
+      let lvZ = hVz0 * 1.15 + aimZ * (5.0 + arcFrac * 3.2);
+      // If player deliberately aims opposite to a slow back-swing, honor the stick smoothly instead of dragging backward
+      if(mi.mag > 0.35 && (lvX*aimX + lvZ*aimZ) < 6.5){
+        lvX = aimX * (7.8 + arcFrac * 2.5);
+        lvZ = aimZ * (7.8 + arcFrac * 2.5);
+      }
+      const lSpd = Math.hypot(lvX, lvZ);
+      if(lSpd > 17.5){lvX = (lvX/lSpd)*17.5; lvZ = (lvZ/lSpd)*17.5;}
+      const lvY = 12.6 + arcFrac * 2.5 + Math.min(2.4, outVel * 0.24);
+      P.vel.set(lvX, lvY, lvZ);
+      if(lSpd > 1.2) P.face = Math.atan2(lvX, lvZ);
+      P.flip = lSpd > 8.5 ? 1.0 : 0.72;
+      P.sq = -0.24;
       triggerSnapBurst(P.pos);
       SFX.flip();
-      addStyle(1);
-      showToast('SWING VAULT!', 'cy', 1.05);
+      if(lSpd > 10.5){addStyle(1); showToast('SWING VAULT!', 'cy', 1.05);}
       return;
     } else {
       P.vel.y=JV;
@@ -5543,10 +5596,33 @@ function doHit(isShockwave=false){
     if(g.dead || P.hitSet.has(g)) continue;
     const dx=g.pos.x-P.pos.x, dz=g.pos.z-P.pos.z, d=Math.hypot(dx,dz);
     const yDiff=(g.pos.y+0.85)-(P.pos.y+0.85);
-    const hitRange = Math.max(shockRad, (P.atkUp ? 3.55 : (P.atkAir ? 3.65 : 3.45)) + (g.heavy ? 0.22 : 0));
-    const yOk = P.atkUp ? (yDiff > -1.5 && yDiff < 3.4) : (P.atkAir ? (yDiff > -2.8 && yDiff < 2.8) : (yDiff > -1.8 && yDiff < 2.6));
-    if(d < hitRange && (isShockwave || d < 1.35 || (dx*fx_ + dz*fz_) > d * 0.15) && yOk){
+    const canSpike = (!P.atkUp && !isShockwave && g.airborne && g.launchedT > 0);
+    const hitRange = Math.max(shockRad, (canSpike ? 4.35 : (P.atkUp ? 3.55 : (P.atkAir ? 3.65 : 3.45))) + (g.heavy ? 0.22 : 0));
+    const yOk = canSpike ? (yDiff > -2.2 && yDiff < 5.0) : (P.atkUp ? (yDiff > -1.5 && yDiff < 3.4) : (P.atkAir ? (yDiff > -2.8 && yDiff < 2.8) : (yDiff > -1.8 && yDiff < 2.6)));
+    if(d < hitRange && (isShockwave || d < 1.55 || (dx*fx_ + dz*fz_) > d * 0.14) && yOk){
       P.hitSet.add(g);
+      if(g.radioT > 0){g.radioT = 0; showToast('RADIO CALL INTERRUPTED!', 'em', 1.3);}
+
+      // SIGNATURE UP-HIT -> REGULAR SWING DOWNWARD SLAM SPIKE ONE-SHOT (Guards & Heavy Brutes, NOT Inspector Foxx!)
+      if(canSpike){
+        g.hp = 0; g.dead = true; g.spiked = true; g.spikeHitFloor = false;
+        g.koT = 0.62; g.airborne = true; g.launchedT = 0; g.atkState = 'none';
+        if(g.teleRing) g.teleRing.visible = false;
+        g.vx = fx_ * 2.2; g.vz = fz_ * 2.2; g.vy = -24.5;
+        g.coneMesh.visible = false; g.discMesh.visible = false;
+        g.alertIcon.visible = false; g.confIcon.visible = false; g.hpGroup.visible = false;
+        P.koCount++;
+        if(g.hasLoot){g.hasLoot=false; if(g.pouch) g.pouch.visible=false; spawnLootCoins(g.pos.x, g.baseY+0.2, g.pos.z, g.heavy?7:4);}
+        hitSpark.position.set(g.pos.x, g.pos.y + 1.0, g.pos.z);
+        P.hitSparkT = 0.24; P.hitPunch = 0.18; P.hitStop = 0.058;
+        P.camShake = Math.max(P.camShake, 0.28);
+        addStyle(3);
+        SFX.diveImpact();
+        showToast(g.heavy ? 'BRUTE SLAM K.O.!' : 'LAUNCH SLAM K.O.!', 'gd', 1.75);
+        spawnPopup(_tmpV1.set(g.pos.x, g.pos.y + 1.8, g.pos.z), 'SLAM K.O.!', 'gd');
+        continue;
+      }
+
       // Stealth Back-Strike check (unalerted guard struck from behind -> 2x damage!)
       const gFwdX=Math.sin(g.face), gFwdZ=Math.cos(g.face);
       const behindDot = (P.pos.x - g.pos.x)*gFwdX + (P.pos.z - g.pos.z)*gFwdZ;
@@ -5562,10 +5638,9 @@ function doHit(isShockwave=false){
         dmg = Math.min(g.heavy ? 5 : 4, dmg);
       }
       addStyle(dmg >= 2 ? 2 : 1);
-      spawnPopup(g.pos.clone().add(new T.Vector3(0,g.heavy?2.1:1.8,0)), isStealth ? ('SNEAK -'+dmg) : (interrupted ? 'CRACK -'+dmg : '-'+dmg), isStealth ? 'em' : (dmg>=2 ? 'gd' : ''));
+      spawnPopup(_tmpV1.set(g.pos.x, g.pos.y+(g.heavy?2.1:1.8), g.pos.z), isStealth ? ('SNEAK -'+dmg) : (interrupted ? 'CRACK -'+dmg : '-'+dmg), isStealth ? 'em' : (dmg>=2 ? 'gd' : ''));
       if(g.hp - dmg <= 0 || dmg >= 2) P.camShake = Math.max(P.camShake, g.hp-dmg<=0 ? 0.24 : 0.16);
 
-      if(g.radioT > 0){g.radioT = 0; showToast('RADIO CALL INTERRUPTED!', 'em', 1.3);}
       g.hp -= dmg;
       g.regenIdleT = 0;
       g.regenTickT = 0;
@@ -5582,9 +5657,9 @@ function doHit(isShockwave=false){
         g.airborne = true;
         g.atkState = 'none';
         if(g.teleRing) g.teleRing.visible = false;
-        g.vx = fx_ * (P.atkUp ? 4.5 : 8.8);
-        g.vz = fz_ * (P.atkUp ? 4.5 : 8.8);
-        g.vy = P.atkUp ? 12.0 : 6.8;
+        g.vx = fx_ * (P.atkUp ? 2.4 : 4.8);
+        g.vz = fz_ * (P.atkUp ? 2.4 : 4.8);
+        g.vy = P.atkUp ? 11.2 : 6.2;
         g.coneMesh.visible = false; g.discMesh.visible = false;
         g.alertIcon.visible = false; g.hpGroup.visible = false;
         P.koCount++;
@@ -5594,42 +5669,42 @@ function doHit(isShockwave=false){
         else if(isStealth) showToast('SNEAK K.O.!', 'em', 1.4);
         hitSound = Math.max(hitSound, 3);
       } else if(interrupted){
-        // Interrupted Heavy Brute's telegraphed smash -> Armor Crack + Launch/Stagger!
+        // Interrupted Heavy Brute's telegraphed smash -> Armor Crack + Launch/Stagger (tight knockback!)
         g.atkState = 'none'; g.atkT = 0; g.atkCd = 2.0;
         if(g.teleRing) g.teleRing.visible = false;
         g.armorBrokenT = 4.2;
         g.alertT = 6.0;
         g.hpGroup.visible = true;
         if(P.atkUp){
-          g.airborne = true; g.vy = 10.6; g.vx = fx_*2.0; g.vz = fz_*2.0; g.stunT = 1.15;
+          g.airborne = true; g.launchedT = 1.85; g.vy = 10.6; g.vx = fx_*0.95; g.vz = fz_*0.95; g.stunT = 1.25;
         } else {
-          g.vx = fx_*4.6; g.vz = fz_*4.6; g.stunT = 1.10;
+          g.vx = fx_*2.4; g.vz = fz_*2.4; g.stunT = 1.10;
         }
         triggerDust(g.pos.x, g.pos.y, g.pos.z, 1.45);
         showToast('INTERRUPT! ARMOR CRACK!', '', 1.5);
         hitSound = Math.max(hitSound, 4);
       } else if(P.atkUp){
-        // UP-HIT -> Launch guard into the air for aerial juggle combos (even Heavy Brutes!)
+        // UP-HIT -> Launch guard or Heavy Brute straight up right in front of Sly for a Slam Spike K.O. follow-up!
         g.airborne = true;
+        g.launchedT = 1.85;
         g.atkState = 'none';
         if(g.teleRing) g.teleRing.visible = false;
-        g.vy = g.heavy ? (g.armorBrokenT>0 ? 11.2 : 9.4) : 11.4;
-        g.vx = fx_ * (g.heavy ? 1.8 : 2.2);
-        g.vz = fz_ * (g.heavy ? 1.8 : 2.2);
-        g.stunT = 1.15;
+        g.vy = g.heavy ? (g.armorBrokenT>0 ? 10.8 : 10.0) : 10.8;
+        g.vx = fx_ * 0.85;
+        g.vz = fz_ * 0.85;
+        g.stunT = 1.25;
         g.alertT = 5.5;
         g.hpGroup.visible = true;
         triggerDust(g.pos.x, g.pos.y, g.pos.z, 1.15);
         if(isStealth) showToast('SNEAK LAUNCH!', 'em', 1.3);
         hitSound = Math.max(hitSound, isStealth ? 5 : 2);
       } else if(g.heavy && isSlam){
-        // 3rd-Hit Slam! cracks Heavy Brute's armor for 2 DMG + heavy stagger!
+        // 3rd-Hit Slam! cracks Heavy Brute's armor for 2 DMG + tight stagger (stays in combo range!)
         g.armorBrokenT = 4.0;
         g.atkState = 'none'; g.atkT = 0; g.atkCd = Math.max(g.atkCd, 1.4);
         if(g.teleRing) g.teleRing.visible = false;
-        g.vx = fx_ * 5.2; g.vz = fz_ * 5.2;
-        g.vy = g.airborne ? 6.5 : 3.2;
-        g.airborne = true;
+        g.vx = fx_ * 2.5; g.vz = fz_ * 2.5;
+        g.vy = 0;
         g.stunT = 0.95;
         g.alertT = 6.0;
         g.hpGroup.visible = true;
@@ -5637,14 +5712,13 @@ function doHit(isShockwave=false){
         showToast(isStealth ? 'SNEAK ARMOR CRACK!' : 'ARMOR CRACK!', '', 1.45);
         hitSound = Math.max(hitSound, 4);
       } else {
-        // Regular swing: full knockback on standard guards (or armor-cracked/airborne Brutes), heavy poise on armored Brutes!
+        // Regular swing: crisp reduced knockback so enemies stay right in front of Sly for combos!
         const armored = g.heavy && g.armorBrokenT <= 0 && !g.airborne;
-        const kb = armored ? 0.38 : 1.0;
-        g.vx = fx_ * 5.4 * kb;
-        g.vz = fz_ * 5.4 * kb;
-        g.vy = g.airborne ? 6.2 : (armored ? 0 : 2.6);
-        if(g.vy > 2.0) g.airborne = true;
-        g.stunT = Math.max(armored ? 0.22 : 0.48, (P.upg.shock && (isSlam || isShockwave)) ? 1.35 : 0);
+        const kb = armored ? 0.35 : 1.0;
+        g.vx = fx_ * 2.4 * kb;
+        g.vz = fz_ * 2.4 * kb;
+        g.vy = g.airborne ? 5.2 : 0;
+        g.stunT = Math.max(armored ? 0.24 : 0.52, (P.upg.shock && (isSlam || isShockwave)) ? 1.35 : 0);
         g.alertT = 5.5;
         g.hpGroup.visible = true;
         if(isStealth) showToast('SNEAK HIT! ×2', 'em', 1.3);
@@ -5911,7 +5985,7 @@ function respawn(full){
   wingTrailL.pts.length=0; wingTrailR.pts.length=0; wingTrailL.geo.setDrawRange(0,0); wingTrailR.geo.setDrawRange(0,0);
   P.idleT=0;P.idleAct=0;P.nav.useBuf=0;P.nav.ledgeCd=0;P.last=s;
   P.cPitch=1.18;P.cYaw=-0.36;P.cSpin=0.34;P.cSlide=0.22;
-  P.atkUp=false; P.hitSet.clear(); P.hurtCd=0; P.tripleSpin=0; P.tripleFx=0; $('hurtFlash').classList.remove('on');
+  P.atkUp=false; P.atkSpike=false; P.hitSet.clear(); P.hurtCd=0; P.tripleSpin=0; P.tripleFx=0; $('hurtFlash').classList.remove('on');
   if(full){
     P.face=0;camYaw=0;P.t0=0;P.won=false;P.coins=0;P.koCount=0;P.tripleUnlocked=false;vaultOpen=0;
     $('coins').classList.remove('done');
@@ -5939,7 +6013,7 @@ function respawn(full){
     for(let i=tagMarkers.length-1;i>=0;i--){tagMarkers[i].m.material.dispose(); scene.remove(tagMarkers[i].m); tagMarkers.splice(i,1);}
     for(const g of guards){
       g.hp=g.maxHp; g.regenIdleT=0; g.regenTickT=0; g.armorBrokenT=0; g.atkState='none'; g.atkT=0; g.atkCd=0;
-      g.dead=false; g.koT=0; g.airborne=false; g.vx=g.vy=g.vz=0;
+      g.dead=false; g.koT=0; g.airborne=false; g.launchedT=0; g.spiked=false; g.spikeHitFloor=false; g.vx=g.vy=g.vz=0;
       g.stunT=0; g.alertT=0; g.waitT=0; g.spinA=0; g.wpIdx=1%g.wps.length;
       g.pos.copy(g.spawnPos); g.face=g.spawnFace;
       g.g.position.copy(g.pos); g.g.rotation.set(0,g.face,0); g.g.scale.set(g.sx, g.sy, g.sz); g.g.visible=true;
@@ -6060,11 +6134,16 @@ function update(dt,t){
    } else {
      spC.pad.position.y = 0.72; spC.pad.scale.set(1,1,1);
    }
-   if(spC.cd <= 0 && P.nav.mode==='none' && P.vel.y <= 1.2 && (!spC.vaultExit || P.vel.y > -7.5) && Math.hypot(P.pos.x - spC.x, P.pos.z - spC.z) < spC.r && Math.abs(P.pos.y - spC.y) < 0.75){
+   const inSpringY = (P.pos.y >= spC.baseY - 0.35 && P.pos.y <= spC.y + 0.85);
+   const springVelOk = (P.grounded || P.vel.y <= 2.4) && (!spC.vaultExit || P.grounded || P.vel.y > -7.5);
+   if(spC.cd <= 0 && P.nav.mode==='none' && springVelOk && inSpringY && Math.hypot(P.pos.x - spC.x, P.pos.z - spC.z) < spC.r){
      if(P.gliding) setGlide(false);
      P.diving = false; P.rollT = 0;
-     P.pos.y = spC.y + 0.08;
+     P.pos.y = Math.max(P.pos.y, spC.y + 0.08);
      P.vel.y = spC.power;
+     // Carry crisp horizontal speed smoothly if sprinting/walking into the bouncy canopy!
+     const miS = getCurrentMoveInput();
+     if(miS.mag > 0.25 && Math.hypot(P.vel.x, P.vel.z) < 7.6){P.vel.x = miS.wx*7.6*miS.mag; P.vel.z = miS.wz*7.6*miS.mag;}
      P.grounded = false; P.coyote = 0; P.jumps = 1; P.flip = 1.08; P.sq = -0.32;
      spC.bounceT = 0.42; spC.cd = 0.45;
      triggerSnapBurst(P.pos);
@@ -6696,9 +6775,9 @@ function update(dt,t){
        const downSgn = rl.dir.y < 0 ? 1 : -1;
        const slopeSin = Math.abs(rl.dir.y);
        const modIn = proj * downSgn; // lean forward to tuck & go faster, pull back to gently edge-brake
-       let curSpd = Math.max(4.5, nav.railSpd * downSgn);
-       const acc = 13.5 * slopeSin + 2.4 + modIn * 4.2 - 0.024 * curSpd * curSpd;
-       curSpd = Math.max(4.5, Math.min(16.8, curSpd + acc * dt));
+       let curSpd = Math.max(5.5, nav.railSpd * downSgn);
+       const acc = 19.0 * slopeSin + 4.8 + modIn * 6.2 - 0.011 * curSpd * curSpd;
+       curSpd = Math.max(5.5, Math.min(25.0, curSpd + acc * dt));
        nav.railSpd = downSgn * curSpd;
        P.face += wrap(Math.atan2(rl.dir.x*downSgn, rl.dir.z*downSgn)-P.face)*(1-Math.exp(-18*dt));
      } else {
@@ -6719,7 +6798,7 @@ function update(dt,t){
        detachNav(0.28);
        if(wasGrind){
          // AUTO-JUMP off the end of a boot-slide with thrilling carried momentum!
-         const launchSpd = Math.min(14.5, Math.max(7.2, sp * 0.90));
+         const launchSpd = Math.min(18.5, Math.max(8.2, sp * 0.86));
          P.vel.set(rl.dir.x*endSgn*launchSpd, JV * 0.95, rl.dir.z*endSgn*launchSpd);
          P.jumps = 1; P.flip = 0.88; P.sq = -0.20;
          triggerSnapBurst(p);
@@ -6756,9 +6835,9 @@ function update(dt,t){
        const downSgn = rl.dir.y < 0 ? 1 : -1;
        const slopeSin = Math.abs(rl.dir.y);
        const modIn = alongIn * downSgn; // +1 leaning downhill, -1 slight air brake
-       let curSpd = Math.max(4.6, nav.railSpd * downSgn);
-       const acc = 14.5 * slopeSin + 2.2 + modIn * 4.0 - 0.022 * curSpd * curSpd;
-       curSpd = Math.max(4.6, Math.min(17.5, curSpd + acc * dt));
+       let curSpd = Math.max(6.0, nav.railSpd * downSgn);
+       const acc = 20.5 * slopeSin + 4.8 + modIn * 6.2 - 0.010 * curSpd * curSpd;
+       curSpd = Math.max(6.0, Math.min(26.0, curSpd + acc * dt));
        nav.railSpd = downSgn * curSpd;
        P.face += wrap(Math.atan2(rl.dir.x*downSgn, rl.dir.z*downSgn) - P.face)*(1 - Math.exp(-16*dt));
 
@@ -6802,7 +6881,7 @@ function update(dt,t){
      const belowG = groundAt(wxp, wzp, approxFootY + 0.30);
      if(nav.t <= 0.015 || nav.t >= 0.985){
        const endSgn = nav.t >= 0.985 ? 1 : -1;
-       const launchSpd = isSloped ? Math.min(14.8, Math.max(7.4, sp * 0.88)) : Math.max(5.0, sp * 0.90);
+       const launchSpd = isSloped ? Math.min(19.0, Math.max(8.4, sp * 0.85)) : Math.max(5.0, sp * 0.90);
        detachNav(0.28);
        // AUTO-JUMP at the end of every cane-slide!
        P.vel.set(rl.dir.x*endSgn*launchSpd, isSloped ? JV * 0.96 : JV * 0.82, rl.dir.z*endSgn*launchSpd);
@@ -6812,7 +6891,7 @@ function update(dt,t){
      } else if(belowG && approxFootY <= belowG.top + 0.04 && isSloped && (nav.t < 0.14 || nav.t > 0.86)){
        // Approaching lower roof deck at end of zipline -> crisp auto-vault jump onto the roof with momentum!
        const endSgn = rl.dir.y < 0 ? 1 : -1;
-       const launchSpd = Math.min(13.5, Math.max(6.8, sp * 0.84));
+       const launchSpd = Math.min(17.2, Math.max(7.8, sp * 0.82));
        p.set(wxp, Math.max(belowG.top + 0.05, approxFootY), wzp);
        detachNav(0.30);
        P.vel.set(rl.dir.x*endSgn*launchSpd, JV * 0.86, rl.dir.z*endSgn*launchSpd);
@@ -6831,22 +6910,39 @@ function update(dt,t){
        }
      }
    } else if(nav.mode==='hook'){
-     // Fast, exhilarating single-arc pendulum swing beneath Parisian Streetlamp Hook!
-     nav.pendVel += (-Math.sin(nav.pendAng)*5.2 + 2.4)*dt;
-     nav.pendAng += nav.pendVel * dt;
-     sp = Math.abs(nav.pendVel * 2.8);
-     nav.hangSwing = -0.35;
-     // Auto-vault smoothly at the exhilarating forward apex (+1.06 rad) right across the canyon!
-     if(nav.pendAng >= 1.06){
-       const fxH=Math.sin(P.face), fzH=Math.cos(P.face);
-       detachNav(0.32);
-       P.grounded=false; P.coyote=0; P.jumps=1; P.flip=1.0; P.sq=-0.26;
-       P.vel.set(fxH*14.4, 13.8, fzH*14.4);
-       triggerSnapBurst(P.pos);
-       SFX.flip();
-       addStyle(1);
-       showToast('SWING VAULT!', 'cy', 1.05);
+     // Free-Pump 360° Pendulum beneath Parisian Streetlamp Hook (hold & pump momentum freely; jump out whenever you want!)
+     const L_h = 2.65, g_h = 21.0, w2 = g_h / L_h, maxR = 2.38;
+     // Subtle resonance bonus when pumping WITH your current swing velocity!
+     const vDotIn = mag > 0.15 ? (nav.hookVx*wx + nav.hookVz*wz) : 0;
+     const pumpForce = 18.8 + (vDotIn > 0.5 ? 3.8 : 0);
+     const axH = -w2 * nav.hookX - 0.56 * nav.hookVx + (mag > 0.12 ? wx * mag * pumpForce : 0);
+     const azH = -w2 * nav.hookZ - 0.56 * nav.hookVz + (mag > 0.12 ? wz * mag * pumpForce : 0);
+     nav.hookVx += axH * dt;
+     nav.hookVz += azH * dt;
+     // Cap max tangential speed cleanly so swings feel thrilling yet totally controllable
+     const hVSp = Math.hypot(nav.hookVx, nav.hookVz);
+     if(hVSp > 15.5){const scV = 15.5 / hVSp; nav.hookVx *= scV; nav.hookVz *= scV;}
+     nav.hookX += nav.hookVx * dt;
+     nav.hookZ += nav.hookVz * dt;
+     const hR = Math.hypot(nav.hookX, nav.hookZ);
+     if(hR > maxR){
+       const nxR = nav.hookX / hR, nzR = nav.hookZ / hR;
+       nav.hookX = nxR * maxR; nav.hookZ = nzR * maxR;
+       const vOut = nav.hookVx * nxR + nav.hookVz * nzR;
+       if(vOut > 0){nav.hookVx -= vOut * nxR * 1.15; nav.hookVz -= vOut * nzR * 1.15;}
      }
+     sp = Math.hypot(nav.hookVx, nav.hookVz);
+     // Smoothly orient Sly toward stick steering when pumping, without flipping 180° at pendulum ends!
+     if(mag > 0.22){
+       P.face += wrap(Math.atan2(wx, wz) - P.face)*(1 - Math.exp(-8.5*dt));
+     }
+     const fxh = Math.sin(P.face), fzh = Math.cos(P.face);
+     const fwdSwVel = nav.hookVx * fxh + nav.hookVz * fzh;
+     nav.pendVel = fwdSwVel / L_h;
+     nav.pendAng = Math.asin(Math.min(0.95, hR / L_h));
+     nav.hangSwing += ((Math.max(-0.42, Math.min(0.42, -fwdSwVel * 0.032))) - nav.hangSwing)*(1 - Math.exp(-10*dt));
+     const oyCam = -Math.sqrt(Math.max(0.55, L_h*L_h - nav.hookX*nav.hookX - nav.hookZ*nav.hookZ));
+     p.set(nav.wirePt.x + nav.hookX, nav.wirePt.y + oyCam - 0.35, nav.wirePt.z + nav.hookZ);
    } else if(nav.mode==='pipe'){
      const pp=nav.obj;
      const climbIn = Math.abs(iy)>0.12 ? iy : 0;
@@ -6893,7 +6989,7 @@ function update(dt,t){
      }
      if(P.thermalCd > 0) P.thermalCd -= dt;
      if(inThermal){
-       P.vel.y += (11.2 - P.vel.y)*(1 - Math.exp(-6.5*dt));
+       P.vel.y += (14.4 - P.vel.y)*(1 - Math.exp(-7.5*dt));
        P.glidePitch += ((0.10 + mag*0.12) - P.glidePitch)*(1 - Math.exp(-8*dt));
        SFX.setWind(1.0);
        if(P.thermalCd <= 0){P.thermalCd = 1.8; SFX.thermal(); showToast('UPDRAFT!', 'cy', 1.1);}
@@ -7048,15 +7144,20 @@ function update(dt,t){
    const cvx=isSlidingNow?nav.obj.dir.x*nav.railSpd:P.vel.x, cvz=isSlidingNow?nav.obj.dir.z*nav.railSpd:P.vel.z;
    const d=wrap(Math.atan2(-cvx,-cvz)-camYaw);
    if(Math.abs(d)<2.2)camYaw+=d*(isSlidingNow?1.35:0.95)*dt;
+ } else if(nav.mode==='hook' && camManual<=0 && mag>0.38){
+   const d=wrap(Math.atan2(-Math.sin(P.face), -Math.cos(P.face)) - camYaw);
+   if(Math.abs(d)<2.0) camYaw += d * 0.72 * dt;
  }
  const camPend = (nav.mode==='hang' || nav.mode==='hook') && nav.snapT<=0;
- const camTargetX = camPend ? (p.x*0.65 + nav.wirePt.x*0.35) : p.x;
- const camTargetZ = camPend ? (p.z*0.65 + nav.wirePt.z*0.35) : p.z;
- const camTargetY = camPend ? (nav.wirePt.y - 1.35) : (p.y + 1.26);
- fx+=(camTargetX-fx)*(1-Math.exp(-14*dt));
- fz+=(camTargetZ-fz)*(1-Math.exp(-14*dt));
- fy+=(camTargetY-fy)*(1-Math.exp(-(P.grounded||nav.mode!=='none'?9:(P.gliding?6.5:3.5))*dt));
- const tgtDist = activeVault ? 4.9 : (P.gliding ? 8.3 : (isFlatSwing ? 8.4 : (isSlidingNow ? 8.0 : 7.4)));
+ const isHookCam = nav.mode==='hook';
+ const camTargetX = isHookCam ? (p.x*0.40 + nav.wirePt.x*0.60) : (camPend ? (p.x*0.65 + nav.wirePt.x*0.35) : p.x);
+ const camTargetZ = isHookCam ? (p.z*0.40 + nav.wirePt.z*0.60) : (camPend ? (p.z*0.65 + nav.wirePt.z*0.35) : p.z);
+ const camTargetY = isHookCam ? (nav.wirePt.y - 1.55) : (camPend ? (nav.wirePt.y - 1.35) : (p.y + 1.26));
+ const camFollowXZ = isHookCam ? 8.5 : 14;
+ fx+=(camTargetX-fx)*(1-Math.exp(-camFollowXZ*dt));
+ fz+=(camTargetZ-fz)*(1-Math.exp(-camFollowXZ*dt));
+ fy+=(camTargetY-fy)*(1-Math.exp(-(isHookCam?6.5:(P.grounded||nav.mode!=='none'?9:(P.gliding?6.5:3.5)))*dt));
+ const tgtDist = activeVault ? 4.9 : (isHookCam ? 8.7 : (P.gliding ? 8.3 : (isFlatSwing ? 8.4 : (isSlidingNow ? 8.0 : 7.4))));
  camDistCur += (tgtDist - camDistCur)*(1 - Math.exp(-7.5*dt));
  const tgtPitchCap = activeVault ? 0.42 : 0.95;
  camPitchCap += (tgtPitchCap - camPitchCap)*(1 - Math.exp(-7.5*dt));
@@ -7092,8 +7193,8 @@ function update(dt,t){
    checkScan(inspector, inspector.pos.x, inspector.pos.y+2.5, inspector.pos.z, ()=>_scanV.set(inspector.pos.x,inspector.pos.y+2.5,inspector.pos.z), ()=>!inspector.defeated, 'INSPECTOR FOXX (RIVAL)', inspector.hp+'/'+inspector.maxHp+' HP · Parry Shock Bolts with Cane! (+75G)', 0xff4288);
    for(const sn of snipers) checkScan(sn, sn.pos.x, sn.pos.y+1.8, sn.pos.z, ()=>_scanV.set(sn.pos.x,sn.pos.y+1.8,sn.pos.z), ()=>!sn.dead, sn.name.toUpperCase()+' (SNIPER)', sn.hp+'/3 HP · Flank via pipe, Takedown or Parry bolt (+20G)', 0xff4868);
    checkScan(bellPos, bellPos.x, bellPos.y+0.4, bellPos.z, ()=>_scanV.set(bellPos.x,bellPos.y+0.4,bellPos.z), ()=>true, 'EAST BELFRY CATHEDRAL BELL', 'Strike with Cane to draw district guards away!', 0xffdf66);
-   for(const hk of hooks) checkScan(hk, hk.pos.x, hk.pos.y, hk.pos.z, ()=>_scanV.set(hk.pos.x,hk.pos.y,hk.pos.z), ()=>true, 'LAMP GRAPPLE HOOK', 'Press USE/F mid-air for a canyon Swing Vault!', 0x54d8ff);
-   for(const spC of springs) checkScan(spC, spC.x, spC.y+0.4, spC.z, ()=>_scanV.set(spC.x,spC.y+0.4,spC.z), ()=>true, 'BISTRO SPRING CANOPY', 'Land on canopy to rocket onto high roofs!', 0xff8c66);
+   for(const hk of hooks) checkScan(hk, hk.pos.x, hk.pos.y, hk.pos.z, ()=>_scanV.set(hk.pos.x,hk.pos.y,hk.pos.z), ()=>true, 'LAMP GRAPPLE HOOK', 'Latch with USE/F, pump swing freely & Jump to launch!', 0x54d8ff);
+   for(const spC of springs) checkScan(spC, spC.x, spC.y+0.4, spC.z, ()=>_scanV.set(spC.x,spC.y+0.4,spC.z), ()=>true, 'BISTRO SPRING CANOPY', 'Walk or jump into canopy to rocket onto high towers!', 0xff8c66);
    for(const v of vaults) checkScan(v, v.hx, v.roofTop+0.8, v.hz, ()=>_scanV.set(v.hx,v.roofTop+0.8,v.hz), ()=>!v.safeBroken, v.broken?(v.name.toUpperCase()+' (OPEN)'):'SMASHABLE SKYLIGHT', v.broken?'Drop inside & crack the laser vault safe (+35G)':'Smash glass with Cane or Dive-Slam to raid vault!', v.lightCol);
    P.binoTarget = scanBest;
    $('binoRing').classList.toggle('locked', !!scanBest);
@@ -7110,7 +7211,7 @@ function update(dt,t){
    const shY = P.camShake>0 ? (Math.random()-.5)*P.camShake*0.65 : 0;
    camera.position.set(fx+ox*camT+shX, fy+oy*camT+shY, fz+oz*camT);
    camera.lookAt(fx+shX*0.4, fy+.15+shY*0.4, fz);
-   const slideFov = isSlidingNow ? Math.min(11, Math.max(0, (sp-6)*0.95)) : 0;
+   const slideFov = isSlidingNow ? Math.min(15, Math.max(0, (sp-6)*0.82)) : 0;
    const surgeFov = P.surgeT>0 ? 4.5 : 0;
    fov+=(52+Math.min(sp/MAXRUN,1.3)*8+(P.gliding?5:0)+slideFov+surgeFov-fov)*(1-Math.exp(-4.5*dt));
    if(Math.abs(camera.fov-fov)>.05){camera.fov=fov;camera.updateProjectionMatrix()}
@@ -7222,7 +7323,7 @@ function update(dt,t){
    if(at>=0.16 && at<=0.62){P.hitDone=true; doHit();}
    if(!smearFired && at>=0.26 && !caneOnBack){
      smearFired = true;
-     triggerSmear(P.atkUp ? 'up' : (P.combo===2 && !P.atkAir ? 'fin' : (((!P.atkAir && P.combo===1)||(P.atkAir && P.airCombo===1)) ? 'back' : 'fore')));
+     triggerSmear(P.atkUp ? 'up' : ((P.atkSpike || (P.combo===2 && !P.atkAir)) ? 'fin' : (((!P.atkAir && P.combo===1)||(P.atkAir && P.airCombo===1)) ? 'back' : 'fore')));
    }
    // Trigger golden ground spark ring at the impact peak of the 3rd-hit Overhead Finisher!
    if(!P.atkAir && !P.atkUp && P.combo===2 && at>=0.40 && at<=0.46 && P.slamFx<=0 && P.grounded){
@@ -7237,7 +7338,7 @@ function update(dt,t){
      if(nextType==='up') startUpHit(true);
      else launchSwingNow(true);
    } else if(P.atk<=0){
-     P.atk=0; P.atkUp=false;
+     P.atk=0; P.atkUp=false; P.atkSpike=false;
      if(P.atkBuf>0 && P.atkBufType){
        const nextType = P.atkBufType;
        P.atkBuf = 0; P.atkBufType = '';
@@ -7249,8 +7350,8 @@ function update(dt,t){
  const upAtk    = P.atk>0 && P.atkUp;
  const airAtk   = P.atk>0 && P.atkAir && !P.atkUp;
  const gndAtk   = P.atk>0 && !P.atkAir && !P.atkUp;
- const isBackhand = (gndAtk && P.combo===1) || (airAtk && P.airCombo===1);
- const isFinisher = gndAtk && P.combo===2;
+ const isBackhand = !P.atkSpike && ((gndAtk && P.combo===1) || (airAtk && P.airCombo===1));
+ const isFinisher = (gndAtk && P.combo===2) || (P.atk>0 && P.atkSpike);
 
  // Snappy hand-keyed anticipation -> whip -> follow-through curve (never linear or robotic!)
  const swingNorm = P.atk>0 ? evalCurve(at, [[0.0,0.0],[0.15,-0.18],[0.54,1.12],[0.80,1.02],[1.0,0.96]]) : 0;
@@ -7682,7 +7783,7 @@ function update(dt,t){
      tLSX = tLSX*(1-env) + (-0.12 + 0.74*swingNorm - tbX*0.4)*env;
      tLSZ = tLSZ*(1-env) + 0.54*env;
      tLEX = tLEX*(1-env) - 0.60*env;
-   } else if(airAtk){
+   } else if(airAtk && !isFinisher){
      const airYaw = (isBackhand ? (1.05 - 2.25*swingNorm) : (-1.05 + 2.25*swingNorm))*env;
      const airDip = (-0.22 + 0.62*swingNorm)*env;
      tuYaw   += airYaw;
@@ -7752,12 +7853,15 @@ function update(dt,t){
 
  if((onHang || onHook) && nav.obj){
    if(onHook){
-     _vWireAxis.copy(nav.hookAxis);
+     const L_h = 2.65;
+     const oyH = -Math.sqrt(Math.max(0.55, L_h*L_h - nav.hookX*nav.hookX - nav.hookZ*nav.hookZ));
+     _vDir.set(nav.hookX, oyH, nav.hookZ).normalize();
+     _qPend.setFromUnitVectors(_vDownY, _vDir);
    } else {
      const wdL = Math.hypot(nav.obj.dir.x, nav.obj.dir.z) || 1;
      _vWireAxis.set(nav.obj.dir.x/wdL, 0, nav.obj.dir.z/wdL);
+     _qPend.setFromAxisAngle(_vWireAxis, nav.pendAng);
    }
-   _qPend.setFromAxisAngle(_vWireAxis, nav.pendAng);
    _qFace.setFromAxisAngle(_yAxis, P.face);
    rig.quaternion.copy(_qPend).multiply(_qFace);
  } else {
@@ -7961,13 +8065,22 @@ function update(dt,t){
    if(g.dead){
      if(g.koT > 0){
        g.koT -= dt;
-       g.vy -= 22*dt;
+       g.vy -= (g.spiked && !g.spikeHitFloor ? 38 : 22)*dt;
        g.pos.x += g.vx*dt; g.pos.y += g.vy*dt; g.pos.z += g.vz*dt;
-       g.spinA += dt*14;
+       if(g.spiked && !g.spikeHitFloor && g.pos.y <= g.baseY){
+         g.pos.y = g.baseY; g.spikeHitFloor = true;
+         g.vx *= 0.25; g.vz *= 0.25; g.vy = 4.2;
+         slamRing.position.set(g.pos.x, g.baseY + 0.08, g.pos.z);
+         slamRing.scale.setScalar(0.85); slamRing.material.color.setHex(0xffc848); P.slamFx = 0.34;
+         triggerDust(g.pos.x, g.baseY, g.pos.z, g.heavy ? 2.1 : 1.65);
+         P.camShake = Math.max(P.camShake, 0.22);
+         SFX.slam();
+       }
+       g.spinA += dt*(g.spiked ? 18 : 14);
        g.g.position.copy(g.pos);
        g.g.rotation.set(g.spinA*0.5, g.face + g.spinA, g.spinA*0.35);
-       const sFrac = Math.max(0.05, g.koT / 0.48);
-       g.g.scale.set(g.sx*sFrac, g.sy*sFrac, g.sz*sFrac);
+       const sFrac = g.spiked ? Math.max(0.05, Math.min(1, g.koT / 0.36)) : Math.max(0.05, g.koT / 0.48);
+       g.g.scale.set(g.sx*sFrac, g.sy*(g.spikeHitFloor ? sFrac*0.55 : sFrac), g.sz*sFrac);
        if(g.koT <= 0){
          g.g.visible = false;
          snapBurst.position.set(g.pos.x, g.pos.y+0.8, g.pos.z);
@@ -7989,17 +8102,18 @@ function update(dt,t){
    }
    let moving = 0;
 
+   if(g.launchedT > 0) g.launchedT = Math.max(0, g.launchedT - dt);
    if(g.airborne){
-     // Floaty Sly 2 Air-Juggle Physics (hangs cleanly ~1.2s after an Up-Hit so you can jump up and combo them!)
-     g.vy -= 18.5 * dt;
+     // Floaty Sly 2 Air-Juggle Physics (hangs cleanly ~1.4s after an Up-Hit so Up-Hit -> Swing Slam Spike connects effortlessly!)
+     g.vy -= (g.launchedT > 0 ? 15.2 : 18.5) * dt;
      g.pos.x += g.vx * dt; g.pos.y += g.vy * dt; g.pos.z += g.vz * dt;
-     g.vx *= Math.exp(-1.2*dt); g.vz *= Math.exp(-1.2*dt);
+     g.vx *= Math.exp(-2.2*dt); g.vz *= Math.exp(-2.2*dt);
      g.spinA += dt * 7.5;
      if(g.teleRing) g.teleRing.visible = false;
      const onHomeRoof = (g.pos.x >= minX-0.9 && g.pos.x <= maxX+0.9 && g.pos.z >= minZ-0.9 && g.pos.z <= maxZ+0.9);
      if(onHomeRoof && g.vy <= 0 && g.pos.y <= g.baseY){
        g.pos.y = g.baseY; g.vy = 0; g.vx *= 0.3; g.vz *= 0.3;
-       g.airborne = false; g.spinA = 0; g.stunT = Math.max(g.stunT, 0.38);
+       g.airborne = false; g.launchedT = 0; g.spinA = 0; g.stunT = Math.max(g.stunT, 0.38);
        triggerDust(g.pos.x, g.baseY, g.pos.z, g.heavy ? 1.25 : 0.85);
      } else if(g.pos.y < g.baseY - 12){
        // Knocked completely off the rooftop -> ring-out KO!
@@ -8363,8 +8477,10 @@ function update(dt,t){
      caneHand.getWorldQuaternion(_qHandW);
 
      _vGy.set(0, 1, 0).applyQuaternion(_qPend).normalize(); // up along pendulum rod
-     if(onHook) _vGx.copy(nav.hookAxis);
-     else _vGx.copy(nav.obj.dir).addScaledVector(_vGy, -nav.obj.dir.dot(_vGy));
+     if(onHook){
+       _vGx.set(Math.cos(P.face), 0, -Math.sin(P.face));
+       _vGx.addScaledVector(_vGy, -_vGx.dot(_vGy));
+     } else _vGx.copy(nav.obj.dir).addScaledVector(_vGy, -nav.obj.dir.dot(_vGy));
      if(_vGx.lengthSq() < 0.01) _vGx.set(1, 0, 0);
      _vGx.normalize();
      _vGz.crossVectors(_vGx, _vGy).normalize();
@@ -8493,7 +8609,7 @@ function update(dt,t){
    if(_hudC.lb!==lbH){_hudC.lb=lbH; _elLure.innerHTML=lbH;}
  }
  const navLabel = canePulling ? 'Cane Hook!' : (nav.mode==='takedown' ? 'Dive Takedown!' : (onHook ? 'Lamp Swing!' : (onSpire ? 'Spire Perch' : (onRail ? (nav.grinding?'Boot Slide':'Tightrope') : (onHang ? (Math.abs(nav.obj.dir.y)>0.04?'Cane Zipline':(Math.abs(nav.pendAng)>0.16?'Wire Swing':'Cane Hang')) : (onPipe ? (nav.climbVel<-0.8?'Pipe Slide':'Climbing Pipe') : (onLedge ? (nav.cornerT>0?'Corner Wrap':(nav.shimmyDir?'Ledge Shimmy':'Ledge Hang')) : (onMantle ? 'Mantling' : (P.gliding ? (P.upg.glider?'Turbo Glide':'Paragliding') : '')))))))));
- const atkLabel = upAtk ? 'Up-Hit' : (airAtk ? 'Air Slash' : (gndAtk ? (isFinisher ? 'Slam!' : (isBackhand ? 'Backhand' : 'Swing')) : ''));
+ const atkLabel = upAtk ? 'Up-Hit' : (P.atk>0 && P.atkSpike ? 'Slam Spike!' : (airAtk ? 'Air Slash' : (gndAtk ? (isFinisher ? 'Slam!' : (isBackhand ? 'Backhand' : 'Swing')) : '')));
  const sTxt = (P.bino ? 'Binocucom' : (P.rollT>0 ? (P.upg.roll?'Shadow Roll!':'Dodge Roll') : (P.diving ? 'Dive-Slam!' : (atkLabel || navLabel || (P.pivotT>0 ? 'Pivot Turn!' : (P.skidT>0 ? 'Skid Stop' : (P.stealthed ? 'Smoke Stealth' : (!P.grounded?(P.jumps>=3?'Triple Jump!':(P.jumps===2?'Double jump':P.vel.y>0?'Jumping':'Falling')):(mag?(mag>.55?'Running':'Walking'):'Idle')))))))));
  if(_hudC.state!==sTxt){_hudC.state=sTxt; _elState.textContent=sTxt;}
  const spTxt = sp.toFixed(1)+' m/s';
