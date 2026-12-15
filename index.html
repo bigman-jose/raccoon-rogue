@@ -8050,6 +8050,7 @@ const _hudC  = {state:'',speed:'',clue:'',gold:'',style:'',surge:'',guard:'',pip
 const _elSpdFx=$('speedFx'), _elSlyM=$('slyMeter'), _elHpArc=$('slyHpArc'), _elJumpArc=$('slyJumpArc'), _elState=$('state'), _elSpeed=$('speed'), _elClue=$('clueNum'), _elGold=$('goldHud'), _elStyle=$('styleHud'), _elSurge=$('surgeHud'), _elGuard=$('guardHud'), _elSmoke=$('smokeBtn'), _elLure=$('lureBtn'), _elComp=$('compass'), _elCompLbl=$('compLbl'), _elCompTrk=$('compTrack'), _elBoss=$('bossBar'), _elBossTxt=$('bossHpTxt'), _elBossFill=$('bossFill');
 
 function update(dt,t){
+ const p=P.pos;
  if(P.tnOpen || P.jbOpen) return;
  // Subtle combat micro-hitstop (pauses physics/anim for 2-3 frames on impact while keeping spark & HUD alive!)
  if(P.hitStop > 0){
@@ -8757,7 +8758,6 @@ function update(dt,t){
  let wx=fxd*iy+rxd*ix,wz=fzd*iy+rzd*ix;const wl=Math.hypot(wx,wz)||1;wx/=wl;wz/=wl;
  if(mag&&!P.t0)P.t0=t;
 
- const p=P.pos;
  let sp=0, turn=0, braking=false;
  const nav=P.nav;
 
