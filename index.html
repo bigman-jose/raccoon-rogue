@@ -2408,7 +2408,7 @@ const P={
     mode:'none',obj:null,t:0,y:0,snapT:0,snapDur:0.11,
     from:new T.Vector3(),to:new T.Vector3(),
     cd:0,lastId:'',climbPh:0,climbVel:0,railSpd:0,grinding:false,pendAng:0,pendVel:0,hangSwing:0,wirePt:new T.Vector3(),burstT:0,useBuf:0,
-    latchSpin:0,snapArc:0.28,
+    latchSpin:0,snapArc:0.28,canePull:0,
     ledgePushT:0,ledgeNx:0,ledgeNz:0,ledgeTop:0,ledgeCd:0
   },
   near:null,
@@ -2551,10 +2551,12 @@ function findNearestBlueSparkle(){
         if(relY > 0.6 && solidBlocksBetween(p.x, p.y, p.z, cx, cy+0.2, cz)) continue;
         const sc = hd*1.12 + Math.abs(relY)*0.25 + 0.08;
         if(sc<bestScore){bestScore=sc;best={type:'rail',obj:rl,t,relY,snapPos:new T.Vector3(cx,cy,cz)};}
-      } else if(hd < 1.95 && relY < -0.55 && relY >= -3.95){
+      } else if(hd < 2.25 && relY < -0.55 && relY >= -4.25){
         const wirePt=new T.Vector3(cx,cy,cz);
-        const sc = hd + Math.abs(relY + 2.3)*0.45 + 0.14;
-        if(sc<bestScore){bestScore=sc;best={type:'hang',obj:rl,t,relY,wirePos:wirePt,snapPos:new T.Vector3(cx,cy-2.86,cz)};}
+        if(!solidBlocksBetween(p.x, p.y+0.6, p.z, cx, cy, cz)){
+          const sc = hd + Math.abs(relY + 2.3)*0.40 + 0.14;
+          if(sc<bestScore){bestScore=sc;best={type:'hang',obj:rl,t,relY,wirePos:wirePt,snapPos:new T.Vector3(cx,cy-2.86,cz)};}
+        }
       }
     }
   }
@@ -2583,8 +2585,8 @@ function findNearestBlueSparkle(){
     const frontDot = dx*pp.nx + dz*pp.nz;
     const relTop = p.y - pp.topY;
     const py=Math.max(pp.botY+0.2, Math.min(pp.topY-0.55, p.y+0.35));
-    const maxPipeR = (airborne && relTop > 0) ? (1.30 + Math.min(1.10, relTop * 0.35)) : 1.25;
-    if(hd < maxPipeR && frontDot > -0.15 && p.y >= pp.botY-0.12 && p.y <= (airborne ? pp.topY+2.20 : pp.topY-0.25)){
+    const maxPipeR = (airborne && relTop > 0) ? (2.05 + Math.min(0.85, relTop * 0.30)) : 2.05;
+    if(hd < maxPipeR && frontDot > -0.18 && p.y >= pp.botY-0.12 && p.y <= (airborne ? pp.topY+2.20 : pp.topY-0.25)){
       const sc = hd + (relTop>0 ? relTop*0.30 : 0) + 0.08;
       if(sc<bestScore){
         bestScore=sc;
@@ -2670,20 +2672,24 @@ function startMantle(){
 function attachToNav(cand){
   const wasAirborne = !P.grounded;
   if(P.gliding) setGlide(false);
+  const prevVx=P.vel.x, prevVz=P.vel.z;
   P.nav.mode = cand.type;
   P.nav.obj  = cand.obj;
   P.nav.from.copy(P.pos);
   P.nav.to.copy(cand.snapPos);
-  const snapDist = P.pos.distanceTo(cand.snapPos);
+  const rawDist = P.pos.distanceTo(cand.snapPos);
   const aboveTarget = wasAirborne && cand.type!=='hang' && (P.pos.y - cand.snapPos.y) > 0.30;
-  // Smooth, fluid airborne-above 360° lock-on settle (scales naturally with height & distance!)
+  // Cane-length reach-and-pull when latching onto a pipe or falling into a hang-wire from a cane's distance (~1.1-2.3m)!
+  const useCanePull = !aboveTarget && (cand.type==='pipe' || cand.type==='hang') && rawDist > 1.05;
+  P.nav.canePull  = useCanePull ? 1 : 0;
   P.nav.latchSpin = aboveTarget ? 1 : 0;
-  P.nav.snapDur   = aboveTarget ? Math.max(0.24, Math.min(0.46, 0.18 + snapDist * 0.052)) : Math.max(0.11, Math.min(0.20, 0.10 + snapDist * 0.03));
+  P.nav.snapDur   = aboveTarget
+    ? Math.max(0.24, Math.min(0.44, 0.18 + rawDist * 0.048))
+    : (useCanePull ? Math.max(0.18, Math.min(0.28, 0.13 + rawDist * 0.06)) : Math.max(0.11, Math.min(0.20, 0.10 + rawDist * 0.03)));
   P.nav.snapT     = P.nav.snapDur;
-  P.nav.snapArc   = aboveTarget ? Math.max(0.18, 0.44 - Math.max(0, P.pos.y - cand.snapPos.y)*0.06) : 0.24;
+  P.nav.snapArc   = aboveTarget ? Math.max(0.16, 0.38 - Math.max(0, P.pos.y - cand.snapPos.y)*0.05) : (useCanePull ? 0.10 : 0.24);
   P.nav.t = cand.t || 0;
   P.nav.y = cand.y || cand.snapPos.y;
-  const prevVx=P.vel.x, prevVz=P.vel.z;
   P.nav.railSpd = 0;
   P.nav.grinding = false;
   P.nav.climbVel = 0;
@@ -2696,12 +2702,23 @@ function attachToNav(cand){
   P.idleT=0; P.idleAct=0;
   if(cand.type==='pipe'){
     P.face = Math.atan2(-cand.obj.nx, -cand.obj.nz);
-    setCaneBack(true);
+    // Keep cane in right hand during the cane-pull so you visibly see the golden hook reel Sly onto the pipe!
+    setCaneBack(!useCanePull);
   } else if(cand.type==='rail'){
+    const rl = cand.obj;
     const fx_=Math.sin(P.face), fz_=Math.cos(P.face);
-    const sgn = (fx_*cand.obj.dir.x + fz_*cand.obj.dir.z) >= 0 ? 1 : -1;
-    P.face = Math.atan2(cand.obj.dir.x*sgn, cand.obj.dir.z*sgn);
-    P.nav.railSpd = prevVx*cand.obj.dir.x + prevVz*cand.obj.dir.z;
+    const alongVel = prevVx*rl.dir.x + prevVz*rl.dir.z;
+    const sgn = Math.abs(alongVel) > 0.6 ? (alongVel >= 0 ? 1 : -1) : ((fx_*rl.dir.x + fz_*rl.dir.z) >= 0 ? 1 : -1);
+    P.face = Math.atan2(rl.dir.x*sgn, rl.dir.z*sgn);
+    // Preserve forward entry momentum into the wire run (never brake Sly to a halt mid-air!)
+    const entrySpd = Math.abs(alongVel) > 0.5 ? alongVel : sgn * Math.hypot(prevVx, prevVz) * 0.85;
+    P.nav.railSpd = entrySpd;
+    if(aboveTarget && Math.abs(entrySpd) > 0.4){
+      // Project wire touch-down point forward along Sly's momentum arc so he lands in stride!
+      const leadT = Math.max(0.03, Math.min(0.97, P.nav.t + (entrySpd * P.nav.snapDur * 0.82) / rl.len));
+      P.nav.t = leadT;
+      P.nav.to.set(rl.a.x + rl.dir.x*leadT*rl.len, rl.a.y + rl.dir.y*leadT*rl.len, rl.a.z + rl.dir.z*leadT*rl.len);
+    }
   } else if(cand.type==='hang'){
     const rl=cand.obj;
     const isSloped = Math.abs(rl.dir.y) > 0.04;
@@ -2755,6 +2772,7 @@ function detachNav(cdTime=0.24){
   P.nav.obj = null;
   P.nav.snapT = 0;
   P.nav.latchSpin = 0;
+  P.nav.canePull = 0;
   P.nav.railSpd = 0;
   P.nav.grinding = false;
   P.nav.pendAng = 0;
@@ -3253,9 +3271,13 @@ function update(dt,t){
      if(nav.snapT<=0 && nav.mode!=='ledge'){
        p.copy(nav.to);
        if(nav.latchSpin){
-         P.landW = 0.42; P.sq = 0.20;
+         P.landW = 0.34; P.sq = 0.16;
          nav.latchSpin = 0;
          SFX.step(true);
+       }
+       if(nav.canePull){
+         nav.canePull = 0;
+         if(nav.mode==='pipe') setCaneBack(true);
        }
      }
    } else if(nav.mode==='ledge'){
@@ -3692,7 +3714,24 @@ function update(dt,t){
  // Smooth 360° airborne latch spin angle while settling onto a spire, wire, or pipe!
  const latchSpinA = (snapping && nav.latchSpin) ? (smoothstep(0.0, 0.92, 1 - nav.snapT/Math.max(1e-4, nav.snapDur)) * Math.PI * 2) : 0;
 
- if(snapping){
+ if(snapping && nav.canePull){
+   // Signature Sly Cooper Cane-Hook & Reel-In: reaches golden cane up-forward to snag pipe/wire, then pulls chest in!
+   poseRate = 30;
+   const su = 1 - nav.snapT/Math.max(1e-4, nav.snapDur);
+   const pull = smoothstep(0.15, 0.95, su);
+   tbY = 0.88 + 0.04*pull;
+   tbX = 0.26 - 0.12*pull;
+   tuPitch = -0.14*(1-pull) + 0.06*pull;
+   tuYaw   = -0.28*(1-pull);
+   // Right cane arm reaches straight up-forward to hook target, then reels into chest
+   tRSX = (-2.68 + 1.05*pull) - tbX; tRSZ = -0.16; tREX = -0.18 - 0.72*pull;
+   // Free left arm trails back for athletic counterbalance, then reaches forward to grip pipe
+   tLSX = (0.35 - 1.95*pull) - tbX; tLSZ = 0.42 - 0.62*pull; tLEX = -0.45 - 0.42*pull;
+   tLHX = (-0.65 - 0.30*pull) - tbX; tLHZ = 0.16; tLKX = 1.15 + 0.30*pull; tLFX = 0.25; tLFY = 0;
+   tRHX = (-0.35 - 0.55*pull) - tbX; tRHZ =-0.16; tRKX = 0.85 + 0.58*pull; tRFX = 0.25; tRFY = 0;
+   thX = -0.32*(1-pull) - 0.16*pull; thY = 0.18*(1-pull); tEarP = -0.22;
+
+ } else if(snapping){
    poseRate = 28;
    const su = 1 - nav.snapT/Math.max(1e-4, nav.snapDur);
    const openOut = smoothstep(0.55, 1.0, su); // tucked during the 360°, then opens smoothly to catch the wire/spire!
@@ -3859,36 +3898,36 @@ function update(dt,t){
    // ==================== CORE LOCOMOTION (Fluid Sly 2 / Sly 3 Motion Matched to Both Reference Videos!) ====================
    const safeT = Number.isFinite(turn) ? turn : 0;
 
-   // --- 1. Pelvis & 3-Axis Overlapping Spine (Living Crouchy Ready-to-Leap Stance -> Sleek Prowling Sprint -> Jump!) ---
+   // --- 1. Pelvis & 3-Axis Overlapping Spine (Lower, Forward-Leaning Sly Sprint + Springy Ready-to-Leap Crouch!) ---
    const crouchPulse = Math.sin(t*2.8)*0.020*idleW;
    const weightShift = Math.sin(t*1.35)*0.048*idleW;
    const idleLean = 0.58 + 0.06*alertShift - crouchPulse*1.1;
-   const moveLean = 0.42*(1-n) + 0.58*n;
+   const moveLean = 0.52*(1-n) + 0.78*n; // low, sleek forward-leaning Sly sprint matched to reference shots!
    const gndLean  = idleLean*idleW + moveLean*(1-idleW) + landDip + brakeLean*0.45;
    const airLean  = (0.24*ascentW + 0.06*apexW - 0.14*(1-ascentW))*(1-flipEnv) + 0.38*flipEnv;
    tbX = gndLean*(1-aw) + airLean*aw;
 
-   const runBounce = Math.abs(Math.sin(ph))*0.082*k*gait*(1-aw);
+   const runBounce = Math.abs(Math.sin(ph))*0.048*k*gait*(1-aw);
    const idleY     = 0.683 - 0.022*alertShift + crouchPulse;
-   const moveY     = 0.865*(1-n) + 0.928*n + runBounce;
+   const moveY     = 0.865*(1-n) + 0.922*n + runBounce;
    const gndY      = idleY*idleW + moveY*(1-idleW) - landDip*0.48 - (P.grounded?P.sq*.20:0);
    tbY = gndY*(1-aw) + 0.94*aw;
 
-   const runTwist = Math.sin(ph)*0.24*k*gait*(1-aw);
+   const runTwist = Math.sin(ph)*0.28*k*gait*(1-aw);
    tbYRot = runTwist + weightShift*1.35;
    const bankTurn = -Math.max(-0.34, Math.min(0.34, safeT*0.020))*k*(1-aw*0.35);
    tbZ = bankTurn + weightShift*0.72;
 
-   // Overlapping upper-spine flex: delayed breathing wave & counter-roll in crouch, sleek lean in sprint!
-   tuPitch = (0.055*Math.sin(t*2.8 - 0.55)*idleW + (0.06 + 0.08*n)*(1-idleW) + P.landLag*0.16)*(1-aw) + (-0.10*ascentW + 0.12*(1-ascentW))*aw;
-   tuYaw   = -runTwist*0.54 + Math.sin(t*0.78)*0.10*idleW - weightShift*0.65;
-   tuRoll  = bankTurn*0.45 - weightShift*0.95 + Math.sin(ph)*0.055*k*gait*(1-aw);
+   // Overlapping upper-spine flex: sleek forward-leaning chase/dash posture with natural counter-twist!
+   tuPitch = (0.055*Math.sin(t*2.8 - 0.55)*idleW + (0.08 + 0.10*n)*(1-idleW) + P.landLag*0.16)*(1-aw) + (-0.10*ascentW + 0.12*(1-ascentW))*aw;
+   tuYaw   = -runTwist*0.58 + Math.sin(t*0.78)*0.10*idleW - weightShift*0.65;
+   tuRoll  = bankTurn*0.45 - weightShift*0.95 + Math.sin(ph)*0.065*k*gait*(1-aw);
 
-   // --- 2. Legs (Verified 0.000m Glued-Sole Springy Ready-to-Leap Crouch -> Bounding Sprint -> Split-Leg Jump!) ---
+   // --- 2. Legs (Even Longer Stride Reach + Forward Prowling Dash + Glued-Sole Crouch!) ---
    const standLunge = (gndAtk && idleW>0.55) ? Math.sin(Math.min(1,at/0.75)*Math.PI)*0.22 : 0;
    function calcLeg(s){
      const q       = ph + (s>0 ? 0 : Math.PI);
-     const amp     = (0.40 + 0.98*k)*gait;
+     const amp     = (0.44 + 1.22*k)*gait; // longer leg swing arc for big stretching strides!
      const backExt = Math.max(0, -Math.sin(q))*gait*k;
 
      // Coiled ready-to-leap crouch: knee & hip flex in exact FK sync with `crouchPulse` so soles stay glued to roof!
@@ -3896,13 +3935,13 @@ function update(dt,t){
      const iK  = (s>0 ? ( 1.66 + standLunge*0.45) : ( 1.74 - standLunge*0.35)) - crouchPulse*4.2 + 0.07*alertShift;
      const iZ  = s*((s>0?0.24:0.25) + 0.025*alertShift)*idleW;
 
-     // Bounding Sly 2/3 Sprint Stride (sharp rear heel kick + brisk front knee drive!)
-     const runHip  = -Math.sin(q)*amp - 0.54*n - tbX + 0.36*backExt - landDip*1.5;
-     const runKnee = Math.max(0, Math.cos(q-0.22))*(0.38 + 1.54*k)*gait + 0.94*n - 0.60*backExt + landDip*2.4;
+     // Longer forward-leaning Sly dash stride (extended front reach + strong rear push-off kick!)
+     const runHip  = -Math.sin(q)*amp - 0.64*n - tbX + 0.44*backExt - landDip*1.5;
+     const runKnee = Math.max(0, Math.cos(q-0.22))*(0.42 + 1.62*k)*gait + 0.98*n - 0.58*backExt + landDip*2.4;
 
      const gH  = runHip*(1-idleW) + iH*idleW;
      const gK  = runKnee*(1-idleW) + iK*idleW;
-     const gF  = -(tbX + gH + gK)*(idleW>0.5 ? 1.0 : 0.75) + 0.38*backExt*(1-idleW);
+     const gF  = -(tbX + gH + gK)*(idleW>0.5 ? 1.0 : 0.72) + 0.36*backExt*(1-idleW);
      const gFY = s*(0.38*idleW);
 
      // Expressive Video-Matched Jump Legs (high front knee drive + sweeping trail leg -> tight double-jump tuck!)
@@ -3925,8 +3964,8 @@ function update(dt,t){
    [tRHX, tRHZ, tRKX, tRFX, tRFY] = calcLeg(-1);
 
    // --- 3. Arms (Wide Ready Idle -> Brisk Sprint Pump -> ICONIC VIDEO-MATCHED "ARMS-UP Y" JUMP!) ---
-   const swL = Math.sin(ph)*(0.62 + 0.72*k)*gait;
-   const swR = Math.sin(ph + Math.PI)*(0.54 + 0.56*k)*gait;
+   const swL = Math.sin(ph)*(0.68 + 0.84*k)*gait;
+   const swR = Math.sin(ph + Math.PI)*(0.60 + 0.66*k)*gait;
    const landFlare = P.landLag*0.32*(1-aw);
 
    const lIdleSX = (-0.38 - 0.08*alertShift + Math.sin(t*2.8 - 0.65)*0.085) - tbX;
@@ -4317,7 +4356,10 @@ function update(dt,t){
    player.updateMatrixWorld(true);
    let tgtP, tgtY, tgtS, tgtSl;
 
-   if(onHang){
+   if(nav.snapT>0 && nav.canePull){
+     // Extended forward-upward cane hook reach during cane-pull reel-in!
+     tgtP = 0.52; tgtY = 0.0; tgtS = 0.0; tgtSl = 0.68;
+   } else if(onHang){
      // Hold near lower-mid shaft (cSlide = 0.42) so shaft & hook rise cleanly clear of head/cap!
      tgtP = 0.0; tgtY = 0.0; tgtS = Math.PI*0.5; tgtSl = 0.42;
    } else if(onSpire){
@@ -4332,8 +4374,8 @@ function update(dt,t){
    } else {
      const swCane = Math.sin(ph + Math.PI)*k*gait;
      const idleP = 1.24 + 0.05*alertShift, idleY = 0.12, idleS = 0.30, idleSl = 0.24;
-     const runP  = 1.24*(1-n) + 1.38*n + swCane*0.28;
-     const runY  = 0.08 + swCane*0.16;
+     const runP  = 1.28*(1-n) + 1.48*n + swCane*0.30;
+     const runY  = 0.10 + swCane*0.18;
      const runS  = 0.26*(1-n) + 0.22*n;
      const gndP  = runP*(1-idleW) + idleP*idleW;
      const gndY  = runY*(1-idleW) + idleY*idleW;
