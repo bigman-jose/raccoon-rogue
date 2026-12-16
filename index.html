@@ -2215,6 +2215,7 @@ const sparkleTex=(()=>{
 let museumVault = null;
 const museumArtifacts = [];
 let museumOverride = null;
+const sparkleAnims=[]; // declared early: launch cannons register sparkles during startup
 const cannons = [];
 const fireworkCrates = [], fwRockets = [], fwSparks = [];
 
@@ -3526,7 +3527,7 @@ const targets=[]; // Populated with 20 sculpted Crimson Sly-Model Patrolling Gua
 // ---------- Sly Cooper Blue-Sparkle Traversal Props (29 Spires, 44 Wires/Ziplines, 16 Pipes & 30 Green Clue Bottles) ----------
 const ironM=M(0x232838,.55,.45), ironLightM=M(0x46506e,.5,.4);
 const spireGoldM=M(0xe6b832,.35,.65);
-const spires=[], rails=[], pipes=[], hooks=[], sparkleAnims=[];
+const spires=[], rails=[], pipes=[], hooks=[];
 // Shared static prop geometries (reused across all spires, rails & pipes -> tiny VRAM & fast draw!)
 const _spBaseG=new T.CylinderGeometry(.22,.34,.45,7), _spShaftG=new T.CylinderGeometry(.065,.11,1,7);
 const _spRingG=new T.TorusGeometry(.18,.032,6,12), _spTipG=new T.ConeGeometry(.09,.44,7);
@@ -9316,6 +9317,7 @@ const _elSpdFx=$('speedFx'), _elSlyM=$('slyMeter'), _elHpArc=$('slyHpArc'), _elJ
 
 function update(dt,t){
  const p=P.pos;
+ const nav=P.nav; // declared up front: the moving-platform loop below reads it before the old declaration
  if(P.tnOpen || P.jbOpen) return;
  // Subtle combat micro-hitstop (pauses physics/anim for 2-3 frames on impact while keeping spark & HUD alive!)
  if(P.hitStop > 0){
@@ -10231,7 +10233,6 @@ function update(dt,t){
  if(mag&&!P.t0)P.t0=t;
 
  let sp=0, turn=0, braking=false;
- const nav=P.nav;
 
  // ==================== MODE A: SPECIAL TRAVERSAL (SPIRE / WIRE / PIPE / LEDGE / MANTLE) ====================
  if(nav.mode!=='none'){
