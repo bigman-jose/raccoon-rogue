@@ -308,6 +308,7 @@ button{font-family:inherit}
         <div class="jbItem"><div><h3>2. Smuggler Tunnel Sweep</h3><p>Drop to street level, raid all 3 Underground Smuggler Tunnel Safes, and extract to the Cooper Van.</p></div><button class="jbGo" data-job="tunnels">START · +65G</button></div>
         <div class="jbItem"><div><h3>3. Crow Sniper Purge</h3><p>Climb vantage towers or parry laser bolts to knock out all 5 Rooftop Crow Snipers across Paris.</p></div><button class="jbGo" data-job="snipers">START · +75G</button></div>
         <div class="jbItem"><div><h3>4. Skyline Ring Dash</h3><p>Timed 10-ring aerial &amp; tunnel parkour course through lamp hooks, Cooper Alley Tunnel, springs &amp; ziplines!</p></div><button class="jbGo" data-job="rings">START · +60G</button></div>
+        <div class="jbItem"><div><h3>5. Clockwork Gear Heist</h3><p>Enter the Grand Clockwork Archive on East Ave, ride 5 spinning brass gears, crack the Chronometer Safe &amp; escape to the Van!</p></div><button class="jbGo" data-job="clockwork">START · +80G</button></div>
       </div>
     </div>
   </div>
@@ -810,7 +811,24 @@ const SFX=(()=>{
     ballBowl(){init();tone(160,64,0.16,'triangle',0.24,0);tone(620,1240,0.14,'sine',0.10,0.02);noise(0.14,1400,380,1.2,0.18,0);},
     pounce(){init();noise(0.22,1900,520,1.4,0.19,0);tone(360,920,0.16,'triangle',0.15,0);tone(880,1480,0.14,'sine',0.10,0.05);},
     obliterate(){init();noise(0.26,2800,480,1.1,0.18,0);tone(784,1568,0.16,'sine',0.11,0);tone(1174,2349,0.20,'triangle',0.09,0.06);},
-    wallAttach(){init();noise(0.06,680,260,1.8,0.075,0);tone(210,145,0.06,'triangle',0.065,0);}
+    wallAttach(){init();noise(0.06,680,260,1.8,0.075,0);tone(210,145,0.06,'triangle',0.065,0);},
+    boostRing(){
+      init();
+      [587, 880, 1174, 1760].forEach((f,i)=>tone(f, f*1.04, 0.16, 'triangle', 0.11, i*0.032));
+      noise(0.22, 950, 2800, 1.4, 0.14, 0);
+    },
+    discoDrop(){
+      init();
+      tone(160, 48, 0.34, 'sawtooth', 0.15, 0);
+      [330, 392, 494, 587, 659].forEach((f,i)=>tone(f, f*1.01, 0.14, 'triangle', 0.10, 0.04+i*0.055));
+      noise(0.18, 1600, 420, 1.3, 0.12, 0.02);
+    },
+    windmillBoost(){
+      init();
+      tone(140, 320, 0.42, 'sawtooth', 0.09, 0);
+      noise(0.55, 360, 1680, 1.2, 0.18, 0.02);
+      tone(440, 880, 0.28, 'sine', 0.09, 0.08);
+    }
   };
 })();
 
@@ -1239,7 +1257,6 @@ function block(x,z,w,d,h,base,col){
   // === INTENTIONAL ZONE B: THE GRAND SKY-RUN (3 Wide-Spaced Parisian Seine Waterfront Vista Towers — 22–34m Soaring Spans!) ===
   [
     [ 76.0,  24.0, 16.0, 16.0, 10.8, 2], // Seine Observatory Deck (East of Opera House)
-    [ 78.0, -28.0, 16.0, 20.0, 16.8, 4], // Grand Promenade Pavilion (East of EastTerr / EastBell)
     [ 76.0, -94.0, 16.0, 16.0, 24.4, 1], // Sky-Run Beacon Deck (East of EastLoft -> leads North to Cooper Vault!)
     // === ZONE C: COOPER VAULT APPROACH & EMPTY-SPACE EXPANSION (Northeast, Northwest & Southwest!) ===
     [ 76.0,-126.0, 24.0, 18.0, 26.0, 3], // Cooper Vault Forecourt Plaza (South entry to the Grand Cooper Vault Fortress!)
@@ -1898,6 +1915,256 @@ function makeCooperCrestTex(bgHex='#e8b828'){
 })();
 
 
+
+// ---------- DYNAMIC MOVERS ENGINE (Rotating Brass Clockwork Gears + Ridable Parisian Sky-Gondolas!) ----------
+const movers = [];
+let clockworkVault = null;
+const boostRings = [];
+
+function addSpinGear(parent, cx, y, cz, rad, angVel, colHex=0xe4b430){
+  const g = new T.Group(); g.position.set(cx, y, cz); parent.add(g);
+  const gearM = M(colHex, .38, .55), rimM = M(0x3a425e, .48, .50), hubGlowM = new T.MeshBasicMaterial({color:0x5ceeff});
+  const disc = new T.Mesh(new T.CylinderGeometry(rad, rad*0.96, 0.46, 18), gearM);
+  disc.position.y = -0.23; disc.receiveShadow = true; addInkOutline(disc, 0.014); g.add(disc);
+  const rim = new T.Mesh(new T.TorusGeometry(rad*0.76, 0.10, 6, 18), rimM);
+  rim.rotation.x = Math.PI/2; rim.position.y = 0.02; g.add(rim);
+  const nTeeth = Math.max(8, Math.round(rad * 3.6));
+  const toothGeo = new T.BoxGeometry(0.46, 0.40, 0.56);
+  for(let i=0;i<nTeeth;i++){
+    const a = (i/nTeeth)*Math.PI*2;
+    const th = new T.Mesh(toothGeo, gearM);
+    th.position.set(Math.sin(a)*(rad+0.16), -0.23, Math.cos(a)*(rad+0.16));
+    th.rotation.y = a; g.add(th);
+  }
+  const hub = new T.Mesh(new T.CylinderGeometry(0.55, 0.62, 0.54, 10), rimM); hub.position.y = -0.22; g.add(hub);
+  const core = new T.Mesh(new T.CylinderGeometry(0.32, 0.32, 0.58, 10), hubGlowM); core.position.y = -0.22; g.add(core);
+  const solid = {x:cx, z:cz, hw:rad, hd:rad, rad, isCircle:true, top:y, bottom:y-0.55, interior:true, vaultLedge:true, mover:null};
+  const mv = {type:'gear', g, solid, cx, y, cz, rad, ang:0, angVel, dx:0, dy:0, dz:0, vx:0, vz:0};
+  solid.mover = mv;
+  solids.push(solid);
+  movers.push(mv);
+  return mv;
+}
+
+function addSkyGondola(ax, az, bx, bz, y, spd=0.32, ph=0, name='Sky-Gondola'){
+  const g = new T.Group(); g.position.set(ax, y, az); world.add(g);
+  const blueM = M(0x2344a8, .50, .30), goldM2 = M(0xe6b62c, .35, .58), darkM = M(0x1f2438, .48, .52);
+  const winGlowM = new T.MeshBasicMaterial({color:0xffe494});
+  // Walkable flat top roof deck at local y = 0 (`solid.top = y`)!
+  const deck = new T.Mesh(new T.BoxGeometry(4.6, 0.32, 2.8), makeSlateDeckMat(4.6, 2.8));
+  deck.position.y = -0.16; deck.receiveShadow = true; deck.castShadow = true; g.add(deck);
+  const trim = new T.Mesh(new T.BoxGeometry(4.78, 0.16, 2.98), goldM2); trim.position.y = -0.04; g.add(trim);
+  for(const [sx,sz] of [[-2.15,-1.25],[2.15,-1.25],[-2.15,1.25],[2.15,1.25]]){
+    const st = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.58, 6), goldM2); st.position.set(sx, 0.29, sz); g.add(st);
+  }
+  const cab = new T.Mesh(new T.BoxGeometry(4.3, 2.15, 2.55), blueM); cab.position.y = -1.35; cab.castShadow = true; addInkOutline(cab, 0.018); g.add(cab);
+  const winF = new T.Mesh(new T.BoxGeometry(3.6, 0.85, 2.62), winGlowM); winF.position.y = -1.15; g.add(winF);
+  const winS = new T.Mesh(new T.BoxGeometry(4.38, 0.85, 1.85), winGlowM); winS.position.y = -1.15; g.add(winS);
+  const skirt = new T.Mesh(new T.BoxGeometry(4.45, 0.28, 2.68), goldM2); skirt.position.y = -2.36; g.add(skirt);
+  for(const sx of [-1.4, 1.4]){
+    const arm = new T.Mesh(new T.CylinderGeometry(0.055, 0.065, 3.4, 6), darkM);
+    arm.position.set(sx, 1.70, -1.25); g.add(arm);
+  }
+  const barTop = new T.Mesh(new T.BoxGeometry(3.1, 0.16, 0.22), darkM); barTop.position.set(0, 3.42, -1.25); g.add(barTop);
+  const wheel  = new T.Mesh(new T.CylinderGeometry(0.24, 0.24, 0.14, 10), goldM2); wheel.rotation.x = Math.PI/2; wheel.position.set(0, 3.55, -1.25); g.add(wheel);
+
+  const cY = y + 3.55, cZ = az - 1.25;
+  const len = Math.hypot(bx - ax, bz - az) + 5.0;
+  const cable = new T.Mesh(new T.CylinderGeometry(0.042, 0.042, len, 6), cableM);
+  cable.position.set((ax+bx)*0.5, cY, cZ); cable.rotation.z = Math.PI/2; world.add(cable);
+  for(const endX of [ax - 2.5, bx + 2.5]){
+    const pylonH = Math.max(4.0, (cY + 1.2) - STREET_Y);
+    const py = new T.Mesh(new T.CylinderGeometry(0.14, 0.22, pylonH, 7), darkM);
+    py.position.set(endX, STREET_Y + pylonH*0.5, cZ); world.add(py);
+    const orb = new T.Mesh(new T.SphereGeometry(0.24, 8, 6), winGlowM);
+    orb.position.set(endX, cY + 1.3, cZ); world.add(orb);
+  }
+
+  const solid = {x:ax, z:az, hw:2.35, hd:1.45, top:y, bottom:y-2.5, roof:true, mover:null};
+  const mv = {type:'tram', name, g, solid, ax, az, bx, bz, y, spd, ph, dx:0, dy:0, dz:0, vx:0, vz:0};
+  solid.mover = mv;
+  solids.push(solid);
+  movers.push(mv);
+  return mv;
+}
+
+// ---------- NEW WALK-IN VERTICAL INTERIOR: THE GRAND CLOCKWORK ARCHIVE (Grand Promenade 78, -28!) ----------
+(function buildClockworkArchive(){
+  const cx=78.0, cz=-28.0, outerW=16.0, outerD=20.0;
+  const xMin=70.0, xMax=86.0, zMin=-38.0, zMax=-18.0;
+  const inX0=71.2, inX1=84.8, inZ0=-36.8, inZ1=-19.2;
+  const floorY=STREET_Y, balY=11.4, roofY=16.8;
+  const hx=71.9, hz=-27.1, hw=3.2, hd=3.2; // 100% clear of both rooftop ramps, tower & spring!
+
+  const cwGrp = new T.Group(); world.add(cwGrp);
+  const fMat = facade(WALLS[4], 20, 28);
+  const stoneM = M(0x363252, .78), brassM = M(0xe2b22e, .36, .58), tealNeonM = new T.MeshBasicMaterial({color:0x4ceeff});
+  const goldNeonM = new T.MeshBasicMaterial({color:0xffe268});
+
+  // 1. Hollow Outer Tower Walls (y = -9.6..16.8) with a Grand 6m-wide West Street Archway (z = -31..-25, y = -9.6..-3.0)!
+  const addCWall=(wx, wz, ww, wd, y0=floorY, y1=roofY)=>{
+    const h = y1 - y0;
+    mesh(new T.BoxGeometry(ww, h, wd), fMat, wx, y0+h*0.5, wz, false);
+    solids.push({x:wx, z:wz, hw:ww*0.5, hd:wd*0.5, top:y1, bottom:y0, interior:true});
+  };
+  addCWall(85.4, cz, 1.2, outerD);                 // East wall [84.8..86.0]
+  addCWall(cx, -37.4, outerW, 1.2);                // North wall [-38.0..-36.8]
+  addCWall(cx, -18.6, outerW, 1.2);                // South wall [-19.2..-18.0]
+  addCWall(70.6, -34.5, 1.2, 7.0);                 // West-North wall [-38..-31]
+  addCWall(70.6, -21.5, 1.2, 7.0);                 // West-South wall [-25..-18]
+  addCWall(70.6, -28.0, 1.2, 6.0, -3.0, roofY);    // West Entrance Lintel above y=-3.0!
+
+  // Ornate West Street Clockwork Portal Arch & Glowing Sign!
+  for(const pz of [-31.0, -25.0]){
+    const pil = new T.Mesh(new T.BoxGeometry(1.5, 7.0, 0.9), stoneM); pil.position.set(69.8, floorY+3.5, pz); cwGrp.add(pil);
+    const orb = new T.Mesh(new T.SphereGeometry(0.32, 8, 6), tealNeonM); orb.position.set(69.8, floorY+7.25, pz); cwGrp.add(orb);
+  }
+  const pArch = new T.Mesh(new T.TorusGeometry(3.0, 0.22, 8, 20, Math.PI), brassM);
+  pArch.position.set(69.7, -3.4, -28.0); pArch.rotation.y = Math.PI/2; cwGrp.add(pArch);
+  {
+    const c=document.createElement('canvas'); c.width=384; c.height=96; const g2=c.getContext('2d');
+    g2.fillStyle='#141834'; g2.fillRect(0,0,384,96);
+    g2.strokeStyle='#4ceeff'; g2.lineWidth=6; g2.strokeRect(5,5,374,86);
+    g2.fillStyle='#ffe268'; g2.font='bold 30px Georgia,serif'; g2.textAlign='center'; g2.textBaseline='middle';
+    g2.fillText('CLOCKWORK ARCHIVE', 192, 48);
+    const tx=new T.CanvasTexture(c); tx.encoding=T.sRGBEncoding;
+    const sign=new T.Mesh(new T.PlaneGeometry(5.6, 1.4), new T.MeshBasicMaterial({map:tx}));
+    sign.position.set(69.7, -1.6, -28.0); sign.rotation.y = -Math.PI/2; cwGrp.add(sign);
+  }
+
+  // 2. Walkable Roof Deck (y = 16.8) split cleanly around the 3.2m x 3.2m Clockwork Skylight!
+  const addCRoof=(x0, x1, z0, z1)=>{
+    const sw=x1-x0, sd=z1-z0;
+    if(sw<0.15||sd<0.15) return;
+    const rx=(x0+x1)*0.5, rz=(z0+z1)*0.5;
+    mesh(new T.BoxGeometry(sw, 0.50, sd), makeSlateDeckMat(sw, sd), rx, roofY-0.25, rz, false);
+    solids.push({x:rx, z:rz, hw:sw*0.5, hd:sd*0.5, top:roofY, bottom:roofY-0.70, roof:true});
+  };
+  const hX0=hx-hw*0.5, hX1=hx+hw*0.5, hZ0=hz-hd*0.5, hZ1=hz+hd*0.5;
+  addCRoof(xMin-0.25, hX0, zMin-0.25, zMax+0.25);
+  addCRoof(hX1, xMax+0.25, zMin-0.25, zMax+0.25);
+  addCRoof(hX0, hX1, zMin-0.25, hZ0);
+  addCRoof(hX0, hX1, hZ1, zMax+0.25);
+  [[0,outerD/2+.1,outerW+.5,.28],[0,-outerD/2-.1,outerW+.5,.28],[outerW/2+.1,0,.28,outerD+.5],[-outerW/2-.1,0,.28,outerD+.5]].forEach(a=>{
+    mesh(new T.BoxGeometry(a[2],.22,a[3]), parapetCopingM, cx+a[0], roofY+.11, cz+a[1], false);
+  });
+
+  // Smashable Clockwork Skylight Dome (71.9, 16.8, -27.1)
+  const curbM=M(0x4a5270, .7);
+  mesh(new T.BoxGeometry(hw+0.44, 0.52, 0.22), curbM, hx, roofY+0.26, hZ0-0.11, false);
+  mesh(new T.BoxGeometry(hw+0.44, 0.52, 0.22), curbM, hx, roofY+0.26, hZ1+0.11, false);
+  mesh(new T.BoxGeometry(0.22, 0.52, hd), curbM, hX0-0.11, roofY+0.26, hz, false);
+  mesh(new T.BoxGeometry(0.22, 0.52, hd), curbM, hX1+0.11, roofY+0.26, hz, false);
+  const glassMat=new T.MeshStandardMaterial({color:0x5ceeff,emissive:0x14647a,emissiveIntensity:0.65,roughness:0.18,metalness:0.25,transparent:true,opacity:0.80});
+  const glassMesh=mesh(new T.BoxGeometry(hw-0.08, 0.24, hd-0.08), glassMat, hx, roofY+0.44, hz, false);
+  glassMesh.add(new T.Mesh(new T.BoxGeometry(hw-0.1,0.28,0.1), brassM), new T.Mesh(new T.BoxGeometry(0.1,0.28,hd-0.1), brassM));
+  const lidSolid={x:hx, z:hz, hw:hw*0.5+0.12, hd:hd*0.5+0.12, top:roofY+0.58, bottom:roofY, disabled:false, skylightLid:true};
+  solids.push(lidSolid);
+
+  // 3. Interior Floor, Entry Step, Glowing Rib Strips & High Horologist's Balcony (y = 11.4)!
+  const flrM = makeVaultFloorMat('#161b38', '#4ceeff', 14, 18);
+  const flr = new T.Mesh(new T.BoxGeometry(14.0, 0.24, 18.0), flrM);
+  flr.position.set(cx, floorY+0.04, cz); flr.receiveShadow=true; cwGrp.add(flr);
+  const stepB = new T.Mesh(new T.BoxGeometry(2.6, 1.8, 3.0), M(0x3a4262, .7));
+  stepB.position.set(72.6, floorY+0.9, -24.5); stepB.receiveShadow=true; cwGrp.add(stepB);
+  solids.push({x:72.6, z:-24.5, hw:1.3, hd:1.5, top:floorY+1.8, bottom:floorY, interior:true, vaultLedge:true});
+
+  const balN = new T.Mesh(new T.BoxGeometry(13.6, 0.65, 5.2), flrM);
+  balN.position.set(cx, balY-0.325, -34.2); balN.receiveShadow=true; cwGrp.add(balN);
+  solids.push({x:cx, z:-34.2, hw:6.8, hd:2.6, top:balY, bottom:balY-0.65, interior:true, vaultLedge:true, checkpoint:true});
+  const balW = new T.Mesh(new T.BoxGeometry(3.4, 0.65, 6.6), flrM);
+  balW.position.set(72.9, balY-0.325, -28.3); balW.receiveShadow=true; cwGrp.add(balW);
+  solids.push({x:72.9, z:-28.3, hw:1.7, hd:3.3, top:balY, bottom:balY-0.65, interior:true, vaultLedge:true});
+  const balTrim = new T.Mesh(new T.BoxGeometry(13.6, 0.16, 0.16), goldNeonM); balTrim.position.set(cx, balY+0.04, -31.65); cwGrp.add(balTrim);
+
+  for(const yL of [-5.5, 0.5, 6.5, 13.5]){
+    const stE = new T.Mesh(new T.BoxGeometry(0.12, 0.14, 17.2), tealNeonM); stE.position.set(84.72, yL, cz); cwGrp.add(stE);
+    const stN = new T.Mesh(new T.BoxGeometry(13.2, 0.14, 0.12), goldNeonM); stN.position.set(cx, yL, -36.72); cwGrp.add(stN);
+  }
+
+  // 4. FIVE INTERLOCKING ROTATING BRASS CLOCKWORK GEARS (Real Turntable Physics!)
+  addSpinGear(cwGrp, 75.5, -6.6, -24.0, 3.1,  0.55, 0xe2b22e);
+  addSpinGear(cwGrp, 80.6, -2.4, -30.5, 3.2, -0.62, 0xc89628);
+  addSpinGear(cwGrp, 75.4,  2.0, -32.8, 3.1,  0.68, 0xe8bc38);
+  addSpinGear(cwGrp, 80.4,  6.6, -25.2, 3.2, -0.74, 0xd09e2a);
+  addSpinGear(cwGrp, 75.6, 11.2, -23.0, 2.7,  0.80, 0xf0c642);
+
+  // 5. Grand Chronometer Safe (5 HP -> +55G, disables Clockwork lasers & opens roof skylight!)
+  const safeX=81.8, safeZ=-34.6;
+  const safeG=new T.Group(); safeG.position.set(safeX, balY, safeZ); cwGrp.add(safeG);
+  const sPed=new T.Mesh(new T.BoxGeometry(1.9, 0.30, 1.6), stoneM); sPed.position.y=0.15; safeG.add(sPed);
+  const sBody=new T.Mesh(new T.BoxGeometry(1.48, 1.48, 1.24), M(0x1f3a52, .4, .58)); sBody.position.y=1.04; sBody.castShadow=true; addInkOutline(sBody,0.018); safeG.add(sBody);
+  const sTrim=new T.Mesh(new T.BoxGeometry(1.54, 0.16, 1.30), brassM); sTrim.position.y=1.72; safeG.add(sTrim);
+  const sDoor=new T.Group(); sDoor.position.set(-0.68, 1.04, 0.63); safeG.add(sDoor);
+  const sDoorM=new T.Mesh(new T.BoxGeometry(1.36, 1.34, 0.13), M(0x284e6c,.35,.55)); sDoorM.position.x=0.68; addInkOutline(sDoorM,0.014); sDoor.add(sDoorM);
+  const sDial=new T.Mesh(new T.TorusGeometry(0.28, 0.058, 6, 16), brassM); sDial.position.set(0.68, 0, 0.08); sDoor.add(sDial);
+  const sGem=new T.Mesh(new T.OctahedronGeometry(0.20, 0), new T.MeshBasicMaterial({color:0x4ceeff})); sGem.position.set(0.68, 0, 0.12); sDoor.add(sGem);
+  const sLoot=new T.Mesh(new T.OctahedronGeometry(0.35, 0), new T.MeshBasicMaterial({color:0xffe466})); sLoot.position.set(0, 1.06, 0.05); safeG.add(sLoot);
+  solids.push({x:safeX, z:safeZ, hw:0.86, hd:0.72, top:balY+1.78, bottom:balY, interior:true});
+
+  // 6. 2 Rhythmic Mid-Shaft Clockwork Sweeping Lasers!
+  const lasers=[];
+  const emitM=M(0x22263c,.42,.62), laserMat=new T.MeshBasicMaterial({color:0xff3058,transparent:true,opacity:0.88,blending:T.AdditiveBlending});
+  for(const [iy, spd, ph] of [[0.2, 1.20, 0.0], [8.6, 1.35, 2.0]]){
+    const grp=new T.Group(); grp.position.set(cx, iy, cz); cwGrp.add(grp);
+    const len = 13.2;
+    const bm=new T.Mesh(new T.CylinderGeometry(0.06,0.06,len,8), laserMat); bm.rotation.z=Math.PI/2; grp.add(bm);
+    for(const sd of [-1,1]){const cap=new T.Mesh(new T.BoxGeometry(0.26,0.30,0.30), emitM); cap.position.x=sd*(len*0.5); grp.add(cap);}
+    lasers.push({type:'sweepZ', mesh:grp, cx, minZ:-35.5, maxZ:-20.5, y:iy, halfLen:len*0.5, spd, ph, curZ:cz});
+  }
+
+  const shaftBeam=new T.Mesh(
+    new T.CylinderGeometry(1.3, 1.7, 5.4, 12, 1, true),
+    new T.MeshBasicMaterial({color:0x5ceeff,transparent:true,opacity:0.12,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending})
+  );
+  shaftBeam.position.set(hx, balY+2.7, hz); cwGrp.add(shaftBeam);
+  const exitInds=[];
+  const chExit=new T.Mesh(new T.ConeGeometry(0.25, 0.44, 4), new T.MeshBasicMaterial({color:0x66f0ff,transparent:true,opacity:0.82}));
+  chExit.position.set(hx, balY+2.1, hz); cwGrp.add(chExit); exitInds.push({m:chExit, baseY:balY+2.1});
+
+  vSpringQueue.push({x:hx, y:balY, z:hz, power:24.8, vaultExit:true});
+  vPipeQueue.push([71.35, balY+0.2, roofY+0.2, -29.8, 1, 0, 72.5, roofY+0.08, -29.8]);
+
+  clockworkVault = {
+    name:'Grand Clockwork Archive', grandClockwork:true, grandCooper:true, rx:cx, rz:cz, roofTop:roofY, floorY:floorY, safeY:balY,
+    hx, hz, hw, hd, vx:cx, vz:cz, vw:13.6, vd:17.6, vMinX:inX0, vMaxX:inX1, vMinZ:inZ0, vMaxZ:inZ1,
+    glassMesh, glassMat, exitInds, lidSolid, shaftBeam, chandelier:null, lightCol:0x5ceeff,
+    safeG, sDoor, sDial, sGem, sLoot, safeX, safeZ, safeHp:5, safeMaxHp:5, safeHitT:0, safeBroken:false,
+    lasers, broken:false, laserHitCd:0
+  };
+  vaults.push(clockworkVault);
+})();
+
+// --- Spawn 2 Ridable Parisian Sky-Gondola Cable Trams! ---
+addSkyGondola(-28.0, -16.8,  30.0, -16.8,  6.4, 0.28, 0.4, 'Boulevard Express');
+addSkyGondola(-20.0,-157.0,  52.0,-157.0, 27.6, 0.24, 2.2, 'Citadel Sky-Gondola');
+
+// --- Spawn 8 Spinning Golden Skyline Boost-Rings (Free-Roam Aerial Flow & Speed Bursts!) ---
+{
+  const brGeo = new T.TorusGeometry(1.55, 0.14, 10, 24);
+  const brInGeo = new T.TorusGeometry(1.22, 0.055, 6, 20);
+  const brSpecs = [
+    [  0.0,  5.6, -11.5, 0.0   ], // StartRoof North Launch -> Roof 1
+    [ 28.5,  5.6,   4.5, Math.PI/2 ], // StartRoof East Launch -> East Terrace
+    [-31.5,  9.2,  14.0, Math.PI/2 ], // Le Château East Launch -> StartRoof
+    [-68.5, 20.5, -34.0, 0.0   ], // Montmartre Windmill South Launch
+    [ 62.0, 14.2,  25.0, Math.PI/2 ], // Opera East -> Seine Observatory
+    [ 76.0, 23.8, -10.5, 0.0   ], // Grand Promenade South Chute -> Observatory
+    [ 62.0, 39.2,-130.0, 0.45  ], // Cooper Vault Roof SW Escape Ramp
+    [  0.0, 33.8,-166.5, 0.0   ]  // Tour d'Or Summit South Leap -> Goal Roof
+  ];
+  for(let i=0;i<brSpecs.length;i++){
+    const [bx, by, bz, ry] = brSpecs[i];
+    const g = new T.Group(); g.position.set(bx, by, bz); g.rotation.y = ry; world.add(g);
+    const outM = new T.MeshBasicMaterial({color:0xffdf4a, transparent:true, opacity:0.92});
+    const inM  = new T.MeshBasicMaterial({color:0x62f2ff, transparent:true, opacity:0.75});
+    const mOut = new T.Mesh(brGeo, outM);
+    const mIn  = new T.Mesh(brInGeo, inM);
+    g.add(mOut, mIn);
+    boostRings.push({g, mOut, mIn, outM, inM, x:bx, y:by, z:bz, cd:0, ph:i*0.9});
+  }
+}
+
 // Clean rooftop architectural detail helpers (skylights & penthouse towers — climbable without clutter!)
 function skylight(x,z,w,d,base,tint=0x76b8e8,em=0x1b3a66){
   block(x,z,w,d,0.55,base,0x58607c);
@@ -2506,7 +2773,8 @@ function addCrate(x, y, z, isChest=false, isSafe=false){
   // New Western Districts Loot (NW Bastion, NW Observatory & Château Bistro Terrace)
   [-61.5, 18.6,-126.5, false, true ], [-60.5, 18.6,-118.5, false],
   [-66.5, 24.4,-160.0, true ],        [-58.5, 24.4,-160.5, false],
-  [-68.0,  9.4, -16.5, false, true ], [-60.5,  9.4, -10.5, false]
+  [-68.0,  9.4, -16.5, false, true ], [-60.5,  9.4, -10.5, false],
+  [ 74.5, 11.4, -34.6, true ] // Grand Clockwork Archive Balcony Treasure Chest!
 ].forEach(c=>addCrate(...c));
 
 const rubyGeo=new T.OctahedronGeometry(0.24, 0);
@@ -2605,6 +2873,15 @@ let neonSignMat=null, neonTrimMat=null;
   for(const sx of [-2.4, 2.4]){
     const st=new T.Mesh(new T.CylinderGeometry(0.08,0.08,3.6,6),strutM); st.position.set(sx,-1.8,0); sgN.add(st);
   }
+  // Interactive Le Château DJ Turntable Console (-49.5, 12.4, 24.5) — whack to trigger Disco Strobe!
+  const djG = new T.Group(); djG.position.set(-49.5, 12.4, 24.5); world.add(djG);
+  const djDesk = new T.Mesh(new T.BoxGeometry(1.6, 0.95, 0.85), M(0x241638, .55, .4)); djDesk.position.y=0.475; addInkOutline(djDesk,0.012); djG.add(djDesk);
+  const djDeckM = new T.MeshBasicMaterial({color:0x5ceeff});
+  for(const dx of [-0.42, 0.42]){
+    const pl = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.08, 12), djDeckM); pl.position.set(dx, 0.98, 0); djG.add(pl);
+  }
+  const djOrb = new T.Mesh(new T.OctahedronGeometry(0.24, 0), new T.MeshBasicMaterial({color:0xff58f2})); djOrb.position.set(0, 1.48, 0); djG.add(djOrb);
+  window._djToy = {pos:new T.Vector3(-49.5, 13.0, 24.5), orb:djOrb, t:0, cd:0};
   // Neon purple roof-edge strip facing Start Roof!
   neonTrimMat=new T.MeshBasicMaterial({color:0xf052ff});
   const trimNeon=new T.Mesh(new T.BoxGeometry(0.18,0.22,21.4),neonTrimMat);
@@ -2634,6 +2911,13 @@ let moulinBlades=null;
   mRoof.position.set(-70.8, 26.8, -56.8); world.add(mRoof);
   const mFin=new T.Mesh(new T.SphereGeometry(0.28,8,6),M(0xe8ba32,.35,.6));
   mFin.position.set(-70.8, 28.6, -56.8); world.add(mFin);
+  // Interactive Montmartre Windmill Overdrive Lever (-66.8, 14.8, -51.5) — whack to turbo-spin sails & spawn Mega Gust!
+  const wlG = new T.Group(); wlG.position.set(-66.8, 14.8, -51.5); world.add(wlG);
+  const wlBox = new T.Mesh(new T.BoxGeometry(0.75, 0.85, 0.65), M(0x3a202c, .55, .4)); wlBox.position.y=0.425; addInkOutline(wlBox,0.012); wlG.add(wlBox);
+  const wlArm = new T.Group(); wlArm.position.set(0, 0.85, 0); wlG.add(wlArm);
+  const wlRod = new T.Mesh(new T.CylinderGeometry(0.045, 0.045, 0.95, 6), M(0xe6b832, .35, .6)); wlRod.position.y=0.45; wlArm.add(wlRod);
+  const wlKnob = new T.Mesh(new T.SphereGeometry(0.16, 8, 6), new T.MeshBasicMaterial({color:0xff4458})); wlKnob.position.y=0.95; wlArm.add(wlKnob);
+  window._windmillToy = {pos:new T.Vector3(-66.8, 15.6, -51.5), arm:wlArm, t:0, cd:0};
   // Giant spinning 4-blade illuminated red-and-amber windmill sails facing south (+Z) over West Plaza!
   moulinBlades=new T.Group(); moulinBlades.position.set(-69.5, 21.2, -52.82); world.add(moulinBlades);
   const hub=new T.Mesh(new T.CylinderGeometry(0.42,0.48,0.55,10),M(0xe6b832,.35,.6)); hub.rotation.x=Math.PI/2; moulinBlades.add(hub);
@@ -3244,8 +3528,9 @@ function addLampHook(x, y, z, interiorCeilY=null){
   [ 62.5, 16.2,   24.0],
   [ 62.5, 22.4,  -28.0],
   [ 60.5, 29.8,  -94.0],
-  // Cooper Vault Interior Center Chasm Pendulum Hook (hangs cleanly from ceiling y=36.2!)
+  // Cooper Vault & Clockwork Archive Interior Ceiling Pendulum Hooks!
   [ 76.0, 32.0, -161.5, 36.2],
+  [ 78.0, 12.8,  -28.0, 16.8],
   // Cooper Vault Approach & Expanded Western Canyon Hooks
   [ 76.0, 31.2, -109.5],
   [ 61.0, 31.0, -130.0],
@@ -6337,7 +6622,7 @@ P={
     shimmyPh:0,shimmyDir:0,prevShimSin:0,cornerT:0,cornerDur:0.22,cornerFaceFrom:0,cornerFaceTo:0,cornerArcX:0,cornerArcZ:0,wallNx:0,wallNz:0,wallSo:null,wallPeek:0,wallSlideDir:0
   },
   near:null,
-  last:solids[0],t0:0,won:false,coins:0,clinkT:0
+  last:solids[0],onMover:null,stylePaidS:false,stylePaidM:false,t0:0,won:false,coins:0,clinkT:0
 };
 const J={
   bY:0.683, bX:0.58, bYRot:0, bZ:0, uPitch:0, uYaw:0, uRoll:0, cPitch:0, cYaw:0, cRoll:0,
@@ -6615,6 +6900,17 @@ function spawnPopup(worldPos, text, cls=''){
 function addStyle(pts=1){
   P.styleCombo += pts;
   P.styleT = 4.6;
+  if(P.styleCombo >= 16 && !P.stylePaidS){
+    P.stylePaidS = true; P.gold += 10; saveProgress();
+    SFX.coinCollect(6);
+    showToast('STYLE RANK S! +10 GOLD BONUS', 'cy', 1.6);
+    spawnPopup(_tmpV1.set(P.pos.x, P.pos.y+2.2, P.pos.z), 'RANK S +10G!', 'cy');
+  } else if(P.styleCombo >= 22 && !P.stylePaidM){
+    P.stylePaidM = true; P.gold += 20; saveProgress();
+    SFX.treasure();
+    showToast('★ MASTER THIEF STYLE! +20 GOLD', 'em', 1.9);
+    spawnPopup(_tmpV1.set(P.pos.x, P.pos.y+2.3, P.pos.z), '★ MASTER +20G!', 'gd');
+  }
 }
 
 // Thief Gadget 1: Smoke Bomb Escape (G / SMOKE)
@@ -6800,6 +7096,13 @@ function startJob(type){
     const r0 = DASH_COORDS[0];
     dashRingMesh.position.set(r0[0], r0[1], r0[2]);
     showToast('SKYLINE DASH: RACE ALL 10 RINGS!', 'cy', 2.4);
+  } else if(type==='clockwork'){
+    if(clockworkVault){
+      clockworkVault.safeHp = clockworkVault.safeMaxHp || 5; clockworkVault.safeBroken = false;
+      clockworkVault.sDoor.rotation.y = 0; clockworkVault.sLoot.visible = true;
+      for(const ls of clockworkVault.lasers){if(ls.mesh) ls.mesh.visible = true;}
+    }
+    showToast('CLOCKWORK HEIST: CRACK THE CHRONOMETER SAFE!', 'cy', 2.5);
   }
 }
 function toggleHeistJob(){
@@ -7838,6 +8141,11 @@ function pressJump(){
 
   if(P.grounded||P.coyote>0){
     const wasBall = P.ballRoll;
+    if(P.onMover && P.onMover.type==='tram'){
+      P.vel.x += P.onMover.vx * 0.65;
+      P.vel.z += P.onMover.vz * 0.65;
+    }
+    P.onMover = null;
     P.rollT=0;
     P.vel.y = wasBall ? (JV * 1.08) : JV;
     P.grounded=false;P.coyote=0;P.jumps=1;P.tripleSpin=0;P.sq=-.18;
@@ -8128,6 +8436,34 @@ function doHit(isShockwave=false){
       }
     }
   }
+  // Interactive Le Château DJ Turntable Console (Disco Strobe + Guard Groove Stun + 15G!)
+  if(window._djToy && window._djToy.cd <= 0){
+    const dj = window._djToy;
+    if(Math.hypot(dj.pos.x - P.pos.x, dj.pos.z - P.pos.z) < Math.max(shockRad, 3.6) && Math.abs(dj.pos.y - (P.pos.y+1.0)) < 2.6){
+      dj.t = 9.0; dj.cd = 12.0;
+      SFX.discoDrop(); P.camShake = Math.max(P.camShake, 0.22);
+      P.gold += 15; saveProgress(); spawnLootCoins(dj.pos.x, dj.pos.y+0.4, dj.pos.z, 6);
+      addStyle(3);
+      for(const g of guards){
+        if(!g.dead && Math.hypot(g.pos.x - dj.pos.x, g.pos.z - dj.pos.z) < 38){
+          g.alertT = 0; g.radioT = 0; g.stunT = Math.max(g.stunT, 3.2);
+          g._lureV.copy(dj.pos); g.lurePos = g._lureV; g.lureT = 6.5;
+        }
+      }
+      showToast('LE CHÂTEAU DISCO DROP! +15G', 'cy', 2.4);
+      spawnPopup(dj.pos.clone().add(new T.Vector3(0,1.2,0)), 'DISCO DROP! +15G', 'cy');
+    }
+  }
+  // Interactive Montmartre Windmill Overdrive Lever (4x Blades + Giant Gust Updraft!)
+  if(window._windmillToy && window._windmillToy.cd <= 0){
+    const wl = window._windmillToy;
+    if(Math.hypot(wl.pos.x - P.pos.x, wl.pos.z - P.pos.z) < Math.max(shockRad, 3.6) && Math.abs(wl.pos.y - (P.pos.y+1.0)) < 2.6){
+      wl.t = 12.0; wl.cd = 14.0;
+      SFX.windmillBoost(); P.camShake = Math.max(P.camShake, 0.24); addStyle(2);
+      showToast('WINDMILL OVERDRIVE! GIANT UPDRAFT ACTIVE!', 'em', 2.6);
+      spawnPopup(wl.pos.clone().add(new T.Vector3(0,1.3,0)), 'GUST OVERDRIVE!', 'em');
+    }
+  }
   // Ringable East Belfry Cathedral Bell (draws district guards to investigate!)
   if(bellRingCd <= 0){
     const dBell = Math.hypot(bellPos.x - P.pos.x, bellPos.z - P.pos.z);
@@ -8309,7 +8645,7 @@ function doHit(isShockwave=false){
             for(const el of exteriorLasers) el.mesh.visible = false;
             if(!v.broken){v.broken=true; v.glassMesh.visible=false; v.lidSolid.disabled=true; v.shaftBeam.material.opacity=0.18;}
           }
-          const rewardG = v.grandCooper ? 50 : 35;
+          const rewardG = v.grandClockwork ? 55 : (v.grandCooper ? 50 : 35);
           spawnLootCoins(v.safeX, sBaseY+0.3, v.safeZ, v.grandCooper ? 18 : 14);
           P.gold += rewardG; saveProgress();
           P.surgeT = P.upg.magnet ? 10.0 : 6.5;
@@ -8367,7 +8703,12 @@ function groundAt(x,z,maxY){
   const rr=R*.6;
   for(const s of solids){
     if(s.disabled) continue;
-    if(Math.abs(x-s.x)>=s.hw+rr || Math.abs(z-s.z)>=s.hd+rr) continue;
+    if(s.isCircle){
+      const dx=x-s.x, dz=z-s.z, mr=s.rad+rr;
+      if(dx*dx+dz*dz >= mr*mr) continue;
+    } else {
+      if(Math.abs(x-s.x)>=s.hw+rr || Math.abs(z-s.z)>=s.hd+rr) continue;
+    }
     const sy = solidTopAt(s, x, z);
     if(sy <= maxY && sy > bestY){bestY = sy; b = s; b._hitY = sy;}
   }
@@ -8383,6 +8724,16 @@ function resolveWalls(){
       if(Math.abs(p.x - s.x) >= s.hw + R || Math.abs(p.z - s.z) >= s.hd + R) continue;
       const sTopAt = s.ramp ? solidTopAt(s, p.x, p.z) : s.top;
       if(sTopAt <= p.y + STEP + (s.ramp ? 0.42 : 0)) continue;
+      if(s.isCircle){
+        const vx = p.x - s.x, vz = p.z - s.z, d2 = vx*vx + vz*vz, minR = s.rad + R;
+        if(d2 < minR*minR && d2 > 1e-8){
+          const d = Math.sqrt(d2), nx = vx/d, nz = vz/d, push = (minR - d) + EPS;
+          p.x += nx*push; p.z += nz*push;
+          const vn = P.vel.x*nx + P.vel.z*nz;
+          if(vn < 0){P.vel.x -= vn*nx; P.vel.z -= vn*nz;}
+        }
+        continue;
+      }
       const cx = Math.max(s.x - s.hw, Math.min(s.x + s.hw, p.x));
       const cz = Math.max(s.z - s.hd, Math.min(s.z + s.hd, p.z));
       const vx = p.x - cx, vz = p.z - cz;
@@ -8436,7 +8787,7 @@ function respawn(full){
   if(P.bino) toggleBinocucom(false);
   if(P.tnOpen) toggleThiefNet(false);
   if(P.jbOpen) toggleJobBoard(false);
-  P.hp=P.maxHp; P.chain=0; P.chainT=0; P.lastRamp=null; P.rampCd=0; _hudC.hp=''; _hudC.pips='';
+  P.hp=P.maxHp; P.chain=0; P.chainT=0; P.lastRamp=null; P.onMover=null; P.rampCd=0; P.stylePaidS=false; P.stylePaidM=false; _hudC.hp=''; _hudC.pips='';
   P.airSlamPrimed=0;P.slamFx=0;P.hitSparkT=0;P.hitPunch=0;P.hitStop=0;P.dustT=0;P.landW=0;P.brakeW=0;P.thermalCd=0;
   P.skidT=0;P.skidCd=0;P.skidDustT=0;P.pivotT=0;P.sneakToggle=false;J.ikDrop=0;J.ikOffL=0;J.ikOffR=0;J.ikBlend=0;
   P.diving=false; P.ballRoll=false; P.ballAng=0; ballAura.visible=false; gb.classList.remove('ball'); P.wallKickCd=0; P.wallKickAnim=0; P.camShake=0; P.rollT=0; P.rollCd=0; P.invulnT=0; P.gadgetT=0; P.gadgetAnim='';
@@ -8553,6 +8904,61 @@ function update(dt,t){
    }
    return;
  }
+ // Update Dynamic Moving Platforms (Spinning Clockwork Gears & Ridable Parisian Sky-Gondolas!)
+ for(const mv of movers){
+   if(mv.type === 'gear'){
+     const dAng = mv.angVel * dt;
+     mv.ang += dAng;
+     mv.g.rotation.y = mv.ang;
+     if(P.grounded && P.onMover === mv && nav.mode === 'none'){
+       const rx = p.x - mv.cx, rz = p.z - mv.cz;
+       const ca = Math.cos(dAng), sa = Math.sin(dAng);
+       p.x = mv.cx + rx*ca + rz*sa;
+       p.z = mv.cz - rx*sa + rz*ca;
+       P.face += dAng;
+     }
+   } else if(mv.type === 'tram'){
+     const u = 0.5 - 0.5*Math.cos(t*mv.spd + mv.ph);
+     const nx = mv.ax + (mv.bx - mv.ax)*u;
+     const nz = mv.az + (mv.bz - mv.az)*u;
+     mv.dx = nx - mv.solid.x; mv.dz = nz - mv.solid.z;
+     mv.vx = dt > 1e-4 ? mv.dx/dt : 0; mv.vz = dt > 1e-4 ? mv.dz/dt : 0;
+     mv.solid.x = nx; mv.solid.z = nz;
+     mv.g.position.set(nx, mv.y, nz);
+     if(P.grounded && P.onMover === mv && nav.mode === 'none'){
+       p.x += mv.dx; p.z += mv.dz;
+     }
+   }
+ }
+
+ // Update 8 Spinning Golden Skyline Boost-Rings (Free-Roam Aerial Flow & Speed Bursts!)
+ for(const br of boostRings){
+   if(br.cd > 0) br.cd = Math.max(0, br.cd - dt);
+   const ready = br.cd <= 0;
+   br.mOut.rotation.z = t*(ready ? 2.4 : 0.6) + br.ph;
+   br.mIn.rotation.z  = -t*(ready ? 3.8 : 0.9) - br.ph;
+   br.g.position.y    = br.y + Math.sin(t*2.6 + br.ph)*0.18;
+   br.outM.color.setHex(ready ? 0xffdf4a : 0x3b6e88);
+   br.outM.opacity = ready ? 0.92 : 0.28;
+   br.inM.opacity  = ready ? 0.78 : 0.16;
+   if(ready && nav.mode==='none' && !P.bino && Math.hypot(p.x - br.x, p.z - br.z) < 2.25 && Math.abs((p.y+0.9) - br.y) < 2.25){
+     br.cd = 8.0;
+     const hSp = Math.hypot(P.vel.x, P.vel.z);
+     const dirX = hSp > 1.5 ? P.vel.x/hSp : Math.sin(P.face);
+     const dirZ = hSp > 1.5 ? P.vel.z/hSp : Math.cos(P.face);
+     const boostSpd = Math.min(26.0, Math.max(15.5, hSp + 6.5));
+     P.vel.x = dirX * boostSpd; P.vel.z = dirZ * boostSpd;
+     P.vel.y = Math.max(P.vel.y, P.gliding ? 7.8 : 11.8);
+     P.jumps = Math.min(P.jumps, 1); P.flip = P.gliding ? 0 : 1.05; P.sq = -0.24;
+     P.gold += 5; saveProgress();
+     P.chain++; P.chainT = 3.6; addStyle(2);
+     triggerSnapBurst(_tmpV1.set(br.x, br.y, br.z));
+     SFX.boostRing();
+     showToast('TURBO BOOST RING! +5 GOLD', 'cy', 1.25);
+     spawnPopup(_tmpV1.set(br.x, br.y+1.2, br.z), 'BOOST! +5G', 'cy');
+   }
+ }
+
  // Toast, Hint, Cooldowns, Surge, Style Combo & Floating Popups
  if(toastT > 0){toastT -= dt; if(toastT <= 0) toastEl.classList.remove('on');}
  if(hintT > 0){hintT -= dt; if(hintT <= 0) hintEl.style.opacity = '0';}
@@ -8603,7 +9009,7 @@ function update(dt,t){
        showToast('STYLE CASH-OUT! +'+bonus+' GOLD', 'em', 1.6);
        spawnPopup(_tmpV1.set(P.pos.x, P.pos.y+2.1, P.pos.z), 'STYLE +'+bonus+'G!', 'gd');
      }
-     P.styleCombo = 0;
+     P.styleCombo = 0; P.stylePaidS = false; P.stylePaidM = false;
    }
  }
  // Animate Interpol Police Airship (high scenic patrol normally -> descends for Phase 2 Air Support during Foxx duel!)
@@ -8730,6 +9136,7 @@ function update(dt,t){
    }
    if(dName){}
    else if(P.pos.x > 60.5 && P.pos.x < 91.5 && P.pos.z > -185.5 && P.pos.z < -141.5 && P.pos.y >= 19.5 && P.pos.y < 35.8) dName = 'Cooper Vault Interior';
+   else if(P.pos.x > 70.5 && P.pos.x < 85.5 && P.pos.z > -37.5 && P.pos.z < -18.5 && P.pos.y < 16.4) dName = 'Clockwork Archive';
    else if(P.pos.x > 46 && P.pos.z < -114) dName = 'Cooper Vault Fortress';
    else if(P.pos.y < -5.8) dName = 'Parisian Streets';
    else if(P.pos.x < -50 && P.pos.z < -146) dName = 'Northwest Observatory';
@@ -9156,6 +9563,23 @@ function update(dt,t){
        H.active = false; H.stage = 0; dashRingMesh.visible = false;
        $('heistBtn').classList.remove('on'); hb.classList.remove('on','urgent');
        SFX.hurt(); showToast('RING DASH TIME UP!', 'rd', 2.4);
+     }
+   } else if(H.type === 'clockwork'){
+     if(H.stage === 1){
+       hb.textContent = 'CLOCKWORK HEIST · ASCEND GEARS & CRACK CHRONOMETER SAFE (EAST AVE)';
+       if(clockworkVault && clockworkVault.safeBroken){
+         H.stage = 3; H.escT = 65.0; hb.classList.add('urgent');
+         SFX.heistStage(); showToast('CHRONOMETER LOOTED! ESCAPE TO COOPER VAN!', 'em', 2.6);
+       }
+     } else {
+       H.escT -= dt;
+       hb.textContent = 'CLOCKWORK HEIST · ESCAPE TO COOPER VAN!  '+Math.max(0,H.escT).toFixed(1)+'s';
+       if(Math.hypot(P.pos.x - vanPos.x, P.pos.z - vanPos.z) < 4.4 && Math.abs(P.pos.y - vanPos.y) < 3.2){
+         finishJob('CLOCKWORK HEIST', 80, H.escT > 34 ? 'S' : (H.escT > 16 ? 'A' : 'B'));
+       } else if(H.escT <= 0){
+         H.active = false; H.stage = 0; $('heistBtn').classList.remove('on'); hb.classList.remove('on','urgent');
+         SFX.hurt(); showToast('CLOCKWORK ESCAPE TIME UP!', 'rd', 2.4);
+       }
      }
    }
  }
@@ -9821,6 +10245,9 @@ function update(dt,t){
          inThermal = true; break;
        }
      }
+     if(!inThermal && window._windmillToy && window._windmillToy.t > 0 && p.y >= 13.5 && p.y <= 49.0 && Math.hypot(p.x - (-66.5), p.z - (-46.0)) < 5.5){
+       inThermal = true;
+     }
      if(P.thermalCd > 0) P.thermalCd -= dt;
      if(inThermal){
        P.vel.y += (14.4 - P.vel.y)*(1 - Math.exp(-7.5*dt));
@@ -9994,7 +10421,7 @@ function update(dt,t){
    P.wasG=P.grounded;
    const stickTol = (P.wasG && gs && gs.ramp && P.vel.y <= 0.5) ? 0.52 : 0.0;
    if(P.vel.y<=0.5 && gs && ny<=gsTop+stickTol){
-     p.y=gsTop; P.vel.y=0; P.grounded=true;
+     p.y=gsTop; P.vel.y=0; P.grounded=true; P.onMover = gs.mover || null;
      if(gs.roof || gs.checkpoint) P.last=gs;
      if(gs.ramp) P.lastRamp=gs; else P.lastRamp=null;
      if(P.gliding) setGlide(false);
@@ -10028,7 +10455,7 @@ function update(dt,t){
          // Ramp launch feedback handled by SFX & dust burst
        }
      }
-     P.lastRamp = null;
+     P.lastRamp = null; P.onMover = null;
      p.y=ny; P.grounded=false;
    }
    if(activeVault && P.vel.y > 0){
@@ -10269,7 +10696,18 @@ function update(dt,t){
    sun.position.set(sxSnap-14, sySnap+22, szSnap+10); sun.target.position.set(sxSnap, sySnap, szSnap);
  }
  if(waterTex){waterTex.offset.x = (t*0.018)%1; waterTex.offset.y = (t*0.012)%1;}
- if(neonTrimMat){const np=0.86+0.14*Math.sin(t*5.4); neonTrimMat.color.setRGB(0.94*np, 0.32*np, 1.0*np);}
+ if(window._djToy){
+   if(window._djToy.cd > 0) window._djToy.cd = Math.max(0, window._djToy.cd - dt);
+   if(window._djToy.t > 0) window._djToy.t = Math.max(0, window._djToy.t - dt);
+   window._djToy.orb.rotation.y = t*(window._djToy.t>0 ? 9.0 : 2.2);
+ }
+ if(neonTrimMat){
+   if(window._djToy && window._djToy.t > 0){
+     neonTrimMat.color.setHSL((t*1.8)%1, 0.95, 0.62);
+   } else {
+     const np=0.86+0.14*Math.sin(t*5.4); neonTrimMat.color.setRGB(0.94*np, 0.32*np, 1.0*np);
+   }
+ }
 
  // ==================== STUDIO-GRADE SLY 2 / SLY 3 ANIMATION SOLVER ====================
  player.position.copy(p); rig.rotation.y=P.face;
@@ -11186,7 +11624,12 @@ function update(dt,t){
    bellRingMesh.scale.setScalar(1.0 + bu*28.0);
    bellRingMesh.material.opacity = (1 - bu)*0.68;
  } else bellRingMesh.material.opacity = 0;
- if(moulinBlades) moulinBlades.rotation.z = -t*0.58;
+ if(window._windmillToy){
+   if(window._windmillToy.cd > 0) window._windmillToy.cd = Math.max(0, window._windmillToy.cd - dt);
+   if(window._windmillToy.t > 0) window._windmillToy.t = Math.max(0, window._windmillToy.t - dt);
+   window._windmillToy.arm.rotation.x += ((window._windmillToy.t>0 ? 0.62 : -0.35) - window._windmillToy.arm.rotation.x)*(1-Math.exp(-8*dt));
+ }
+ if(moulinBlades) moulinBlades.rotation.z -= dt * ((window._windmillToy && window._windmillToy.t > 0) ? 2.65 : 0.58);
  for(const fp of flagpoles){
    const spinningThis = (nav.mode==='bar' && nav.obj===fp);
    fp.flag.rotation.y = Math.sin(t*(spinningThis ? 14.0 : 4.2) + fp.ph)*(spinningThis ? 0.44 : 0.22);
@@ -11936,6 +12379,7 @@ function update(dt,t){
      if(P.heist.active && P.heist.type==='tunnels' && P.heist.stage===1){
        for(const cr of crates) if(cr.isSafe && cr.y < -5 && cr.x > -42 && cr.x < 12 && !cr.broken) addPip(cr.x, cr.z, 'safe');
      }
+     if(P.heist.active && P.heist.type==='clockwork' && P.heist.stage===1) addPip(78.0, -28.0, 'safe');
      if(P.heist.active && P.heist.type==='snipers'){
        for(const sn of snipers) if(!sn.dead) addPip(sn.pos.x, sn.pos.z, 'boss');
      }
