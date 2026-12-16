@@ -48,22 +48,21 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #bgm{background:#1a1233c8!important;color:#e6e2f5!important;border:1.5px solid #ffffff44!important}
 #bgm.on{background:#e8a825!important;color:#24183f!important;border-color:#ffe799!important}
 #yt-wrap{position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0.001;pointer-events:none;overflow:hidden}
-#joy{position:absolute;left:calc(28px + env(safe-area-inset-left));bottom:calc(46px + env(safe-area-inset-bottom));width:190px;height:190px;border-radius:50%;border:2px solid #ffffff80;background:#ffffff22;touch-action:none}
-#stick{position:absolute;left:60px;top:60px;width:70px;height:70px;border-radius:50%;background:#f4efe4e6;box-shadow:0 3px 12px #0006;pointer-events:none}
-#pad{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(48px + env(safe-area-inset-bottom));width:214px;height:214px;border-radius:50%;pointer-events:auto;touch-action:none}
-#pad button{position:absolute;width:86px;height:86px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.36);background:radial-gradient(circle at 35% 28%,rgba(172,178,196,.36),rgba(98,104,122,.28));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-weight:700;font-size:13.5px;color:rgba(248,250,255,.94);touch-action:none;pointer-events:auto}
-#pad button{transition:transform .05s,filter .05s,box-shadow .10s,background .10s}
-#pad button:active,#pad button.down{filter:brightness(1.32);transform:scale(0.92)!important}
-#jump{left:64px;top:128px;font-size:16.5px}
-#swing{left:0;top:64px}
-#act{left:128px;top:64px}
-#act.ready{background:radial-gradient(circle at 35% 28%,rgba(204,212,232,.52),rgba(136,144,166,.42));border-color:rgba(255,255,255,.78);box-shadow:0 0 16px rgba(255,255,255,.26);transform:scale(1.04)}
-#act.stealth{background:radial-gradient(circle at 35% 28%,rgba(208,214,232,.52),rgba(140,146,168,.42));border-color:rgba(255,255,255,.78);box-shadow:0 0 16px rgba(255,255,255,.24);transform:scale(1.04)}
-#glide{left:64px;top:0;transition:background .10s,box-shadow .10s,transform .10s}
-#glide.ready{background:radial-gradient(circle at 35% 28%,rgba(192,200,220,.46),rgba(124,132,152,.36));border-color:rgba(255,255,255,.66)}
-#glide.on{background:radial-gradient(circle at 35% 28%,rgba(222,228,244,.64),rgba(166,174,194,.52));color:#181a26;border-color:rgba(255,255,255,.88);box-shadow:0 0 14px rgba(255,255,255,.26);transform:scale(1.04)}
-#upHit{left:-4px;top:-4px;width:62px!important;height:62px!important;background:radial-gradient(circle at 35% 28%,rgba(172,178,196,.36),rgba(98,104,122,.28));border-width:2px!important;font-size:11.5px!important;line-height:1.1;box-shadow:0 3px 10px #0004}
-#upHit:active,#upHit.down{filter:brightness(1.35);transform:scale(0.92)!important}
+#joy{position:absolute;left:calc(var(--joy-x) + env(safe-area-inset-left));bottom:calc(var(--joy-y) + env(safe-area-inset-bottom));width:var(--joy-sz);height:var(--joy-sz);border-radius:50%;border:1.5px solid rgba(255,255,255,.30);background:rgba(255,255,255,.035);box-shadow:inset 0 0 12px rgba(255,255,255,.04);touch-action:none;transition:border-color .12s,box-shadow .12s,background .12s}
+#stick{position:absolute;left:50%;top:50%;width:var(--stick-sz);height:var(--stick-sz);margin-left:calc(var(--stick-sz) * -0.5);margin-top:calc(var(--stick-sz) * -0.5);border-radius:50%;background:radial-gradient(circle at 38% 32%,rgba(255,255,255,.24),rgba(255,255,255,.08));border:1.5px solid rgba(255,255,255,.50);box-shadow:0 2px 10px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.26);pointer-events:none}
+#pad{position:absolute;right:calc(var(--pad-x) + env(safe-area-inset-right));bottom:calc(var(--pad-y) + env(safe-area-inset-bottom));width:var(--pad-sz);height:var(--pad-sz);border-radius:50%;pointer-events:auto;touch-action:none}
+#pad button{position:absolute;width:var(--btn-sz);height:var(--btn-sz);padding:0;border-radius:50%;border:1.5px solid rgba(255,255,255,.34);background:rgba(255,255,255,.045);font-weight:700;font-size:var(--btn-fs);letter-spacing:.35px;color:rgba(255,255,255,.88);text-shadow:0 1px 4px rgba(0,0,0,.88),0 0 8px rgba(0,0,0,.45);box-shadow:0 2px 10px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.16);touch-action:none;pointer-events:auto;transition:transform .05s,filter .05s,box-shadow .10s,background .10s,border-color .10s}
+#pad button:active,#pad button.down{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.84);color:#fff;transform:scale(0.92)!important}
+#jump{left:var(--pad-step);top:calc(var(--pad-step) * 2);font-size:var(--jump-fs)}
+#swing{left:0;top:var(--pad-step)}
+#act{left:calc(var(--pad-step) * 2);top:var(--pad-step)}
+#act.ready{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.76);box-shadow:0 0 16px rgba(255,255,255,.24),inset 0 1px 0 rgba(255,255,255,.28);transform:scale(1.04)}
+#act.stealth{background:rgba(110,255,180,.12);border-color:rgba(128,255,196,.76);box-shadow:0 0 16px rgba(82,255,152,.24),inset 0 1px 0 rgba(255,255,255,.24);transform:scale(1.04)}
+#glide{left:var(--pad-step);top:0}
+#glide.ready{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.68);box-shadow:0 0 12px rgba(255,255,255,.18),inset 0 1px 0 rgba(255,255,255,.24)}
+#glide.on{background:rgba(255,255,255,.22);color:#fff;border-color:rgba(255,255,255,.90);box-shadow:0 0 16px rgba(255,255,255,.30),inset 0 1px 0 rgba(255,255,255,.36);transform:scale(1.04)}
+#pad #upHit{left:var(--up-off);top:var(--up-off);width:var(--up-sz)!important;height:var(--up-sz)!important;background:rgba(255,255,255,.045);border-width:1.5px!important;font-size:var(--up-fs)!important;line-height:1.1;box-shadow:0 2px 10px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.16)}
+#pad #upHit:active,#pad #upHit.down{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.84);transform:scale(0.92)!important}
 .clue-badge.done{color:#ffe978;text-shadow:0 0 10px #52ff92aa}
 .guard-badge{display:inline-flex;align-items:center;gap:3px;margin-left:8px;color:#ff8b8b;font-weight:700}
 .gold-badge{display:inline-flex;align-items:center;gap:3px;margin-left:8px;color:#ffd85a;font-weight:700;pointer-events:auto;cursor:pointer;padding:1px 6px;border-radius:7px;transition:background .15s}
@@ -71,12 +70,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .style-badge{display:inline-flex;align-items:center;margin-left:7px;padding:1px 6px;border-radius:6px;background:#ffd24a30;border:1px solid #ffd24a88;color:#ffe98a;font-weight:800;font-size:11px}
 .style-badge:empty{display:none}
 .surge-badge{display:inline-flex;align-items:center;margin-left:6px;color:#ffdf58;font-weight:800;text-shadow:0 0 8px #ffb822cc}
-#gadgets{position:absolute;left:calc(28px + env(safe-area-inset-left));bottom:calc(250px + env(safe-area-inset-bottom));display:flex;gap:12px;pointer-events:none}
-#gadgets button{width:68px;height:68px;border-radius:50%;border:2px solid rgba(255,255,255,.36);font:700 11px/1.15 inherit;color:rgba(248,250,255,.94);pointer-events:auto;touch-action:none;text-shadow:0 1px 3px #0007;box-shadow:0 4px 14px #0005,inset 0 1.5px 0 rgba(255,255,255,.32);transition:transform .06s,filter .06s,opacity .15s}
-#gadgets button:active,#gadgets button.down{transform:scale(0.91);filter:brightness(1.32)}
-#gadgets button.cd{opacity:.48;filter:saturate(.35)}
-#smokeBtn,#lureBtn,#sneakBtn{background:radial-gradient(circle at 35% 28%,rgba(172,178,196,.36),rgba(98,104,122,.28));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-#sneakBtn.on{background:radial-gradient(circle at 35% 28%,rgba(222,228,244,.64),rgba(166,174,194,.52))!important;color:#181a26!important;border-color:rgba(255,255,255,.88)!important;box-shadow:0 0 14px rgba(255,255,255,.26)!important;transform:scale(1.04)}
+#gadgets{position:absolute;left:calc(var(--gad-x) + env(safe-area-inset-left));bottom:calc(var(--gad-y) + env(safe-area-inset-bottom));display:flex;gap:var(--gad-gap);pointer-events:none}
+#gadgets button{width:var(--gad-sz);height:var(--gad-sz);padding:0;border-radius:50%;border:1.5px solid rgba(255,255,255,.34);background:rgba(255,255,255,.045);font:700 var(--gad-fs)/1.12 inherit;color:rgba(255,255,255,.88);pointer-events:auto;touch-action:none;text-shadow:0 1px 4px rgba(0,0,0,.88),0 0 8px rgba(0,0,0,.45);box-shadow:0 2px 10px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.16);transition:transform .06s,filter .06s,opacity .15s,background .10s,border-color .10s}
+#gadgets button:active,#gadgets button.down{transform:scale(0.91);background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.84);color:#fff}
+#gadgets button.cd{opacity:.38;filter:saturate(.35)}
+#smokeBtn,#lureBtn,#sneakBtn{background:rgba(255,255,255,.045)}
+#sneakBtn.on{background:rgba(255,255,255,.22)!important;color:#fff!important;border-color:rgba(255,255,255,.90)!important;box-shadow:0 0 16px rgba(255,255,255,.28),inset 0 1px 0 rgba(255,255,255,.36)!important;transform:scale(1.04)}
 #heistBar{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#1a1134e0;border:1.5px solid #ffd45a99;border-radius:12px;padding:7px 14px;font:700 12.5px inherit;color:#ffe98c;letter-spacing:.35px;text-align:center;pointer-events:none;box-shadow:0 4px 18px #0006;white-space:nowrap;max-width:72vw;overflow:hidden;text-overflow:ellipsis;display:none}
 #heistBar.on{display:block}
 #heistBar.urgent{border-color:#ff5442cc;color:#ff9e8e;animation:hbPulse .7s ease-in-out infinite alternate}
@@ -107,8 +106,30 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #msg{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);max-width:80%;text-align:center;background:#1a1233e0;padding:14px 18px;border-radius:14px;font-size:15px;line-height:1.4}
 #msg:empty{display:none}
 
-/* ===== UI polish: glass HUD, valid fonts, iPad layout ===== */
-:root{--glass:rgba(24,16,52,.64);--edge:rgba(255,255,255,.18)}
+/* ===== UI polish: glass HUD, valid fonts, ghostly controls & responsive layout ===== */
+:root{
+  --glass:rgba(24,16,52,.64);
+  --edge:rgba(255,255,255,.18);
+  --joy-sz:176px;
+  --stick-sz:66px;
+  --btn-sz:80px;
+  --pad-step:60px;
+  --pad-sz:200px;
+  --up-sz:58px;
+  --up-off:-4px;
+  --gad-sz:62px;
+  --gad-gap:10px;
+  --btn-fs:12.5px;
+  --jump-fs:15px;
+  --up-fs:11px;
+  --gad-fs:10px;
+  --joy-x:24px;
+  --joy-y:36px;
+  --pad-x:16px;
+  --pad-y:36px;
+  --gad-x:24px;
+  --gad-y:calc(var(--joy-y) + var(--joy-sz) + 14px);
+}
 button{font-family:inherit}
 #hud,#heistBar,#toast,#msg{-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 6px 22px #0005}
 #hud,#msg{border:1px solid var(--edge)}
@@ -126,14 +147,11 @@ button{font-family:inherit}
 #topR #heistBtn.on,#topR #bgm.on{background:#e8a825!important;color:#24183f!important}
 #topR #gfxBtn{color:#98e8ff!important}
 #topR #gfxBtn.low{background:#2d78e6!important;color:#fff!important;border-color:#bfe8ff!important}
-#game.lowGfx #hud,#game.lowGfx #heistBar,#game.lowGfx #toast,#game.lowGfx #msg,#game.lowGfx #compass,#game.lowGfx #bossBar,#game.lowGfx #topR button:not(.on):not(.low),#game.lowGfx #joy,#game.lowGfx #distBanner,#game.lowGfx #pad button,#game.lowGfx #gadgets button{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(18,13,38,.86)!important}
+#game.lowGfx #hud,#game.lowGfx #heistBar,#game.lowGfx #toast,#game.lowGfx #msg,#game.lowGfx #compass,#game.lowGfx #bossBar,#game.lowGfx #topR button:not(.on):not(.low),#game.lowGfx #distBanner{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(18,13,38,.86)!important}
+#game.lowGfx #joy,#game.lowGfx #pad button,#game.lowGfx #gadgets button{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #fpsHud{margin-left:7px;font-size:11.5px;color:#9ed4ffbb;font-weight:600}
-#pad button{letter-spacing:.4px;text-shadow:0 1px 3px #0007;box-shadow:0 6px 16px #0006,inset 0 2px 0 #ffffff55,inset 0 -7px 12px #0003}
-#joy{background:radial-gradient(circle,#ffffff10 0,#ffffff0c 62%,#ffffff26 100%);border-color:#ffffff70;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:border-color .12s,box-shadow .12s}
-#joy.on{border-color:#ffd866cc;box-shadow:0 0 18px #ffd86644,inset 0 0 14px #ffffff18}
-#swing.charging{background:rgba(182,190,210,.58)!important;border-color:rgba(255,255,255,.85)!important;box-shadow:0 0 18px rgba(255,255,255,.32)!important;transform:scale(1.05)}
-#stick{background:radial-gradient(circle at 36% 30%,#fffaf0,#d9cfbc);border:2px solid #fffd}
-#gadgets button{font-weight:700;font-size:10.5px;line-height:1.15}
+#joy.on{border-color:rgba(255,222,120,.68);background:rgba(255,222,120,.06);box-shadow:0 0 14px rgba(255,216,102,.22),inset 0 0 10px rgba(255,255,255,.08)}
+#swing.charging{background:rgba(255,220,120,.20)!important;border-color:rgba(255,224,128,.86)!important;box-shadow:0 0 18px rgba(255,212,96,.32)!important;transform:scale(1.05)}
 #binoBar button{font-weight:700;font-size:13px;min-height:42px;border-radius:12px}
 #binoScan{font-weight:700;font-size:13px}
 #compass{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(248px,42vw);height:28px;border-radius:14px;background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 4px 16px #0004;pointer-events:none;overflow:hidden;transition:top .18s,opacity .18s}
@@ -155,7 +173,7 @@ button{font-family:inherit}
 #bossTrack{height:7px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}
 #bossFill{height:100%;width:100%;border-radius:4px;background:linear-gradient(90deg,#ff3478,#ff8a48);box-shadow:0 0 10px #ff4488aa;transition:width .16s,background .25s}
 #bossFill.regen{background:linear-gradient(90deg,#34e898,#62f4ff);box-shadow:0 0 12px #48ffaa}
-#glide.ball{background:rgba(186,194,214,.58)!important;color:#1a1c28!important;border-color:rgba(255,255,255,.88)!important;box-shadow:0 0 18px rgba(255,255,255,.30)!important;transform:scale(1.05)}
+#glide.ball{background:rgba(140,224,255,.22)!important;color:#fff!important;border-color:rgba(170,236,255,.90)!important;box-shadow:0 0 18px rgba(110,220,255,.34)!important;transform:scale(1.05)}
 #distBanner{position:absolute;top:calc(44px + env(safe-area-inset-top));left:50%;transform:translateX(-50%) translateY(-5px);background:rgba(20,14,44,.62);border:1px solid rgba(255,222,130,.38);color:#ffe9a8;padding:4px 14px;border-radius:12px;font:700 12px/1.2 inherit;letter-spacing:1.3px;text-transform:uppercase;pointer-events:none;opacity:0;transition:opacity .35s,transform .35s;text-shadow:0 1px 4px #000b;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #distBanner.on{opacity:1;transform:translateX(-50%) translateY(0)}
 #distBanner.low{top:calc(98px + env(safe-area-inset-top))}
@@ -189,36 +207,179 @@ button{font-family:inherit}
 #tnRain{border:1px solid #78d8ff77;background:#1e3458aa;color:#9ee8ff;border-radius:10px;padding:7px 12px;font:700 12.5px inherit;cursor:pointer}
 #tnRain.on{background:#3aa0e8;color:#0e1d36;border-color:#d4f4ff}
 @media (pointer:coarse){.kh{display:none}}
-@media (pointer:coarse) and (min-width:700px) and (min-height:700px){
-#slyMeter{top:calc(12px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));width:178px;height:100px}
-#hud{top:calc(120px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));font-size:16px;padding:11px 15px;border-radius:18px}
-#hud b{font-size:19px}
-#toast{top:calc(198px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));font-size:15px;padding:7px 14px}
-#topR{max-width:56vw;gap:6px}
-#topR button{min-height:32px;padding:0 11px;font-size:11.5px;border-radius:16px}
-#heistBar{top:calc(52px + env(safe-area-inset-top));font-size:13.5px;padding:7px 16px;border-radius:13px;max-width:min(48vw,500px)}
-#compass{top:calc(12px + env(safe-area-inset-top));width:min(264px,34vw);height:30px}
-#compass.underHeist{top:calc(92px + env(safe-area-inset-top))}
-#bossBar{top:calc(50px + env(safe-area-inset-top));width:min(296px,40vw)}
-#bossBar.underHeist{top:calc(130px + env(safe-area-inset-top))}
-#distBanner{top:calc(50px + env(safe-area-inset-top));font-size:13px}
-#distBanner.low{top:calc(130px + env(safe-area-inset-top))}
-#distBanner.low2{top:calc(184px + env(safe-area-inset-top))}
-#joy{width:228px;height:228px;left:calc(42px + env(safe-area-inset-left));bottom:calc(62px + env(safe-area-inset-bottom))}
-#stick{width:88px;height:88px;left:70px;top:70px}
-#pad{width:270px;height:270px;right:calc(18px + env(safe-area-inset-right));bottom:calc(68px + env(safe-area-inset-bottom))}
-#pad button{width:110px;height:110px;font-size:16px}
-#jump{left:80px;top:160px;font-size:19px}
-#swing{left:0;top:80px}
-#act{left:160px;top:80px}
-#glide{left:80px;top:0}
-#pad #upHit{left:-6px;top:-6px;width:78px!important;height:78px!important;font-size:13.5px!important}
-#gadgets{left:calc(34px + env(safe-area-inset-left));bottom:calc(308px + env(safe-area-inset-bottom));gap:12px}
-#gadgets button{width:76px;height:76px;font-size:12px}
-#binoScan{font-size:15px;min-width:260px}
-#binoScan small{font-size:13px}
-#binoBar button{min-height:52px;padding:0 20px;font-size:15px;border-radius:14px}
-#msg{font-size:19px;padding:18px 24px}
-#hint{font-size:14px}
-.pop{font-size:19px}
+
+/* ===== Phone Portrait (narrow vertical phones) ===== */
+@media (max-width:699px) and (orientation:portrait){
+  :root{
+    --joy-sz:132px;
+    --stick-sz:50px;
+    --btn-sz:64px;
+    --pad-step:50px;
+    --pad-sz:164px;
+    --up-sz:48px;
+    --up-off:-4px;
+    --gad-sz:48px;
+    --gad-gap:8px;
+    --btn-fs:10.5px;
+    --jump-fs:12.5px;
+    --up-fs:9.5px;
+    --gad-fs:9px;
+    --joy-x:12px;
+    --joy-y:26px;
+    --pad-x:10px;
+    --pad-y:26px;
+    --gad-x:12px;
+    --gad-y:calc(var(--joy-y) + var(--joy-sz) + 12px);
+  }
+  #slyMeter{top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));width:118px;height:66px}
+  #hud{top:calc(78px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));min-width:136px;padding:6px 10px;border-radius:12px;font-size:11.5px;line-height:1.45}
+  #hud b{font-size:13px}
+  #toast{top:calc(138px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));font-size:11px;padding:4px 9px}
+  #topR{top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));max-width:58vw;gap:4px}
+  #topR button{min-height:26px;padding:0 7px;font-size:10px;border-radius:12px}
+  #compass{top:calc(44px + env(safe-area-inset-top));width:min(176px,44vw);height:24px}
+  #compass.underHeist{top:calc(104px + env(safe-area-inset-top))}
+  #heistBar{top:calc(74px + env(safe-area-inset-top));font-size:11px;padding:5px 10px;max-width:84vw}
+  #bossBar{top:calc(74px + env(safe-area-inset-top));width:min(220px,62vw)}
+  #bossBar.underHeist{top:calc(112px + env(safe-area-inset-top))}
+  #distBanner{top:calc(74px + env(safe-area-inset-top));font-size:10.5px;padding:3px 10px}
+  #distBanner.low{top:calc(114px + env(safe-area-inset-top))}
+  #distBanner.low2{top:calc(146px + env(safe-area-inset-top))}
+  #hint{font-size:10px;bottom:calc(4px + env(safe-area-inset-bottom))}
+  #msg{font-size:13.5px;padding:12px 15px}
+  .pop{font-size:14px}
+}
+
+/* ===== Phone Landscape (short height, wide notch-safe layout) ===== */
+@media (max-height:520px) and (orientation:landscape){
+  :root{
+    --joy-sz:126px;
+    --stick-sz:48px;
+    --btn-sz:62px;
+    --pad-step:48px;
+    --pad-sz:158px;
+    --up-sz:46px;
+    --up-off:-4px;
+    --gad-sz:46px;
+    --gad-gap:7px;
+    --btn-fs:10.5px;
+    --jump-fs:12.5px;
+    --up-fs:9.5px;
+    --gad-fs:9px;
+    --joy-x:16px;
+    --joy-y:14px;
+    --pad-x:14px;
+    --pad-y:14px;
+    --gad-x:calc(var(--joy-x) + var(--joy-sz) + 12px);
+    --gad-y:16px;
+  }
+  #slyMeter{top:calc(6px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));width:106px;height:60px}
+  #hud{top:calc(70px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));min-width:128px;padding:5px 9px;border-radius:11px;font-size:11px;line-height:1.4}
+  #hud b{font-size:12.5px}
+  #toast{top:calc(122px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));font-size:11px;padding:4px 9px}
+  #topR{top:calc(6px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));max-width:52vw;gap:4px}
+  #topR button{min-height:25px;padding:0 7px;font-size:10px;border-radius:12px}
+  #compass{top:calc(6px + env(safe-area-inset-top));width:min(200px,34vw);height:24px}
+  #compass.underHeist{top:calc(40px + env(safe-area-inset-top))}
+  #heistBar{top:calc(6px + env(safe-area-inset-top));font-size:11px;padding:4px 10px;max-width:48vw}
+  #bossBar{top:calc(36px + env(safe-area-inset-top));width:min(220px,38vw);padding:4px 10px 5px}
+  #bossBar.underHeist{top:calc(70px + env(safe-area-inset-top))}
+  #distBanner{top:calc(36px + env(safe-area-inset-top));font-size:10.5px;padding:3px 10px}
+  #distBanner.low{top:calc(74px + env(safe-area-inset-top))}
+  #distBanner.low2{top:calc(106px + env(safe-area-inset-top))}
+  #binoScan{bottom:calc(66px + env(safe-area-inset-bottom));font-size:12px;padding:6px 12px}
+  #binoBar{bottom:calc(12px + env(safe-area-inset-bottom))}
+  #binoBar button{min-height:36px;padding:6px 12px;font-size:11.5px}
+  #hint{font-size:10px;bottom:calc(3px + env(safe-area-inset-bottom))}
+  #msg{font-size:13px;padding:10px 14px}
+  .pop{font-size:14px}
+}
+
+/* ===== iPad Portrait (vertical tablet ergonomics) ===== */
+@media (min-width:700px) and (orientation:portrait){
+  :root{
+    --joy-sz:186px;
+    --stick-sz:70px;
+    --btn-sz:88px;
+    --pad-step:66px;
+    --pad-sz:220px;
+    --up-sz:64px;
+    --up-off:-5px;
+    --gad-sz:64px;
+    --gad-gap:11px;
+    --btn-fs:13.5px;
+    --jump-fs:16.5px;
+    --up-fs:11.5px;
+    --gad-fs:11px;
+    --joy-x:28px;
+    --joy-y:48px;
+    --pad-x:20px;
+    --pad-y:48px;
+    --gad-x:28px;
+    --gad-y:calc(var(--joy-y) + var(--joy-sz) + 18px);
+  }
+  #slyMeter{top:calc(12px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));width:162px;height:90px}
+  #hud{top:calc(110px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));font-size:15px;padding:10px 14px;border-radius:16px}
+  #hud b{font-size:17px}
+  #toast{top:calc(184px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));font-size:14px;padding:6px 13px}
+  #topR{max-width:58vw;gap:6px}
+  #topR button{min-height:30px;padding:0 10px;font-size:11px;border-radius:15px}
+  #heistBar{top:calc(50px + env(safe-area-inset-top));font-size:13px;padding:6px 14px;max-width:min(62vw,480px)}
+  #compass{top:calc(12px + env(safe-area-inset-top));width:min(248px,36vw);height:28px}
+  #compass.underHeist{top:calc(88px + env(safe-area-inset-top))}
+  #bossBar{top:calc(48px + env(safe-area-inset-top));width:min(280px,46vw)}
+  #bossBar.underHeist{top:calc(124px + env(safe-area-inset-top))}
+  #distBanner{top:calc(48px + env(safe-area-inset-top));font-size:12.5px}
+  #distBanner.low{top:calc(124px + env(safe-area-inset-top))}
+  #distBanner.low2{top:calc(172px + env(safe-area-inset-top))}
+  #binoScan{font-size:14.5px;min-width:250px}
+  #binoBar button{min-height:48px;padding:0 18px;font-size:14px;border-radius:13px}
+  #msg{font-size:17.5px;padding:16px 22px}
+  #hint{font-size:13px}
+  .pop{font-size:18px}
+}
+
+/* ===== iPad Landscape (horizontal tablet ergonomics) ===== */
+@media (pointer:coarse) and (min-width:900px) and (min-height:620px) and (orientation:landscape){
+  :root{
+    --joy-sz:208px;
+    --stick-sz:78px;
+    --btn-sz:98px;
+    --pad-step:74px;
+    --pad-sz:246px;
+    --up-sz:70px;
+    --up-off:-6px;
+    --gad-sz:70px;
+    --gad-gap:12px;
+    --btn-fs:15px;
+    --jump-fs:18px;
+    --up-fs:12.5px;
+    --gad-fs:11.5px;
+    --joy-x:38px;
+    --joy-y:52px;
+    --pad-x:24px;
+    --pad-y:54px;
+    --gad-x:34px;
+    --gad-y:calc(var(--joy-y) + var(--joy-sz) + 18px);
+  }
+  #slyMeter{top:calc(12px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));width:174px;height:98px}
+  #hud{top:calc(118px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));font-size:15.5px;padding:11px 15px;border-radius:18px}
+  #hud b{font-size:18px}
+  #toast{top:calc(194px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));font-size:14.5px;padding:7px 14px}
+  #topR{max-width:56vw;gap:6px}
+  #topR button{min-height:32px;padding:0 11px;font-size:11.5px;border-radius:16px}
+  #heistBar{top:calc(52px + env(safe-area-inset-top));font-size:13.5px;padding:7px 16px;border-radius:13px;max-width:min(48vw,500px)}
+  #compass{top:calc(12px + env(safe-area-inset-top));width:min(264px,34vw);height:30px}
+  #compass.underHeist{top:calc(92px + env(safe-area-inset-top))}
+  #bossBar{top:calc(50px + env(safe-area-inset-top));width:min(296px,40vw)}
+  #bossBar.underHeist{top:calc(130px + env(safe-area-inset-top))}
+  #distBanner{top:calc(50px + env(safe-area-inset-top));font-size:13px}
+  #distBanner.low{top:calc(130px + env(safe-area-inset-top))}
+  #distBanner.low2{top:calc(184px + env(safe-area-inset-top))}
+  #binoScan{font-size:15px;min-width:260px}
+  #binoScan small{font-size:13px}
+  #binoBar button{min-height:50px;padding:0 20px;font-size:15px;border-radius:14px}
+  #msg{font-size:18.5px;padding:18px 24px}
+  #hint{font-size:13.5px}
+  .pop{font-size:19px}
 }

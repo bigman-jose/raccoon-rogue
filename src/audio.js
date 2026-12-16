@@ -66,21 +66,40 @@ const SFX=(()=>{
     jump(){init();tone(210,430,0.13,'triangle',0.12);noise(0.09,600,1400,1.5,0.05);},
     flip(){init();tone(300,660,0.15,'sine',0.11);noise(0.16,900,2200,2.2,0.08);},
     swing(step,air){
-      init(); const j=jit(0.065);
+      init(); const j=jit(0.055);
       if(air){
-        noise(0.19,(step?1380:1180)*j,360*j,1.6,0.16);
-        tone((step?380:320)*j,130*j,0.15,'triangle',0.09);
+        noise(0.18,(step?1460:1240)*j,380*j,1.55,0.17);
+        tone((step?410:340)*j,135*j,0.14,'triangle',0.10);
+        tone((step?720:610)*j,290*j,0.08,'sine',0.045,0.015);
       } else if(step===2){
-        noise(0.24,1350*j,280*j,1.4,0.19);
-        tone(420*j,115*j,0.20,'triangle',0.11);
-        tone(680*j,260*j,0.12,'sine',0.06,0.02);
+        // Heavy 3rd-hit overhead slam whip: deeper wind tear + golden cane whistle
+        noise(0.24,1480*j,240*j,1.3,0.21);
+        tone(460*j,102*j,0.21,'triangle',0.13);
+        tone(760*j,240*j,0.13,'sine',0.075,0.018);
       } else {
-        noise(0.15,(step?1160:940)*j,(step?460:370)*j,2.1,0.14);
-        tone((step?470:395)*j,175*j,0.11,'triangle',0.065);
+        // Crisp escalating forehand (0) -> backhand (1) cane whip
+        noise(0.145,(step?1260:980)*j,(step?490:380)*j,2.0,step?0.16:0.145);
+        tone((step?510:415)*j,(step?195:170)*j,0.11,'triangle',step?0.078:0.068);
+        if(step===1) tone(840*j,420*j,0.07,'sine',0.04,0.012);
       }
     },
-    hit(){init();tone(190,68,0.14,'triangle',0.22);tone(780,420,0.09,'sine',0.09);noise(0.09,1500,450,1.2,0.16);},
-    slam(){init();tone(135,44,0.24,'sine',0.26);noise(0.22,620,180,1.1,0.18);tone(980,1480,0.14,'sine',0.06,0.02);},
+    hit(step=0){
+      init();
+      const j=jit(0.045), rise=1 + Math.min(3, step)*0.085;
+      // Layered impact: woody cane thwack + crisp brass-hook ping + tight sub punch
+      tone(205*rise*j, 62*j, step>=2 ? 0.17 : 0.135, 'triangle', step>=2 ? 0.26 : 0.23);
+      tone(118*j, 46*j, 0.12, 'sine', step>=2 ? 0.20 : 0.13, 0.005);
+      tone(860*rise*j, 440*j, 0.085, 'sine', 0.105, 0.006);
+      noise(0.085, 1750*rise*j, 440*j, 1.15, step>=2 ? 0.20 : 0.17);
+      if(step>=2) tone(1320*j, 680*j, 0.10, 'triangle', 0.08, 0.014);
+    },
+    slam(){
+      init(); const j=jit(0.04);
+      tone(145*j,40*j,0.26,'sine',0.28);
+      tone(220*j,74*j,0.16,'triangle',0.15,0.008);
+      noise(0.24,720*j,160*j,1.05,0.21);
+      tone(1040*j,1560*j,0.14,'sine',0.07,0.018);
+    },
     snap(){
       // Signature Sly Cooper crystalline blue-sparkle chime!
       init();

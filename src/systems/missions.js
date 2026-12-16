@@ -791,7 +791,7 @@ const _elSpdFx=$('speedFx'), _elSlyM=$('slyMeter'), _elHpArc=$('slyHpArc'), _elJ
  } else snapBurst.material.opacity=0;
  if(P.nav.mode!=='hang'){zipSpark.material.opacity=0;}
  if(!(P.nav.mode==='rail' && P.nav.grinding)){bootSpark.material.opacity=0;}
- if(P.nav.mode!=='hang' && !(P.nav.mode==='rail' && P.nav.grinding) && !(P.nav.mode==='pipe' && P.nav.climbVel < -1.2)){SFX.setZip(0);}
+ if(P.nav.mode!=='hang' && !(P.nav.mode==='rail' && P.nav.grinding) && !(P.nav.mode==='pipe' && (P.nav.climbVel < -1.2 || P.nav.climbVel > 9.5))){SFX.setZip(0);}
  // Animate 30 Green Clue Bottles, touch-shatter check, proximity Sly 2 clink audio & flying glass shards!
  let nearBottleDist = 999;
  for(const bt of bottles){
@@ -835,11 +835,15 @@ const _elSpdFx=$('speedFx'), _elSlyM=$('slyMeter'), _elHpArc=$('slyHpArc'), _elJ
 
  if(P.hitSparkT>0){
    P.hitSparkT-=dt;
-   const u=1-Math.max(0,P.hitSparkT)/0.18;
-   hitSpark.scale.setScalar(0.55 + u*1.35);
-   hitSpark.material.opacity=(1-u)*0.95;
-   hitSpark.material.rotation=u*1.8;
- } else hitSpark.material.opacity=0;
+   const u=1-Math.max(0,P.hitSparkT)/0.21;
+   hitSpark.scale.setScalar((0.58 + u*1.42) * (P.hitSparkScale || 1));
+   hitSpark.material.opacity=(1-u)*0.96;
+   hitSpark.material.rotation=u*2.1;
+ } else {
+   hitSpark.material.opacity=0;
+   P.hitSparkScale = 1;
+ }
+ G.updateImpactSparks(dt);
 
  if(P.dustT>0){
    P.dustT-=dt;
@@ -860,6 +864,7 @@ const _elSpdFx=$('speedFx'), _elSlyM=$('slyMeter'), _elHpArc=$('slyHpArc'), _elJ
   function updateLandmarksAndVaultDoors(dt, t, activeVault) {
     const p = P.pos;
     const nav = P.nav;
+    const sp = Math.hypot(P.vel.x, P.vel.z);
     const cullR = isLowGfx() ? 66 : 118, cullR2 = cullR * cullR;
  // Animate Emerald-Gold Triple-Jump Aerial Shockwave Ring!
  if(P.tripleFx>0){
@@ -1083,9 +1088,10 @@ const _elSpdFx=$('speedFx'), _elSlyM=$('slyMeter'), _elHpArc=$('slyHpArc'), _elJ
    const lbH = P.lureCd > 0 ? (lWord+'<br>'+Math.ceil(P.lureCd)+'s') : (lWord+'<span class="kh"><br>[R]</span>');
    if(_hudC.lb!==lbH){_hudC.lb=lbH; _elLure.innerHTML=lbH;}
  }
- const navLabel = nav.mode==='wall' ? (nav.wallPeek ? 'Corner Peek' : 'Wall Sneak') : (nav.mode==='barrel' ? 'Barrel Stealth' : (canePulling ? 'Cane Hook!' : (nav.mode==='takedown' ? 'Dive Takedown!' : (onBar ? 'Pole Spin!' : (onHook ? 'Lamp Swing!' : (onSpire ? 'Spire Perch' : (onRail ? (nav.grinding?'Boot Slide':'Tightrope') : (onHang ? (Math.abs(nav.obj.dir.y)>0.04?'Cane Zipline':(Math.abs(nav.pendAng)>0.16?'Wire Swing':'Cane Hang')) : (onPipe ? (nav.climbVel<-0.8?'Pipe Slide':'Climbing Pipe') : (onLedge ? (nav.cornerT>0?'Corner Wrap':(nav.shimmyDir?'Ledge Shimmy':'Ledge Hang')) : (onMantle ? 'Mantling' : (P.gliding ? (P.upg.glider?'Turbo Glide':'Paragliding') : ''))))))))))));
+ const pipeBoostSpd = onPipe ? Math.abs(nav.climbVel) : 0;
+ const navLabel = nav.mode==='wall' ? (nav.wallPeek ? 'Corner Peek' : 'Wall Sneak') : (nav.mode==='barrel' ? 'Barrel Stealth' : (canePulling ? 'Cane Hook!' : (nav.mode==='takedown' ? 'Dive Takedown!' : (onBar ? 'Pole Spin!' : (onHook ? 'Lamp Swing!' : (onSpire ? 'Spire Perch' : (onRail ? (nav.grinding?'Boot Slide':'Tightrope') : (onHang ? (Math.abs(nav.obj.dir.y)>0.04?'Cane Zipline':(Math.abs(nav.pendAng)>0.16?'Wire Swing':'Cane Hang')) : (onPipe ? (nav.climbVel < -10.5 ? 'Power Slide!' : (nav.climbVel < -0.8 ? 'Pipe Slide' : (nav.climbVel > 9.5 ? 'Pipe Boost!' : 'Climbing Pipe'))) : (onLedge ? (nav.cornerT>0?'Corner Wrap':(nav.shimmyDir?'Ledge Shimmy':'Ledge Hang')) : (onMantle ? 'Mantling' : (P.gliding ? (P.upg.glider?'Turbo Glide':'Paragliding') : ''))))))))))));
  const atkLabel = upAtk ? 'Up-Hit' : (P.atk>0 && P.atkSpin ? 'Cane Cyclone!' : (P.atk>0 && P.atkSpike ? 'Slam Spike!' : (airAtk ? 'Air Slash' : (gndAtk ? (isFinisher ? 'Slam!' : (isBackhand ? 'Backhand' : 'Swing')) : ''))));
- const speedOp = (!P.bino && (isSlidingNow || P.gliding || P.ballRoll || (!P.grounded && sp > 13.0))) ? Math.min(0.92, Math.max(0, (sp - 12.2)/8.5)) : 0;
+ const speedOp = (!P.bino && (isSlidingNow || P.gliding || P.ballRoll || (pipeBoostSpd > 10.5) || (!P.grounded && sp > 13.0))) ? Math.min(0.92, Math.max(pipeBoostSpd > 10.5 ? (pipeBoostSpd - 10.0)/13.0 : 0, (sp - 12.2)/8.5)) : 0;
  _elSpdFx.style.opacity = speedOp > 0.02 ? speedOp.toFixed(2) : '0';
  const sTxt = (P.bino ? 'Binocucom' : (P.ballRoll ? (sp>20 ? 'Turbo Ball!' : 'Ball Roll!') : (P.rollT>0 ? (P.upg.roll?'Shadow Roll!':'Dodge Roll') : (P.diving ? 'Dive-Slam!' : (atkLabel || navLabel || (P.pivotT>0 ? 'Pivot Turn!' : (P.skidT>0 ? 'Skid Stop' : (P.stealthed ? 'Smoke Stealth' : (P.shadowCover ? 'Shadow Sneak' : (!P.grounded?(P.jumps>=3?'Triple Jump!':(P.jumps===2?'Double jump':P.vel.y>0?'Jumping':'Falling')):(P.sneakW>0.45?(sp>0.2?'Sneaking':'Sneak Crouch'):(mag?(sp>5.6?'Running':'Walking'):'Idle'))))))))))));
  if(_hudC.state!==sTxt){_hudC.state=sTxt; _elState.textContent=sTxt;}

@@ -8,13 +8,34 @@ export function initCombat(G) {
     goldM, goldEdgeM, ironM, addInkOutline, sparkleTex,
     gb, swBtn, _tmpV1, _tmpV2, wrap,
     setCaneBack, triggerDust, showToast, spawnPopup, addStyle, saveProgress, hurtPlayer,
-    triggerSmear, clearTrail, hitSpark, snapBurst, slamRing, smokeRing, lureRing, smokePuffTex,
+    triggerSmear, clearTrail, hitSpark, spawnImpactSparks, snapBurst, slamRing, smokeRing, lureRing, smokePuffTex,
     smokeClouds, lureCoins, coinGeo, coinMat,
     guards, snipers, inspector, foxBolts, blimpMines, damageInspector, koCrowSniper,
     bottles, shards, shardGeo, shatterBottle, crates, splinters, splinterGeo, splinterWoodM, splinterGoldM, lootCoins, spawnLootCoins, healthCharms, spawnHealthCharm,
     searchlights, vaults, exteriorLasers, museumArtifacts, fireworkCrates, fwRockets,
     bellPos, bellRingMesh,
   } = G;
+
+// Unified combat impact feedback: radial 3D spark burst, tinted comic starburst, hit-stop, directional camera recoil & FOV punch
+function triggerCombatImpact(x, y, z, col=0xffe478, sparkCnt=9, sparkSpd=6.8, stopDur=0.044, shake=0.14, recoil=0.22, fovKick=-1.6, scale=1.05){
+  hitSpark.position.set(x, y, z);
+  hitSpark.material.color.setHex(col);
+  P.hitSparkT = Math.max(P.hitSparkT, 0.21);
+  P.hitSparkScale = Math.max(P.hitSparkScale, scale);
+  P.hitPunch = Math.max(P.hitPunch, 0.14);
+  if(stopDur > 0){
+    P.hitStop = Math.max(P.hitStop, stopDur);
+    P.hitStopMax = Math.max(0.03, P.hitStop);
+  }
+  if(shake > 0) P.camShake = Math.max(P.camShake, shake);
+  if(recoil !== 0){
+    const fxI = Math.sin(P.face), fzI = Math.cos(P.face);
+    P.camKickX = Math.max(-0.55, Math.min(0.55, P.camKickX - fxI * recoil));
+    P.camKickZ = Math.max(-0.55, Math.min(0.55, P.camKickZ - fzI * recoil));
+  }
+  if(fovKick !== 0) P.camFovKick = Math.max(-4.5, Math.min(3.5, Math.min(P.camFovKick, fovKick)));
+  spawnImpactSparks(x, y, z, col, sparkCnt, sparkSpd, scale);
+}
 
 // Acrobatic Dodge-Roll / Shadow Roll (Triggered by ROLL/GLIDE button or C/Shift while grounded!)
 function startDodgeRoll(){
@@ -25,7 +46,7 @@ function startDodgeRoll(){
   P.rollT   = P.rollDur;
   P.rollCd  = shadow ? 0.50 : 0.62;
   P.invulnT = shadow ? 0.44 : 0.28;
-  P.atk = 0; P.atkUp = false; P.atkAir = false; clearTrail();
+  P.atk = 0; P.atkUp = false; P.atkAir = false; P.atkBuf = 0; P.atkBufType = ''; clearTrail();
   P.rollDirX = Math.sin(P.face); P.rollDirZ = Math.cos(P.face);
   const spd = shadow ? 14.8 : 12.6;
   P.vel.x = P.rollDirX * spd; P.vel.z = P.rollDirZ * spd;
@@ -69,6 +90,7 @@ function doPickpocket(g){
   snapBurst.position.set(g.pos.x, g.pos.y + 0.95, g.pos.z);
   snapBurst.material.color.setHex(0xffdf58);
   P.nav.burstT = 0.24;
+  spawnImpactSparks(g.pos.x, g.pos.y + 1.0, g.pos.z, 0xffe466, 8, 5.4, 0.95);
   SFX.pickpocket();
   addStyle(2);
   showToast('PICKPOCKET! +'+reward+' GOLD', 'em', 1.65);
@@ -225,10 +247,11 @@ function softFaceCombatTarget(){
     if(g.dead) continue;
     const dx=g.pos.x-P.pos.x, dz=g.pos.z-P.pos.z, d=Math.hypot(dx,dz);
     const maxDyG = (g.airborne && g.launchedT > 0) ? 5.2 : 2.6;
-    if(d<0.2 || d>4.3 || Math.abs(g.pos.y-P.pos.y)>maxDyG) continue;
+    if(d<0.2 || d>4.5 || Math.abs(g.pos.y-P.pos.y)>maxDyG) continue;
     const dot=(dx*fx_+dz*fz_)/d;
-    if(dot>0.55){
-      const threatBonus = (g.airborne && g.launchedT>0) ? 1.10 : ((g.alertT>0 || g.radioT>0) ? 0.55 : 0);
+    const minDot = d < 2.6 ? 0.36 : 0.52;
+    if(dot>minDot){
+      const threatBonus = (g.airborne && g.launchedT>0) ? 1.15 : ((g.alertT>0 || g.radioT>0) ? 0.60 : 0);
       const sc = d*(1.25 - dot*0.35) - threatBonus;
       if(sc<bestSc){bestSc=sc; bestAng=Math.atan2(dx,dz);}
     }
@@ -236,9 +259,9 @@ function softFaceCombatTarget(){
   for(const sn of snipers){
     if(sn.dead) continue;
     const dx=sn.pos.x-P.pos.x, dz=sn.pos.z-P.pos.z, d=Math.hypot(dx,dz);
-    if(d<0.2 || d>4.0 || Math.abs(sn.pos.y-P.pos.y)>2.6) continue;
+    if(d<0.2 || d>4.2 || Math.abs(sn.pos.y-P.pos.y)>2.6) continue;
     const dot=(dx*fx_+dz*fz_)/d;
-    if(dot>0.55){
+    if(dot>(d<2.4 ? 0.40 : 0.52)){
       const sc = d*(1.25 - dot*0.35) - (sn.state==='lock' ? 0.55 : 0);
       if(sc<bestSc){bestSc=sc; bestAng=Math.atan2(dx,dz);}
     }
@@ -260,7 +283,7 @@ function softFaceCombatTarget(){
       if(dot>0.68 && (d+0.35)<bestSc){bestSc=d+0.35; bestAng=Math.atan2(dx,dz);}
     }
   }
-  if(bestAng!==null) P.face += wrap(bestAng - P.face) * 0.68;
+  if(bestAng!==null) P.face += wrap(bestAng - P.face) * 0.76;
 }
 
 function hasLaunchedGuardInFront(){
@@ -269,7 +292,7 @@ function hasLaunchedGuardInFront(){
     if(g.dead || !g.airborne || g.launchedT <= 0) continue;
     const dx=g.pos.x - P.pos.x, dz=g.pos.z - P.pos.z, d=Math.hypot(dx,dz);
     const yDiff=(g.pos.y + 0.8) - (P.pos.y + 0.8);
-    if(d < 4.4 && yDiff > -2.0 && yDiff < 5.0 && (d < 1.85 || (dx*fx_ + dz*fz_) > d*0.12)) return true;
+    if(d < 4.5 && yDiff > -2.0 && yDiff < 5.0 && (d < 1.95 || (dx*fx_ + dz*fz_) > d*0.10)) return true;
   }
   return false;
 }
@@ -287,17 +310,17 @@ function startGroundSwing(fromCancel=false){
   P.hitDone = false;
   G.smearFired = false;
   P.hitSet.clear();
-  P.comboWin = P.atkDur + 0.52;
+  P.comboWin = P.atkDur + 0.62;
   P.idleT = 0; P.idleAct = 0;
   if(P.grounded && P.nav.mode==='none' && !P.sneaking){
     const fxL=Math.sin(P.face), fzL=Math.cos(P.face);
-    const aheadG = G.groundAt(P.pos.x + fxL*0.80, P.pos.z + fzL*0.80, P.pos.y + 0.65);
+    const aheadG = G.groundAt(P.pos.x + fxL*0.86, P.pos.z + fzL*0.86, P.pos.y + 0.65);
     if(aheadG && aheadG._hitY >= P.pos.y - 0.55){
-      const lunge = (P.combo===2 || isSpike) ? 4.2 : 2.7;
+      const lunge = (P.combo===2 || isSpike) ? 4.8 : (P.combo===1 ? 3.4 : 3.0);
       const curFwd = P.vel.x*fxL + P.vel.z*fzL;
       if(curFwd < lunge){
-        P.vel.x += fxL*(lunge - curFwd)*0.72;
-        P.vel.z += fzL*(lunge - curFwd)*0.72;
+        P.vel.x += fxL*(lunge - curFwd)*0.78;
+        P.vel.z += fzL*(lunge - curFwd)*0.78;
       }
     }
   }
@@ -309,7 +332,7 @@ function startAirSwing(fromCancel=false){
   softFaceCombatTarget();
   const isSpike = hasLaunchedGuardInFront();
   P.airCombo = (P.comboWin > 0 && P.atkAir) ? (P.airCombo ^ 1) : 0;
-  P.atkDur = isSpike ? 0.36 : ATK_AIR_DUR;
+  P.atkDur = isSpike ? 0.35 : ATK_AIR_DUR;
   P.atk = P.atkDur;
   P.atkAir = true;
   P.atkUp = false;
@@ -319,7 +342,7 @@ function startAirSwing(fromCancel=false){
   P.hitSet.clear();
   // Preserve 100% of Sly's mid-air jump momentum & horizontal carry (NO forced drop or slowdown!)
   P.airSlamPrimed = 0.36;
-  P.comboWin = P.atkDur + 0.42;
+  P.comboWin = P.atkDur + 0.48;
   P.idleT = 0; P.idleAct = 0;
   if(!fromCancel) clearTrail();
   SFX.swing(isSpike ? 2 : P.airCombo, !isSpike);
@@ -383,15 +406,16 @@ function pressSwing(){
   if(P.nav.mode==='barrel'||P.nav.mode==='wall'){G.detachNav(0.32); P.grounded=true;}
   if(P.nav.mode==='pipe'||P.nav.mode==='ledge'||P.nav.mode==='mantle'||P.nav.mode==='hang'||P.nav.mode==='hook'||P.nav.mode==='bar'||P.nav.mode==='takedown') return;
   const prog = P.atk>0 ? (1 - P.atk/P.atkDur) : 1;
+  const cancelGate = (P.combo===2 || P.atkSpike || P.atkSpin) ? 0.62 : 0.54;
   if(P.atk<=0){
     launchSwingNow(false);
-  } else if(prog >= 0.60){
+  } else if(prog >= cancelGate && P.hitStop <= 0){
     // Instant recovery cancel! Switch straight from Up-Hit, Air Slash, or Combo Hit into next Swing!
     P.atkBuf = 0; P.atkBufType = '';
     launchSwingNow(true);
   } else {
-    // Generous input buffer fires the exact frame the active strike finishes!
-    P.atkBuf = 0.28; P.atkBufType = 'swing';
+    // Generous 240ms input buffer fires the exact frame the cancel window opens (even if tapped during hit-stop!)
+    P.atkBuf = 0.24; P.atkBufType = 'swing';
   }
 }
 function tryFeralPounce(){
@@ -438,11 +462,11 @@ function pressUpHit(){
   const prog = P.atk>0 ? (1 - P.atk/P.atkDur) : 1;
   if(P.atk<=0){
     startUpHit(false);
-  } else if(!P.atkUp || prog >= 0.60){
+  } else if((!P.atkUp || prog >= 0.54) && P.hitStop <= 0){
     P.atkBuf = 0; P.atkBufType = '';
     startUpHit(true);
   } else {
-    P.atkBuf = 0.28; P.atkBufType = 'up';
+    P.atkBuf = 0.24; P.atkBufType = 'up';
   }
 }
 
@@ -474,9 +498,7 @@ function doHit(isShockwave=false){
         g.alertIcon.visible = false; g.confIcon.visible = false; g.hpGroup.visible = false;
         P.koCount++;
         if(g.hasLoot){g.hasLoot=false; if(g.pouch) g.pouch.visible=false; spawnLootCoins(g.pos.x, g.baseY+0.2, g.pos.z, g.heavy?7:4);}
-        hitSpark.position.set(g.pos.x, g.pos.y + 1.0, g.pos.z);
-        P.hitSparkT = 0.24; P.hitPunch = 0.18; P.hitStop = 0.058;
-        P.camShake = Math.max(P.camShake, 0.28);
+        triggerCombatImpact(g.pos.x, g.pos.y + 1.0, g.pos.z, 0x62f0ff, 14, 8.8, 0.068, 0.30, 0.36, -3.4, 1.50);
         addStyle(3);
         SFX.diveImpact();
         showToast(g.heavy ? 'BRUTE SLAM K.O.!' : 'LAUNCH SLAM K.O.!', 'gd', 1.75);
@@ -498,18 +520,30 @@ function doHit(isShockwave=false){
         dmg = dmg * 2 + (P.upg.boots ? 1 : 0);
         dmg = Math.min(g.heavy ? 6 : 5, dmg);
       }
+      P.comboHitStreak = P.comboHitT > 0 ? Math.min(6, P.comboHitStreak + 1) : 1;
+      P.comboHitT = 1.45;
       addStyle(dmg >= 2 ? 2 : 1);
       if(isStealth || interrupted || dmg>=2) spawnPopup(_tmpV1.set(g.pos.x, g.pos.y+(g.heavy?2.1:1.8), g.pos.z), isStealth ? ('SNEAK -'+dmg) : (interrupted ? 'CRACK -'+dmg : '-'+dmg), isStealth ? 'em' : 'gd');
-      if(g.hp - dmg <= 0 || dmg >= 2) P.camShake = Math.max(P.camShake, g.hp-dmg<=0 ? 0.24 : 0.16);
 
       g.hp -= dmg;
       g.hitRecoilT = 0.30;
+      g.hitDir = ((!P.atkAir && P.combo===1) || (P.atkAir && P.airCombo===1)) ? -1 : 1;
       g.regenIdleT = 0;
       g.regenTickT = 0;
-      hitSpark.position.set(g.pos.x - fx_*0.25, g.pos.y + (g.heavy?1.25:1.05), g.pos.z - fz_*0.25);
-      P.hitSparkT = 0.20;
-      P.hitPunch = 0.14;
-      P.hitStop = Math.max(P.hitStop, g.hp<=0 ? 0.048 : ((dmg>=2 || interrupted) ? 0.042 : 0.030));
+      const isKill = g.hp <= 0;
+      const impCol = P.upg.shock && (isSlam || isShockwave) ? 0x62f0ff
+        : (isStealth ? 0x5effa6
+        : (interrupted || isKill ? 0xfff08a : 0xffd858));
+      const impStop = isKill ? 0.062 : ((isSlam || interrupted || isStealth) ? 0.052 : 0.036);
+      const impShake = isKill ? 0.26 : ((isSlam || interrupted || dmg>=2) ? 0.19 : 0.10);
+      const impRecoil = isKill ? 0.32 : ((isSlam || interrupted) ? 0.26 : 0.15);
+      const impFov = isKill ? -2.9 : ((isSlam || interrupted) ? -2.2 : -1.1);
+      triggerCombatImpact(
+        g.pos.x - fx_*0.25, g.pos.y + (g.heavy?1.25:1.05), g.pos.z - fz_*0.25,
+        impCol, isKill ? 13 : (isSlam || interrupted ? 11 : 7),
+        isKill ? 8.2 : 6.6, impStop, impShake, impRecoil, impFov,
+        isKill ? 1.42 : (isSlam || interrupted ? 1.24 : 1.0)
+      );
 
       if(g.hp <= 0){
         // Defeated! Guard spins out and stays knocked out until Reset!
@@ -609,8 +643,8 @@ function doHit(isShockwave=false){
       const silentBack = (sn.state !== 'lock' && (backDot < 0.20 || P.stealthed));
       const sDmg = silentBack ? 3 : ((isSlam || isShockwave || P.surgeT>0) ? 2 : 1);
       sn.hp -= sDmg;
-      hitSpark.position.set(sn.pos.x, sn.pos.y+1.0, sn.pos.z);
-      P.hitSparkT = 0.20; P.hitPunch = 0.14; P.hitStop = 0.036;
+      sn.hitRecoilT = 0.28;
+      triggerCombatImpact(sn.pos.x, sn.pos.y+1.0, sn.pos.z, silentBack ? 0x5effa6 : 0xffe478, sn.hp<=0 ? 12 : 8, 7.2, sn.hp<=0 ? 0.058 : 0.040, sn.hp<=0 ? 0.24 : 0.14, 0.22, -1.9, sn.hp<=0 ? 1.35 : 1.05);
       if(sn.hp <= 0){
         koCrowSniper(sn, fx_, fz_, false, silentBack);
       } else {
@@ -733,9 +767,7 @@ function doHit(isShockwave=false){
     const yOk = P.atkAir ? (yDiff > -3.5 && yDiff < 2.6) : (Math.abs(yDiff) < 2.8);
     if(d < hitRange && (d < 1.25 || (dx*fx_ + dz*fz_) > d * 0.12) && yOk){
       shatterBottle(bt);
-      hitSpark.position.set(bt.g.position.x, bt.g.position.y + 0.50, bt.g.position.z);
-      P.hitSparkT = 0.18;
-      P.hitPunch = 0.12;
+      triggerCombatImpact(bt.g.position.x, bt.g.position.y + 0.50, bt.g.position.z, 0x62ff9e, 7, 5.8, 0.018, 0.06, 0.08, -0.6, 0.95);
     }
   }
   // Smash Breakable Rooftop Crates & Gold-Banded Treasure Chests!
@@ -748,8 +780,7 @@ function doHit(isShockwave=false){
       if(cr.isSafe){
         const sDmg = (isSlam || isShockwave) ? 2 : 1;
         cr.hp -= sDmg; cr.hitT = 0.16;
-        hitSpark.position.set(cr.x, cr.y+0.55, cr.z);
-        P.hitSparkT = 0.20; P.hitPunch = 0.14; P.hitStop = Math.max(P.hitStop, 0.026);
+        triggerCombatImpact(cr.x, cr.y+0.55, cr.z, 0x66e8ff, 8, 6.4, 0.032, 0.12, 0.16, -1.2, 1.05);
         if(cr.hp > 0){
           SFX.safeHit(1 - cr.hp/cr.maxHp);
           spawnPopup(_tmpV1.set(cr.x, cr.y+1.35, cr.z), 'CLINK! ('+cr.hp+' LEFT)', 'cy');
@@ -892,16 +923,20 @@ function doHit(isShockwave=false){
   else if(hitSound===4) SFX.armorBreak();
   else if(hitSound===5) SFX.sneakHit();
   else if(hitSound===2) SFX.launch();
-  else if(hitSound===1) SFX.hit();
+  else if(hitSound===1) SFX.hit(isSlam ? 2 : (P.atkAir ? P.airCombo : P.combo));
 }
 function triggerSlamShockwave(isDive=false){
   const fx_=Math.sin(P.face), fz_=Math.cos(P.face);
-  slamRing.position.set(P.pos.x + (isDive?0:fx_*0.95), P.pos.y + 0.06, P.pos.z + (isDive?0:fz_*0.95));
+  const sx = P.pos.x + (isDive?0:fx_*0.95), sz = P.pos.z + (isDive?0:fz_*0.95);
+  slamRing.position.set(sx, P.pos.y + 0.06, sz);
   slamRing.scale.setScalar(isDive ? 0.95 : 0.5);
-  slamRing.material.color.setHex(P.upg.shock ? 0x52e8ff : 0xffdc5c);
+  const ringCol = P.upg.shock ? 0x52e8ff : 0xffdc5c;
+  slamRing.material.color.setHex(ringCol);
   P.slamFx = isDive ? 0.38 : 0.28;
+  spawnImpactSparks(sx, P.pos.y + 0.25, sz, ringCol, isDive ? 14 : 9, isDive ? 8.6 : 6.4, isDive ? 1.35 : 1.05);
   if(P.upg.shock) SFX.shockWave();
-  P.camShake = Math.max(P.camShake, isDive ? 0.30 : 0.14);
+  P.camShake = Math.max(P.camShake, isDive ? 0.32 : 0.16);
+  P.camFovKick = Math.min(P.camFovKick, isDive ? -3.2 : -1.5);
   if(isDive){
     P.landW = 1.0; P.sq = 0.38;
     triggerDust(P.pos.x, P.pos.y, P.pos.z, 2.0);
@@ -1071,6 +1106,7 @@ function triggerSlamShockwave(isDive=false){
   }
 
   Object.assign(G, {
+    triggerCombatImpact,
     startDodgeRoll, stealMuseumArtifact, doPickpocket,
     useSmokeBomb, makeAlarmClockMesh, throwLureCoin,
     startDiveSlam, findTakedownTarget, startDiveTakedown,

@@ -97,6 +97,11 @@ function pressGlide(){
     }
     return;
   }
+  // While on a vertical pipe, holding the top GLIDE/ROLL button rockets Sly rapidly up or down!
+  if(P.nav.mode==='pipe'){
+    SFX.grindStart();
+    return;
+  }
   if(P.nav.mode!=='none') return;
   if(P.grounded){G.startDodgeRoll(); return;}
   setGlide(!P.gliding);
@@ -1535,16 +1540,23 @@ function resolveWalls(){
    } else if(nav.mode==='pipe'){
      const pp=nav.obj;
      const climbIn = Math.abs(iy)>0.12 ? iy : 0;
-     const tgtCV = climbIn > 0 ? climbIn*5.8 : climbIn*8.2;
-     nav.climbVel += (tgtCV - nav.climbVel)*(1-Math.exp(-16*dt));
+     const pipeBoost = !!(G.rollHeld || P.sneakHeld);
+     const tgtCV = climbIn > 0
+       ? climbIn * (pipeBoost ? 16.5 : 5.8)
+       : climbIn * (pipeBoost ? 22.0 : 8.2);
+     nav.climbVel += (tgtCV - nav.climbVel)*(1-Math.exp(-(pipeBoost ? 20 : 16)*dt));
      nav.y += nav.climbVel * dt;
      if(nav.climbVel > 0.2){
        const prevCl = Math.sin(nav.climbPh);
-       nav.climbPh += nav.climbVel * dt * 2.6;
+       nav.climbPh += Math.min(nav.climbVel, 12.0) * dt * (pipeBoost ? 2.75 : 2.6);
        const curCl = Math.sin(nav.climbPh);
        if((prevCl<=0 && curCl>0) || (prevCl>=0 && curCl<0)) SFX.pipeGrab(true);
+       if(nav.climbVel > 9.5) SFX.setZip(Math.min(0.45, (nav.climbVel - 8.5) / 14));
+       else SFX.setZip(0);
      } else if(nav.climbVel < -1.2){
-       SFX.setZip(Math.min(0.65, Math.abs(nav.climbVel)/11));
+       SFX.setZip(Math.min(0.85, Math.abs(nav.climbVel)/14));
+     } else {
+       SFX.setZip(0);
      }
      p.set(pp.x + pp.nx*0.36, nav.y, pp.z + pp.nz*0.36);
      P.face += wrap(Math.atan2(-pp.nx, -pp.nz)-P.face)*(1-Math.exp(-18*dt));
@@ -1556,9 +1568,10 @@ function resolveWalls(){
        const exX=pp.exitPos.x, exY=pp.exitPos.y, exZ=pp.exitPos.z;
        detachNav(0.32);
        p.set(exX, exY+0.15, exZ);
-       const boostOut = mag > 0.25 ? 5.6 : 2.8;
-       P.vel.set(-pp.nx*boostOut + (mag>0.25?wx*2.2:0), 4.6, -pp.nz*boostOut + (mag>0.25?wz*2.2:0));
+       const boostOut = mag > 0.25 ? (pipeBoost ? 6.4 : 5.6) : (pipeBoost ? 3.4 : 2.8);
+       P.vel.set(-pp.nx*boostOut + (mag>0.25?wx*2.2:0), pipeBoost ? 5.6 : 4.6, -pp.nz*boostOut + (mag>0.25?wz*2.2:0));
        P.jumps=0; P.landW=0.22;
+       if(pipeBoost) triggerSnapBurst(p);
        SFX.mantle();
      } else if(nav.y <= pp.botY + 0.05 && climbIn < -0.15){
        detachNav(0.28);
@@ -1894,10 +1907,12 @@ function resolveWalls(){
    if(_hudC.act!==aLbl){_hudC.act=aLbl; actBtn.textContent=aLbl;}
  }
  const canBootSlide = (nav.mode==='rail' && nav.obj && Math.abs(nav.obj.dir.y) > 0.04);
- gb.classList.toggle('on', P.gliding || P.rollT>0 || P.ballRoll || (canBootSlide && nav.grinding));
+ const onPipeMode = (nav.mode==='pipe');
+ const pipeBoosting = onPipeMode && !!(G.rollHeld || P.sneakHeld);
+ gb.classList.toggle('on', P.gliding || P.rollT>0 || P.ballRoll || (canBootSlide && nav.grinding) || pipeBoosting);
  gb.classList.toggle('ball', P.ballRoll);
- gb.classList.toggle('ready', (!P.grounded && nav.mode==='none' && !P.gliding) || (canBootSlide && !nav.grinding) || (P.grounded && nav.mode==='none' && P.rollCd<=0));
- const gLbl = canBootSlide ? (nav.grinding ? 'GRIND' : 'SLIDE') : (P.ballRoll ? 'BALL' : (P.grounded && nav.mode==='none' ? 'ROLL' : 'GLIDE'));
+ gb.classList.toggle('ready', (!P.grounded && nav.mode==='none' && !P.gliding) || (canBootSlide && !nav.grinding) || (onPipeMode && !pipeBoosting) || (P.grounded && nav.mode==='none' && P.rollCd<=0));
+ const gLbl = onPipeMode ? 'BOOST' : (canBootSlide ? (nav.grinding ? 'GRIND' : 'SLIDE') : (P.ballRoll ? 'BALL' : (P.grounded && nav.mode==='none' ? 'ROLL' : 'GLIDE')));
  if(_hudC.gb!==gLbl){_hudC.gb=gLbl; gb.textContent=gLbl;}
 
  // --- Camera (exhilarating FOV surge on fast slides/glides + generous pendulum swing framing!) ---
@@ -1923,7 +1938,7 @@ function resolveWalls(){
  const camFollowXZ = isHookCam ? 9.5 : 14;
  G.camFx+=(camTargetX-G.camFx)*(1-Math.exp(-camFollowXZ*dt));
  G.camFz+=(camTargetZ-G.camFz)*(1-Math.exp(-camFollowXZ*dt));
- const camFollowY = isHookCam ? 7.2 : (P.grounded||nav.mode!=='none' ? 9.2 : (P.gliding ? 6.8 : (P.chain>0 ? 5.6 : 4.0)));
+ const camFollowY = (onPipeMode && Math.abs(nav.climbVel) > 9.5) ? 15.5 : (isHookCam ? 7.2 : (P.grounded||nav.mode!=='none' ? 9.2 : (P.gliding ? 6.8 : (P.chain>0 ? 5.6 : 4.0))));
  G.camFy+=(camTargetY-G.camFy)*(1-Math.exp(-camFollowY*dt));
  const tgtDist = activeVault ? (activeVault.grandCooper ? 7.2 : 4.9) : (activeTunnel ? 4.6 : (isHookCam ? 8.6 : (P.gliding ? 8.3 : (isFlatSwing ? 8.3 : (isSlidingNow ? 8.0 : 7.4)))));
  G.camDistCur += (tgtDist - G.camDistCur)*(1 - Math.exp(-6.2*dt));
@@ -1978,13 +1993,19 @@ function resolveWalls(){
    if(_hudC.binoH!==bH){_hudC.binoH=bH; $('binoHead').textContent=bH;}
    if(_hudC.binoS!==bS){_hudC.binoS=bS; $('binoScan').innerHTML=bS;}
  } else {
+   const kickDecay = Math.exp(-15 * dt);
+   if(P.camKickX !== 0){P.camKickX *= kickDecay; if(Math.abs(P.camKickX) < 0.002) P.camKickX = 0;}
+   if(P.camKickZ !== 0){P.camKickZ *= kickDecay; if(Math.abs(P.camKickZ) < 0.002) P.camKickZ = 0;}
+   if(P.camFovKick !== 0){P.camFovKick *= Math.exp(-14 * dt); if(Math.abs(P.camFovKick) < 0.02) P.camFovKick = 0;}
    const shX = P.camShake>0 ? (Math.random()-.5)*P.camShake*0.65 : 0;
    const shY = P.camShake>0 ? (Math.random()-.5)*P.camShake*0.65 : 0;
-   camera.position.set(G.camFx+ox*G.camT+shX, G.camFy+oy*G.camT+shY, G.camFz+oz*G.camT);
-   camera.lookAt(G.camFx+shX*0.4, G.camFy+.15+shY*0.4, G.camFz);
+   camera.position.set(G.camFx+ox*G.camT+shX+P.camKickX, G.camFy+oy*G.camT+shY, G.camFz+oz*G.camT+P.camKickZ);
+   camera.lookAt(G.camFx+shX*0.4+P.camKickX*0.25, G.camFy+.15+shY*0.4, G.camFz+P.camKickZ*0.25);
    const slideFov = (isSlidingNow || P.ballRoll) ? Math.min(17, Math.max(0, (sp-7)*0.86)) : 0;
+   const pipeBoostFov = (nav.mode==='pipe' && Math.abs(nav.climbVel) > 9.5) ? Math.min(9.5, (Math.abs(nav.climbVel) - 9.0) * 0.9) : 0;
    const surgeFov = P.surgeT>0 ? 4.5 : 0;
-   G.fov+=(52+Math.min(sp/MAXRUN,1.3)*8+(P.gliding?5:0)+slideFov+surgeFov-G.fov)*(1-Math.exp(-4.5*dt));
+   const fovRate = Math.abs(P.camFovKick) > 0.15 ? 18.0 : 4.5;
+   G.fov+=(52+Math.min(sp/MAXRUN,1.3)*8+(P.gliding?5:0)+slideFov+pipeBoostFov+surgeFov+P.camFovKick-G.fov)*(1-Math.exp(-fovRate*dt));
    if(Math.abs(camera.fov-G.fov)>.05){camera.fov=G.fov;camera.updateProjectionMatrix()}
  }
  stars.position.copy(camera.position);
@@ -2115,6 +2136,7 @@ function resolveWalls(){
 
  // Combat timing, instant recovery-cancel execution & punchy multi-keyframe swing curves!
  if(P.comboWin>0) P.comboWin-=dt;
+ if(P.comboHitT>0){P.comboHitT-=dt; if(P.comboHitT<=0) P.comboHitStreak=0;}
  if(P.atkBuf>0){P.atkBuf-=dt; if(P.atkBuf<=0) P.atkBufType='';}
  const at=P.atk>0?1-P.atk/P.atkDur:0;
  const env=P.atk>0 ? evalCurve(at, [[0.0,0.0],[0.13,1.0],[0.70,1.0],[1.0,0.0]]) : 0;
@@ -2122,19 +2144,24 @@ function resolveWalls(){
    P.atk-=dt;
    if(P.atkSpin){
      if(at>=0.10 && at<=0.74){P.hitDone=true; G.doHit(true);}
-   } else if(at>=0.16 && at<=0.62){P.hitDone=true; G.doHit();}
-   if(!G.smearFired && at>=0.26 && !G.caneOnBack && !P.atkSpin){
+   } else if(at>=0.14 && at<=0.64){P.hitDone=true; G.doHit();}
+   if(!G.smearFired && at>=0.24 && !G.caneOnBack && !P.atkSpin){
      G.smearFired = true;
      triggerSmear(P.atkUp ? 'up' : ((P.atkSpike || (P.combo===2 && !P.atkAir)) ? 'fin' : (((!P.atkAir && P.combo===1)||(P.atkAir && P.airCombo===1)) ? 'back' : 'fore')));
    }
-   // Trigger golden ground spark ring at the impact peak of the 3rd-hit Overhead Finisher!
-   if(!P.atkAir && !P.atkUp && !P.atkSpin && P.combo===2 && at>=0.40 && at<=0.46 && P.slamFx<=0 && P.grounded){
+   // Trigger golden ground spark ring & radial sparks at the impact peak of the 3rd-hit Overhead Finisher!
+   if(!P.atkAir && !P.atkUp && !P.atkSpin && P.combo===2 && at>=0.38 && at<=0.46 && P.slamFx<=0 && P.grounded){
      const fx_=Math.sin(P.face), fz_=Math.cos(P.face);
-     slamRing.position.set(P.pos.x + fx_*1.05, P.pos.y + 0.06, P.pos.z + fz_*1.05);
-     slamRing.scale.setScalar(0.55); P.slamFx = 0.24;
+     const sxF = P.pos.x + fx_*1.05, szF = P.pos.z + fz_*1.05;
+     slamRing.position.set(sxF, P.pos.y + 0.06, szF);
+     slamRing.material.color.setHex(P.upg.shock ? 0x52e8ff : 0xffdc5c);
+     slamRing.scale.setScalar(0.55); P.slamFx = 0.26;
+     P.camShake = Math.max(P.camShake, 0.10);
+     G.spawnImpactSparks(sxF, P.pos.y + 0.16, szF, P.upg.shock ? 0x62f0ff : 0xffe066, 7, 5.4, 0.92);
    }
-   // Seamless auto-fire of buffered SWING (60% gate) or ▲ UP (instant cancel from swings!)
-   if((at>=0.60 || (P.atkBufType==='up' && !P.atkUp)) && P.atkBuf>0 && P.atkBufType){
+   // Seamless auto-fire of buffered SWING (54% gate on hits 1-2, 62% on heavy finisher) or ▲ UP (instant cancel from swings!)
+   const bufGate = (P.combo===2 || P.atkSpike || P.atkSpin) ? 0.62 : 0.54;
+   if((at>=bufGate || (P.atkBufType==='up' && !P.atkUp)) && P.atkBuf>0 && P.atkBufType){
      const nextType = P.atkBufType;
      P.atkBuf = 0; P.atkBufType = '';
      if(nextType==='up') startUpHit(true);

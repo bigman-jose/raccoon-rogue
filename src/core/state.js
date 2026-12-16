@@ -11,7 +11,7 @@ export function initState(G) {
 
 // ---------- Player Physics & Studio-Grade Damped Sly 2/3 Animation Engine ----------
 const R=.32,HGT=1.7,STEP=.32,GRAV=36,JV=13.5,JV2=12.5,JV3=14.4,MAXRUN=10.8;
-const ATK_DUR=0.34, ATK_FIN_DUR=0.40, ATK_AIR_DUR=0.34, ATK_UP_DUR=0.35;
+const ATK_DUR=0.31, ATK_FIN_DUR=0.39, ATK_AIR_DUR=0.32, ATK_UP_DUR=0.33;
 const actBtn=$('act');
 
 // Full joint-level exponential damper + 3-axis spine (`uPitch`, `uYaw`, `uRoll`) for overlapping follow-through!
@@ -22,13 +22,13 @@ const P={
   // Paraglider state (faster horizontal soaring + punchier Sly 2/3 sink rate!)
   gliding:false,glideVis:0,glidePitch:0,
   hp:5,maxHp:5,jbOpen:false,chain:0,chainT:0,atk:0,atkDur:ATK_DUR,atkAir:false,atkUp:false,atkSpike:false,atkSpin:false,spinCd:0,combo:0,airCombo:0,comboWin:0,atkBuf:0,atkBufType:'',hitDone:false,hitSet:new Set(),hurtCd:0,koCount:0,
-  airSlamPrimed:0,slamFx:0,hitSparkT:0,hitPunch:0,hitStop:0,dustT:0,thermalCd:0,
+  airSlamPrimed:0,slamFx:0,hitSparkT:0,hitSparkScale:1,hitPunch:0,hitStop:0,hitStopMax:0.05,dustT:0,thermalCd:0,
   gold:0,coinChain:0,coinChainT:0,surgeT:0,pickCount:0,
   smokeCd:0,smokeRingT:0,lureCd:0,lureRingT:0,stealthed:false,barrelMoving:false,barrelStepPh:0,shadowCover:false,
   rollT:0,rollDur:0.36,rollCd:0,rollDirX:0,rollDirZ:1,invulnT:0,ballRoll:false,ballAng:0,ballDustT:0,ballBounceCd:0,lastRamp:null,rampCd:0,
   gadgetAnim:'',gadgetT:0,gadgetDur:0.28,
   diving:false,wallKickCd:0,wallKickAnim:0,
-  styleCombo:0,styleT:0,camShake:0,
+  styleCombo:0,styleT:0,camShake:0,camKickX:0,camKickZ:0,camFovKick:0,comboHitStreak:0,comboHitT:0,
   bino:false,binoFov:26,binoTarget:null,
   tnOpen:false,rain:false,bestGoal:0,bestHeistRank:'',bossKOs:0,
   thunderT:14,lightFlashT:0,district:'',distBannerT:0,

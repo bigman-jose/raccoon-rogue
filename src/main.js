@@ -167,9 +167,10 @@ function respawn(full){
   if(P.tnOpen) toggleThiefNet(false);
   if(P.jbOpen) toggleJobBoard(false);
   P.hp=P.maxHp; P.chain=0; P.chainT=0; P.lastRamp=null; P.onMover=null; P.rampCd=0; P.stylePaidS=false; P.stylePaidM=false; _hudC.hp=''; _hudC.pips='';
-  P.airSlamPrimed=0;P.slamFx=0;P.hitSparkT=0;P.hitPunch=0;P.hitStop=0;P.dustT=0;P.landW=0;P.brakeW=0;P.thermalCd=0;
+  P.airSlamPrimed=0;P.slamFx=0;P.hitSparkT=0;P.hitSparkScale=1;P.hitPunch=0;P.hitStop=0;P.dustT=0;P.landW=0;P.brakeW=0;P.thermalCd=0;
   P.skidT=0;P.skidCd=0;P.skidDustT=0;P.pivotT=0;P.sneakToggle=false;J.ikDrop=0;J.ikOffL=0;J.ikOffR=0;J.ikBlend=0;
-  P.diving=false; P.ballRoll=false; P.ballAng=0; ballAura.visible=false; gb.classList.remove('ball'); P.wallKickCd=0; P.wallKickAnim=0; P.camShake=0; P.rollT=0; P.rollCd=0; P.invulnT=0; P.gadgetT=0; P.gadgetAnim='';
+  P.diving=false; P.ballRoll=false; P.ballAng=0; ballAura.visible=false; gb.classList.remove('ball'); P.wallKickCd=0; P.wallKickAnim=0; P.camShake=0; P.camKickX=0; P.camKickZ=0; P.camFovKick=0; P.comboHitStreak=0; P.comboHitT=0; P.rollT=0; P.rollCd=0; P.invulnT=0; P.gadgetT=0; P.gadgetAnim='';
+  G.clearImpactSparks();
   wingTrailL.pts.length=0; wingTrailR.pts.length=0; wingTrailL.geo.setDrawRange(0,0); wingTrailR.geo.setDrawRange(0,0);
   P.idleT=0;P.idleAct=0;P.nav.useBuf=0;P.nav.ledgeCd=0;P.last=s;
   P.cPitch=1.18;P.cYaw=-0.36;P.cSpin=0.34;P.cSlide=0.22;
@@ -256,13 +257,19 @@ function teleportTop(){
 
   function update(dt, t) {
  if(P.tnOpen || P.jbOpen) return;
- // Subtle combat micro-hitstop (pauses physics/anim for 2-3 frames on impact while keeping spark & HUD alive!)
+ // Tactile 3–4 frame combat hit-stop (freezes physics/anim at impact peak while pulsing starburst, sparks & subtle micro-shake!)
  if(P.hitStop > 0){
    P.hitStop = Math.max(0, P.hitStop - dt);
    if(P.hitSparkT > 0){
-     const u=1-Math.max(0,P.hitSparkT)/0.20;
-     hitSpark.scale.setScalar(0.65 + u*1.4);
-     hitSpark.material.opacity=0.95;
+     const u=1-Math.max(0,P.hitSparkT)/0.21;
+     hitSpark.scale.setScalar((0.72 + u*1.45) * (P.hitSparkScale || 1));
+     hitSpark.material.opacity=0.98;
+     hitSpark.material.rotation+=dt*14;
+   }
+   G.updateImpactSparks(dt * 0.45);
+   if(P.camShake > 0 && !P.bino){
+     camera.position.x += (Math.random() - 0.5) * P.camShake * 0.14;
+     camera.position.y += (Math.random() - 0.5) * P.camShake * 0.14;
    }
    return;
  }

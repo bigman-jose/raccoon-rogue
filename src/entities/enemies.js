@@ -771,10 +771,15 @@ function damageInspector(dmg, fromParry=false){
   F.engaged = true;
   F.laserLine.visible = false;
   F.hitsTakenBurst += dmg;
-  hitSpark.position.set(F.pos.x, F.pos.y + 1.2, F.pos.z);
-  G.P.hitSparkT = 0.22; G.P.hitPunch = 0.15;
-  G.P.hitStop = Math.max(G.P.hitStop, fromParry ? 0.055 : 0.036);
-  G.P.camShake = Math.max(G.P.camShake, fromParry ? 0.26 : 0.16);
+  F.hitRecoilT = 0.28;
+  G.triggerCombatImpact(
+    F.pos.x, F.pos.y + 1.2, F.pos.z,
+    fromParry ? 0x62f0ff : 0xff62a8,
+    fromParry ? 14 : 10, fromParry ? 8.4 : 6.8,
+    fromParry ? 0.062 : 0.044, fromParry ? 0.28 : 0.18,
+    fromParry ? 0.30 : 0.20, fromParry ? -3.0 : -1.8,
+    fromParry ? 1.42 : 1.18
+  );
   G.spawnPopup(F.pos.clone().add(new T.Vector3(0,2.2,0)), fromParry ? ('PARRY -'+dmg+'!') : ('FOXX -'+dmg), fromParry ? 'cy' : 'rd');
   G.addStyle(fromParry ? 3 : 2);
   if(F.hp <= 0){
@@ -892,9 +897,12 @@ function updateInspector(dt, t){
     }
   } else if(F.stunT > 0){
     F.stunT -= dt;
-    F.body.rotation.set(-0.26 * Math.min(1, F.stunT*2), Math.sin(t*22)*0.12, 0);
-    F.armL.sh.rotation.set(-0.6, 0, 0.55); F.armR.sh.rotation.set(-0.5, 0, -0.55);
-    if(F.stunT <= 0){F.state = 'patrol'; F.body.rotation.set(0,0,0);}
+    if(F.hitRecoilT > 0) F.hitRecoilT = Math.max(0, F.hitRecoilT - dt);
+    const fRec = F.hitRecoilT > 0 ? Math.sin((F.hitRecoilT/0.28)*Math.PI) : 0;
+    F.g.scale.set(1 + fRec*0.14, 1 - fRec*0.12, 1 + fRec*0.14);
+    F.body.rotation.set(-0.26 * Math.min(1, F.stunT*2) - fRec*0.22, Math.sin(t*22)*0.12, 0);
+    F.armL.sh.rotation.set(-0.6 - fRec*0.35, 0, 0.55); F.armR.sh.rotation.set(-0.5 - fRec*0.35, 0, -0.55);
+    if(F.stunT <= 0){F.state = 'patrol'; F.body.rotation.set(0,0,0); F.g.scale.set(1,1,1);}
   } else if(F.state === 'aim'){
     F.stateT -= dt;
     const dx=G.P.pos.x - F.pos.x, dz=G.P.pos.z - F.pos.z;
@@ -1190,7 +1198,12 @@ function updateSnipers(dt, t, activeVault){
     if(sn.shotCd > 0) sn.shotCd -= dt;
     if(sn.stunT > 0){
       sn.stunT -= dt; sn.state = 'sweep'; sn.laserLine.visible = false;
-      sn.body.rotation.x = -0.32*Math.min(1, sn.stunT*2);
+      if(sn.hitRecoilT > 0) sn.hitRecoilT = Math.max(0, sn.hitRecoilT - dt);
+      const sRec = sn.hitRecoilT > 0 ? Math.sin((sn.hitRecoilT/0.28)*Math.PI) : 0;
+      sn.g.scale.set(1 + sRec*0.16, 1 - sRec*0.14, 1 + sRec*0.16);
+      sn.body.rotation.x = -0.32*Math.min(1, sn.stunT*2) - sRec*0.24;
+      sn.body.rotation.z = Math.sin(t*24)*0.12;
+      if(sn.stunT <= 0) sn.g.scale.set(1,1,1);
       continue;
     }
     sn.body.rotation.x = 0.08;
@@ -1486,6 +1499,7 @@ function clampGuardObstacles(g){
 
      if(g.hitRecoilT > 0) g.hitRecoilT = Math.max(0, g.hitRecoilT - dt);
      const recoilW = g.hitRecoilT > 0 ? Math.sin((g.hitRecoilT/0.30)*Math.PI) : 0;
+     g.g.scale.set(g.sx * (1 + recoilW*0.15), g.sy * (1 - recoilW*0.13), g.sz * (1 + recoilW*0.15));
      if(g.stunT > 0){
        g.stunT -= dt;
        g.atkState = 'none';
@@ -1494,10 +1508,12 @@ function clampGuardObstacles(g){
        g.pos.z = Math.max(minZ, Math.min(maxZ, g.pos.z + g.vz*dt));
        clampGuardObstacles(g);
        g.vx *= Math.exp(-9*dt); g.vz *= Math.exp(-9*dt);
-       g.body.rotation.x = -0.32 * Math.min(1, g.stunT*2.5) - recoilW*0.24;
-       g.body.rotation.z = Math.sin(t*24)*0.10*Math.min(1, g.stunT*2);
-       g.head.rotation.x = -0.28*recoilW;
-       g.armL.sh.rotation.set(-0.65 - recoilW*0.5, 0, 0.52); g.armR.sh.rotation.set(-0.55 - recoilW*0.5, 0, -0.52);
+       const hDir = g.hitDir || 1;
+       g.body.rotation.x = -0.34 * Math.min(1, g.stunT*2.5) - recoilW*0.28;
+       g.body.rotation.y = hDir * recoilW * 0.42;
+       g.body.rotation.z = Math.sin(t*24)*0.10*Math.min(1, g.stunT*2) - hDir*recoilW*0.16;
+       g.head.rotation.x = -0.34*recoilW;
+       g.armL.sh.rotation.set(-0.68 - recoilW*0.58, 0, 0.56); g.armR.sh.rotation.set(-0.58 - recoilW*0.58, 0, -0.56);
      } else if(!g.heavy && g.atkState !== 'none'){
        // Readable Standard Weasel Guard Flashlight-Baton Strike (0.34s windup -> 0.18s lunge swing -> 0.36s recover!)
        g.atkT -= dt;
@@ -1532,8 +1548,7 @@ function clampGuardObstacles(g){
            if(caneClash){
              g.atkState = 'none'; g.atkCd = 1.45; g.stunT = 1.45; g.hitRecoilT = 0.30;
              g.vx = -Math.sin(g.face)*5.2; g.vz = -Math.cos(g.face)*5.2;
-             hitSpark.position.set((G.P.pos.x+g.pos.x)*0.5, G.P.pos.y+1.1, (G.P.pos.z+g.pos.z)*0.5);
-             G.P.hitSparkT = 0.22; G.P.hitStop = 0.048; G.P.camShake = Math.max(G.P.camShake, 0.16);
+             G.triggerCombatImpact((G.P.pos.x+g.pos.x)*0.5, G.P.pos.y+1.1, (G.P.pos.z+g.pos.z)*0.5, 0x62f0ff, 12, 8.0, 0.056, 0.22, 0.26, -2.5, 1.35);
              SFX.parry(); G.addStyle(2);
              G.showToast('CLASH PARRY!', 'cy', 1.2);
              G.spawnPopup(G._tmpV1.set(g.pos.x, g.pos.y+2.0, g.pos.z), 'PARRY!', 'cy');

@@ -1107,31 +1107,35 @@ const smearMesh=(()=>{
 })();
 function triggerSmear(kind){
   G.smearKind=kind;
-  G.smearDur = (kind==='fin'||kind==='dive') ? 0.088 : 0.068;
+  G.smearDur = (kind==='fin'||kind==='dive') ? 0.102 : (kind==='back' ? 0.078 : 0.072);
   G.smearT = G.smearDur;
   smearMesh.visible = true;
-  smearMesh.material.color.setHex(G.P.upg.shock ? 0x76ecff : (kind==='up' ? 0xffb848 : 0xffe478));
+  const col = G.P.upg.shock ? 0x76ecff
+    : (kind==='up' ? 0xffb848
+    : (kind==='fin'||kind==='dive' ? 0xfff099
+    : (kind==='back' ? 0xffcf48 : 0xffe478)));
+  smearMesh.material.color.setHex(col);
   smearMesh.scale.set(1,1,1);
   if(kind==='fin'){
-    smearMesh.position.set(0.06, 1.25, 0.35);
+    smearMesh.position.set(0.06, 1.28, 0.38);
     smearMesh.rotation.set(0.18, 0, Math.PI*0.5);
-    smearMesh.scale.set(1.18, 1.18, 1.18);
+    smearMesh.scale.set(1.34, 1.34, 1.34);
   } else if(kind==='up'){
-    smearMesh.position.set(0.08, 1.12, 0.40);
+    smearMesh.position.set(0.08, 1.12, 0.42);
     smearMesh.rotation.set(-0.22, Math.PI, -Math.PI*0.5);
-    smearMesh.scale.set(1.12, 1.12, 1.12);
+    smearMesh.scale.set(1.18, 1.18, 1.18);
   } else if(kind==='dive'){
-    smearMesh.position.set(0, 0.35, 0.15);
+    smearMesh.position.set(0, 0.36, 0.15);
     smearMesh.rotation.set(0, 0, 0);
-    smearMesh.scale.set(1.48, 1.48, 1.48);
+    smearMesh.scale.set(1.56, 1.56, 1.56);
   } else if(kind==='back'){
-    smearMesh.position.set(0, 1.05, 0.25);
-    smearMesh.rotation.set(0.14, 0.42, 0.22);
-    smearMesh.scale.set(-1.08, 1.08, 1.08);
+    smearMesh.position.set(0, 1.06, 0.28);
+    smearMesh.rotation.set(0.14, 0.44, 0.24);
+    smearMesh.scale.set(-1.18, 1.18, 1.18);
   } else {
-    smearMesh.position.set(0, 1.05, 0.25);
-    smearMesh.rotation.set(0.14, -0.42, -0.22);
-    smearMesh.scale.set(1.08, 1.08, 1.08);
+    smearMesh.position.set(0, 1.05, 0.26);
+    smearMesh.rotation.set(0.14, -0.44, -0.22);
+    smearMesh.scale.set(1.12, 1.12, 1.12);
   }
   G.smearBaseY = smearMesh.rotation.y;
 }
@@ -1152,6 +1156,74 @@ const hitStarTex=(()=>{
 const hitSpark=new T.Sprite(new T.SpriteMaterial({map:hitStarTex,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));
 hitSpark.scale.setScalar(0.1);
 scene.add(hitSpark);
+
+// Pre-allocated zero-GC 3D radial impact spark pool (28 lightweight wedges for crisp cane hit bursts at 60 FPS!)
+const IMPACT_SPARK_N = 28;
+const impactSparkGeo = new T.OctahedronGeometry(0.085, 0);
+const impactSparks = [];
+let impactSparkCursor = 0;
+for(let i=0;i<IMPACT_SPARK_N;i++){
+  const m = new T.Mesh(impactSparkGeo, new T.MeshBasicMaterial({
+    color:0xffe478, transparent:true, opacity:0, blending:T.AdditiveBlending, depthWrite:false
+  }));
+  m.visible = false;
+  m.frustumCulled = false;
+  scene.add(m);
+  impactSparks.push({m, vx:0, vy:0, vz:0, age:0, dur:0, s0:1});
+}
+function spawnImpactSparks(x, y, z, hexCol=0xffe478, count=8, spd=6.2, s0=1.0){
+  const n = G.isLowGfx && G.isLowGfx() ? Math.max(4, Math.ceil(count * 0.55)) : count;
+  for(let i=0;i<n;i++){
+    const sp = impactSparks[impactSparkCursor];
+    impactSparkCursor = (impactSparkCursor + 1) % IMPACT_SPARK_N;
+    const az = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.55;
+    const el = -0.18 + Math.random() * 1.15;
+    const v = spd * (0.58 + Math.random() * 0.72);
+    const ch = Math.cos(el);
+    sp.vx = Math.cos(az) * ch * v;
+    sp.vy = Math.sin(el) * v + 1.6;
+    sp.vz = Math.sin(az) * ch * v;
+    sp.age = 0;
+    sp.dur = 0.22 + Math.random() * 0.14;
+    sp.s0 = s0 * (0.75 + Math.random() * 0.55);
+    sp.m.position.set(x, y, z);
+    sp.m.material.color.setHex(hexCol);
+    sp.m.material.opacity = 1.0;
+    sp.m.scale.set(sp.s0 * 0.7, sp.s0 * 0.7, sp.s0 * 2.2);
+    sp.m.rotation.set(Math.random()*6.28, az, Math.random()*6.28);
+    sp.m.visible = true;
+  }
+}
+function updateImpactSparks(dt){
+  for(let i=0;i<IMPACT_SPARK_N;i++){
+    const sp = impactSparks[i];
+    if(!sp.m.visible) continue;
+    sp.age += dt;
+    if(sp.age >= sp.dur){
+      sp.m.visible = false;
+      sp.m.material.opacity = 0;
+      continue;
+    }
+    const u = sp.age / sp.dur;
+    sp.vy -= 18.5 * dt;
+    const drag = Math.exp(-3.4 * dt);
+    sp.vx *= drag; sp.vz *= drag;
+    sp.m.position.x += sp.vx * dt;
+    sp.m.position.y += sp.vy * dt;
+    sp.m.position.z += sp.vz * dt;
+    sp.m.rotation.x += dt * 11;
+    sp.m.rotation.y += dt * 9;
+    const k = (1 - u) * sp.s0;
+    sp.m.scale.set(k * 0.65, k * 0.65, k * (2.3 - u * 1.2));
+    sp.m.material.opacity = (1 - u * u) * 0.96;
+  }
+}
+function clearImpactSparks(){
+  for(let i=0;i<IMPACT_SPARK_N;i++){
+    impactSparks[i].m.visible = false;
+    impactSparks[i].m.material.opacity = 0;
+  }
+}
 
 // Soft landing & braking dust puff ring
 const dustRing=new T.Mesh(
@@ -1273,7 +1345,7 @@ rig.traverse(o=>{if(o.isMesh)o.receiveShadow=false});
     NT, restPitch, restYaw, tailNodes, updateTailMesh,
     trailGeo, trailBuf, trailMesh, clearTrail, updateTrail,
     slamRing, smearMesh, triggerSmear,
-    hitSpark, dustRing, dropShadow, dropRing, sonarBeacon, smokePuffTex, confuseMat,
+    hitSpark, spawnImpactSparks, updateImpactSparks, clearImpactSparks, dustRing, dropShadow, dropRing, sonarBeacon, smokePuffTex, confuseMat,
     wingTrailL, wingTrailR, updateWingTrail,
     sonarRing, smokeRing, lureRing, surgeAura,
     smokeClouds, lureCoins, tagMarkers, tagDiaGeo, tagDiaMat,
