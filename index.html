@@ -309,6 +309,7 @@ button{font-family:inherit}
         <div class="jbItem"><div><h3>3. Crow Sniper Purge</h3><p>Climb vantage towers or parry laser bolts to knock out all 5 Rooftop Crow Snipers across Paris.</p></div><button class="jbGo" data-job="snipers">START · +75G</button></div>
         <div class="jbItem"><div><h3>4. Skyline Ring Dash</h3><p>Timed 10-ring aerial &amp; tunnel parkour course through lamp hooks, Cooper Alley Tunnel, springs &amp; ziplines!</p></div><button class="jbGo" data-job="rings">START · +60G</button></div>
         <div class="jbItem"><div><h3>5. Clockwork Gear Heist</h3><p>Enter the Grand Clockwork Archive on East Ave, ride 5 spinning brass gears, crack the Chronometer Safe &amp; escape to the Van!</p></div><button class="jbGo" data-job="clockwork">START · +80G</button></div>
+        <div class="jbItem"><div><h3>6. Palais d'Art Heist</h3><p>Infiltrate the Royal Parisian Museum on West Blvd via street doors or the Glass Pyramid, steal all 3 Priceless Artifacts &amp; escape!</p></div><button class="jbGo" data-job="museum">START · +85G</button></div>
       </div>
     </div>
   </div>
@@ -828,6 +829,26 @@ const SFX=(()=>{
       tone(140, 320, 0.42, 'sawtooth', 0.09, 0);
       noise(0.55, 360, 1680, 1.2, 0.18, 0.02);
       tone(440, 880, 0.28, 'sine', 0.09, 0.08);
+    },
+    cannonBoom(){
+      init();
+      tone(145, 34, 0.36, 'sine', 0.28, 0);
+      tone(220, 68, 0.26, 'sawtooth', 0.14, 0);
+      noise(0.32, 920, 180, 0.9, 0.24, 0);
+      tone(660, 1320, 0.16, 'triangle', 0.08, 0.05);
+    },
+    fireworkLaunch(){
+      init();
+      const j = jit(0.08);
+      tone(620*j, 2480*j, 0.52, 'sine', 0.075, 0);
+      noise(0.45, 2200*j, 4800*j, 2.2, 0.08, 0);
+    },
+    fireworkBoom(){
+      init();
+      const j = jit(0.09);
+      tone(115*j, 36*j, 0.32, 'sine', 0.22, 0);
+      noise(0.36, 1800*j, 380*j, 0.9, 0.22, 0);
+      for(let i=0;i<5;i++) tone((1800+i*420)*j, (1400+i*320)*j, 0.09, 'sine', 0.055, 0.06+i*0.045);
     }
   };
 })();
@@ -1210,7 +1231,6 @@ function block(x,z,w,d,h,base,col){
   [0,-66,15,14,14.2,4,{axis:'z',center:0.0,halfW:2.8,ceilY:-5.0,glowCol:0x54ffc2,name:'Catacomb Canal Passage'}],
   [0,-85,5.0,5.0,16.0,0],[-9.0,-98,5.0,5.0,18.0,1],[0,-112,5.0,5.0,20.0,2],[9.0,-126,5.0,5.0,22.0,3],[0,-146,18,18,25.2,4],
   // West flanking district — WestClock features an East-West Underpass straight to Montmartre!
-  [-34,-28,16,16,3.2,3],
   [-36,-72,16,18,12.0,2,{axis:'x',center:-72.0,halfW:2.8,ceilY:-5.0,glowCol:0xffd86e,name:'Clocktower Underpass'}],
   [-36,-120,15,15,19.0,0],
   // East flanking district (East Terrace -> East Bell -> East High Loft -> East Summit)
@@ -2165,6 +2185,293 @@ addSkyGondola(-20.0,-157.0,  52.0,-157.0, 27.6, 0.24, 2.2, 'Citadel Sky-Gondola'
   }
 }
 
+
+// ---------- NEW WALK-IN LANDMARK INTERIOR: PALAIS D'ART (ROYAL PARISIAN MUSEUM @ West Plaza -34, -28!) ----------
+let museumVault = null;
+const museumArtifacts = [];
+let museumOverride = null;
+const cannons = [];
+const fireworkCrates = [], fwRockets = [], fwSparks = [];
+
+function makePaintingTex(kind){
+  const c = document.createElement('canvas'); c.width = 160; c.height = 200; const g = c.getContext('2d');
+  if(kind === 0){
+    // "La Mona Raccoon" — nocturnal Renaissance portrait!
+    const bg = g.createLinearGradient(0,0,0,200); bg.addColorStop(0,'#2e4648'); bg.addColorStop(1,'#182628');
+    g.fillStyle = bg; g.fillRect(0,0,160,200);
+    g.fillStyle = '#203c94'; g.beginPath(); g.ellipse(80,175,54,48,0,0,Math.PI*2); g.fill();
+    g.fillStyle = '#8e8c98'; g.beginPath(); g.ellipse(80,96,36,42,0,0,Math.PI*2); g.fill();
+    g.fillStyle = '#1d1c28'; g.fillRect(46,78,68,20);
+    g.fillStyle = '#f0ece4'; g.beginPath(); g.arc(64,88,7,0,Math.PI*2); g.arc(96,88,7,0,Math.PI*2); g.fill();
+    g.fillStyle = '#3858c8'; g.beginPath(); g.arc(80,58,34,Math.PI,0); g.fill();
+    g.fillStyle = '#e8b628'; g.beginPath(); g.moveTo(64,134); g.lineTo(96,134); g.lineTo(80,154); g.closePath(); g.fill();
+  } else if(kind === 1){
+    // "Starry Paris Night" — swirling indigo sky & golden harvest moon!
+    g.fillStyle = '#121844'; g.fillRect(0,0,160,200);
+    g.strokeStyle = '#4aa8ff'; g.lineWidth = 5;
+    for(let i=0;i<4;i++){g.beginPath(); g.arc(46+i*24, 60+(i%2)*28, 22, 0, Math.PI*1.5); g.stroke();}
+    g.fillStyle = '#ffe278'; g.beginPath(); g.arc(122,42,20,0,Math.PI*2); g.fill();
+    g.fillStyle = '#0c0d1f'; g.fillRect(0,136,160,64);
+    g.beginPath(); g.moveTo(64,136); g.lineTo(80,72); g.lineTo(96,136); g.closePath(); g.fill();
+  } else if(kind === 2){
+    // "The Golden Cooper Cane" — royal velvet still-life!
+    g.fillStyle = '#4c1428'; g.fillRect(0,0,160,200);
+    g.strokeStyle = '#f0c030'; g.lineWidth = 10; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(56,170); g.lineTo(98,58); g.arc(80,54,20,-0.2,Math.PI*1.25,true); g.stroke();
+    g.fillStyle = '#62f0ff'; g.beginPath(); g.arc(80,44,8,0,Math.PI*2); g.fill();
+  } else {
+    // "Inspector Foxx" — vivid cobalt & orange Interpol portrait!
+    g.fillStyle = '#1f2848'; g.fillRect(0,0,160,200);
+    g.fillStyle = '#d8a848'; g.beginPath(); g.ellipse(80,178,52,44,0,0,Math.PI*2); g.fill();
+    g.fillStyle = '#1f3eb8'; g.beginPath(); g.ellipse(80,82,42,46,0,0,Math.PI*2); g.fill();
+    g.fillStyle = '#e46b24'; g.beginPath(); g.ellipse(80,96,30,34,0,0,Math.PI*2); g.fill();
+    g.fillStyle = '#f9e7cc'; g.beginPath(); g.ellipse(80,114,22,16,0,0,Math.PI*2); g.fill();
+    g.fillStyle = '#42f4ff'; g.fillRect(42,152,76,8);
+  }
+  g.strokeStyle = '#e6b82e'; g.lineWidth = 10; g.strokeRect(5,5,150,190);
+  const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding;
+  return new T.MeshBasicMaterial({map:t});
+}
+
+(function buildPalaisDartMuseum(){
+  const cx=-34.0, cz=-28.0, outerW=16.0, outerD=16.0;
+  const xMin=-42.0, xMax=-26.0, zMin=-36.0, zMax=-20.0;
+  const inX0=-40.8, inX1=-27.2, inZ0=-34.8, inZ1=-21.2;
+  const floorY=STREET_Y, mezY=-3.6, roofY=3.2;
+  const hx=-33.0, hz=-29.0, hw=4.0, hd=3.4;
+
+  const mGrp = new T.Group(); world.add(mGrp);
+  const fMat = facade(WALLS[3], 16, 16);
+  const marbleWallM = M(0x3a3456, .76), goldM2 = M(0xe6b830, .35, .58), velvetM = M(0x881e36, .78);
+  const goldNeonM = new T.MeshBasicMaterial({color:0xffe26e});
+  const cyanNeonM = new T.MeshBasicMaterial({color:0x5ceeff});
+
+  // 1. Hollow Museum Exterior Walls with 6m-wide East Street Colonnade Entrance (z = -31..-25, y = -9.6..-3.0)!
+  const addMWall=(wx, wz, ww, wd, y0=floorY, y1=roofY)=>{
+    const h = y1 - y0;
+    mesh(new T.BoxGeometry(ww, h, wd), fMat, wx, y0+h*0.5, wz, false);
+    solids.push({x:wx, z:wz, hw:ww*0.5, hd:wd*0.5, top:y1, bottom:y0, interior:true});
+  };
+  addMWall(-41.4, cz, 1.2, outerD);                 // West wall
+  addMWall(cx, -35.4, outerW, 1.2);                 // North wall
+  addMWall(cx, -20.6, outerW, 1.2);                 // South wall
+  addMWall(-26.6, -33.5, 1.2, 5.0);                 // East-North wall [-36..-31]
+  addMWall(-26.6, -22.5, 1.2, 5.0);                 // East-South wall [-25..-20]
+  addMWall(-26.6, -28.0, 1.2, 6.0, -3.0, roofY);    // East Entrance Lintel above y=-3.0!
+
+  // Grand East Street Colonnade Entrance & Glowing "PALAIS D'ART" Sign!
+  for(const pz of [-31.0, -25.0]){
+    const col = new T.Mesh(new T.CylinderGeometry(0.42, 0.50, 6.8, 10), M(0x868eac, .72));
+    col.position.set(-25.8, floorY+3.4, pz); mGrp.add(col);
+    const orb = new T.Mesh(new T.SphereGeometry(0.30, 8, 6), goldNeonM);
+    orb.position.set(-25.8, floorY+7.1, pz); mGrp.add(orb);
+  }
+  const entArch = new T.Mesh(new T.TorusGeometry(3.0, 0.20, 8, 20, Math.PI), goldM2);
+  entArch.position.set(-25.7, -3.2, -28.0); entArch.rotation.y = Math.PI/2; mGrp.add(entArch);
+  {
+    const c=document.createElement('canvas'); c.width=384; c.height=96; const g2=c.getContext('2d');
+    g2.fillStyle='#241338'; g2.fillRect(0,0,384,96);
+    g2.strokeStyle='#ffd858'; g2.lineWidth=6; g2.strokeRect(5,5,374,86);
+    g2.fillStyle='#ffe884'; g2.font='bold 32px Georgia,serif'; g2.textAlign='center'; g2.textBaseline='middle';
+    g2.fillText("PALAIS D'ART · MUSÉE", 192, 48);
+    const tx=new T.CanvasTexture(c); tx.encoding=T.sRGBEncoding;
+    const sign=new T.Mesh(new T.PlaneGeometry(5.6, 1.4), new T.MeshBasicMaterial({map:tx}));
+    sign.position.set(-25.65, -1.6, -28.0); sign.rotation.y = Math.PI/2; mGrp.add(sign);
+  }
+
+  // 2. Walkable West Plaza Roof Deck (y = 3.2) split cleanly around the Louvre Glass Pyramid Skylight!
+  const addMRoof=(x0, x1, z0, z1)=>{
+    const sw=x1-x0, sd=z1-z0;
+    if(sw<0.15||sd<0.15) return;
+    const rx=(x0+x1)*0.5, rz=(z0+z1)*0.5;
+    mesh(new T.BoxGeometry(sw, 0.48, sd), makeSlateDeckMat(sw, sd), rx, roofY-0.24, rz, false);
+    solids.push({x:rx, z:rz, hw:sw*0.5, hd:sd*0.5, top:roofY, bottom:roofY-0.68, roof:true});
+  };
+  const hX0=hx-hw*0.5, hX1=hx+hw*0.5, hZ0=hz-hd*0.5, hZ1=hz+hd*0.5;
+  addMRoof(xMin-0.25, hX0, zMin-0.25, zMax+0.25);
+  addMRoof(hX1, xMax+0.25, zMin-0.25, zMax+0.25);
+  addMRoof(hX0, hX1, zMin-0.25, hZ0);
+  addMRoof(hX0, hX1, hZ1, zMax+0.25);
+  [[0,outerD/2+.1,outerW+.5,.28],[0,-outerD/2-.1,outerW+.5,.28],[outerW/2+.1,0,.28,outerD+.5],[-outerW/2-.1,0,.28,outerD+.5]].forEach(a=>{
+    mesh(new T.BoxGeometry(a[2],.22,a[3]), parapetCopingM, cx+a[0], roofY+.11, cz+a[1], false);
+  });
+
+  // Smashable Louvre-Style Faceted Glass Pyramid Skylight (-33, 3.2, -29)!
+  const curbM = M(0x525a78, .72);
+  mesh(new T.BoxGeometry(hw+0.44, 0.48, 0.22), curbM, hx, roofY+0.24, hZ0-0.11, false);
+  mesh(new T.BoxGeometry(hw+0.44, 0.48, 0.22), curbM, hx, roofY+0.24, hZ1+0.11, false);
+  mesh(new T.BoxGeometry(0.22, 0.48, hd), curbM, hX0-0.11, roofY+0.24, hz, false);
+  mesh(new T.BoxGeometry(0.22, 0.48, hd), curbM, hX1+0.11, roofY+0.24, hz, false);
+  const glassMat = new T.MeshStandardMaterial({color:0x82ecff,emissive:0x1b5a7c,emissiveIntensity:0.62,roughness:0.15,metalness:0.28,transparent:true,opacity:0.74});
+  const pyrGeo = new T.ConeGeometry(Math.max(hw,hd)*0.68, 2.25, 4);
+  const glassMesh = new T.Mesh(pyrGeo, glassMat);
+  glassMesh.position.set(hx, roofY+1.40, hz); glassMesh.rotation.y = Math.PI/4;
+  glassMesh.scale.set(hw/Math.max(hw,hd), 1, hd/Math.max(hw,hd));
+  world.add(glassMesh);
+  const lidSolid = {x:hx, z:hz, hw:hw*0.5+0.12, hd:hd*0.5+0.12, top:roofY+0.55, bottom:roofY, disabled:false, skylightLid:true};
+  solids.push(lidSolid);
+
+  // 3. Royal Marble Gallery Floor, Crimson Carpet Runner, Elevated Mezzanine & Framed Masterpiece Paintings!
+  const flrM = makeVaultFloorMat('#201c3a', '#ffd858', 14, 14);
+  const flr = new T.Mesh(new T.BoxGeometry(14.0, 0.24, 14.0), flrM);
+  flr.position.set(cx, floorY+0.04, cz); flr.receiveShadow=true; mGrp.add(flr);
+  const runner = new T.Mesh(new T.BoxGeometry(10.5, 0.06, 2.6), velvetM);
+  runner.position.set(-32.2, floorY+0.16, -28.0); mGrp.add(runner);
+
+  // Elevated Marble Mezzanine Catwalk (y = -3.6) along North & West Gallery Walls!
+  const mezN = new T.Mesh(new T.BoxGeometry(13.4, 0.56, 3.6), flrM);
+  mezN.position.set(cx, mezY-0.28, -33.0); mezN.receiveShadow=true; mGrp.add(mezN);
+  solids.push({x:cx, z:-33.0, hw:6.7, hd:1.8, top:mezY, bottom:mezY-0.56, interior:true, vaultLedge:true, checkpoint:true});
+  const mezW = new T.Mesh(new T.BoxGeometry(3.8, 0.56, 10.0), flrM);
+  mezW.position.set(-38.9, mezY-0.28, -26.2); mezW.receiveShadow=true; mGrp.add(mezW);
+  solids.push({x:-38.9, z:-26.2, hw:1.9, hd:5.0, top:mezY, bottom:mezY-0.56, interior:true, vaultLedge:true});
+  const mTrimN = new T.Mesh(new T.BoxGeometry(13.4, 0.14, 0.14), goldNeonM); mTrimN.position.set(cx, mezY+0.04, -31.22); mGrp.add(mTrimN);
+  const mTrimW = new T.Mesh(new T.BoxGeometry(0.14, 0.14, 10.0), goldNeonM); mTrimW.position.set(-37.02, mezY+0.04, -26.2); mGrp.add(mTrimW);
+
+  // 4 Procedurally-Painted Framed Masterpiece Paintings hung proudly on the gallery walls!
+  const pSpecs = [
+    [0, -40.72, -6.4, -28.0,  Math.PI/2], // La Mona Raccoon (West wall lower)
+    [1, -34.0,  -0.4, -34.72, 0        ], // Starry Paris Night (North mezzanine)
+    [2, -34.0,  -6.4, -21.28, Math.PI  ], // Golden Cooper Cane (South wall lower)
+    [3, -40.72, -0.4, -26.0,  Math.PI/2]  // Inspector Foxx Portrait (West mezzanine)
+  ];
+  for(const [kind, px, py, pz, ry] of pSpecs){
+    const frame = new T.Mesh(new T.PlaneGeometry(2.6, 3.2), makePaintingTex(kind));
+    frame.position.set(px, py, pz); frame.rotation.y = ry; mGrp.add(frame);
+  }
+
+  // 4. 3 Stealable Priceless Museum Artifacts on Velvet Pedestals!
+  const artDefs = [
+    {id:'art_crown', name:'Ruby Imperial Crown',   x:-38.2, y:floorY, z:-23.6, col:0xff3468, shape:'crown'},
+    {id:'art_scarab',name:"Pharaoh's Gold Scarab", x:-29.8, y:floorY, z:-32.8, col:0xffd844, shape:'scarab'},
+    {id:'art_vase',  name:'Royal Emerald Chalice', x:-33.5, y:mezY,   z:-33.4, col:0x42ff9a, shape:'chalice'}
+  ];
+  for(const ad of artDefs){
+    const pg = new T.Group(); pg.position.set(ad.x, ad.y, ad.z); mGrp.add(pg);
+    const ped = new T.Mesh(new T.CylinderGeometry(0.58, 0.72, 1.05, 8), marbleWallM); ped.position.y=0.525; pg.add(ped);
+    const cloth = new T.Mesh(new T.CylinderGeometry(0.62, 0.62, 0.14, 8), velvetM); cloth.position.y=1.06; pg.add(cloth);
+    const caseM = new T.Mesh(new T.BoxGeometry(1.12, 1.15, 1.12), new T.MeshBasicMaterial({color:0x76e8ff,transparent:true,opacity:0.20,depthWrite:false}));
+    caseM.position.y = 1.66; pg.add(caseM);
+    const artM = applyMoonRim(new T.MeshToonMaterial({color:ad.col, gradientMap:celGrad4, emissive:ad.col, emissiveIntensity:0.42}), 0.50);
+    const artG = new T.Group(); artG.position.y = 1.62; pg.add(artG);
+    if(ad.shape==='crown'){
+      const band = new T.Mesh(new T.TorusGeometry(0.28, 0.08, 6, 12), goldM2); band.rotation.x=Math.PI/2; artG.add(band);
+      const gem  = new T.Mesh(new T.OctahedronGeometry(0.26, 0), artM); gem.position.y=0.14; artG.add(gem);
+    } else if(ad.shape==='scarab'){
+      const sc = new T.Mesh(new T.OctahedronGeometry(0.32, 0), artM); sc.scale.set(0.85, 0.65, 1.25); artG.add(sc);
+      const rg = new T.Mesh(new T.TorusGeometry(0.38, 0.05, 6, 14), goldM2); artG.add(rg);
+    } else {
+      const cup = new T.Mesh(new T.CylinderGeometry(0.26, 0.12, 0.52, 8), artM); artG.add(cup);
+      const rim = new T.Mesh(new T.TorusGeometry(0.26, 0.045, 6, 14), goldM2); rim.rotation.x=Math.PI/2; rim.position.y=0.25; artG.add(rim);
+    }
+    const glow = new T.Sprite(new T.SpriteMaterial({map:sparkleTex,color:ad.col,transparent:true,opacity:0.65,blending:T.AdditiveBlending,depthWrite:false}));
+    glow.scale.setScalar(1.3); artG.add(glow);
+    solids.push({x:ad.x, z:ad.z, hw:0.62, hd:0.62, top:ad.y+1.12, bottom:ad.y, interior:true});
+    museumArtifacts.push({id:ad.id, name:ad.name, x:ad.x, y:ad.y, z:ad.z, col:ad.col, artG, caseM, stolen:false, ph:museumArtifacts.length*1.7});
+  }
+
+  // 5. Mezzanine Laser Security Override Switch (-39.6, mezY, -33.4) — whack to kill all museum lasers!
+  const ovG = new T.Group(); ovG.position.set(-39.6, mezY, -33.4); mGrp.add(ovG);
+  const ovBox = new T.Mesh(new T.BoxGeometry(0.82, 1.15, 0.66), M(0x232940, .48, .55)); ovBox.position.y=0.575; addInkOutline(ovBox,0.012); ovG.add(ovBox);
+  const ovLedM = new T.MeshBasicMaterial({color:0xff3848});
+  const ovLed = new T.Mesh(new T.SphereGeometry(0.18, 8, 6), ovLedM); ovLed.position.set(0, 1.32, 0); ovG.add(ovLed);
+  museumOverride = {x:-39.6, y:mezY, z:-33.4, ledM:ovLedM, disabled:false};
+
+  // 6. Master Museum Vault Safe (5 HP, NW Mezzanine Corner -> +50G!)
+  const safeX=-39.2, safeZ=-22.8;
+  const safeG=new T.Group(); safeG.position.set(safeX, mezY, safeZ); mGrp.add(safeG);
+  const sPed=new T.Mesh(new T.BoxGeometry(1.8, 0.30, 1.5), marbleWallM); sPed.position.y=0.15; safeG.add(sPed);
+  const sBody=new T.Mesh(new T.BoxGeometry(1.42, 1.42, 1.20), velvetM); sBody.position.y=1.01; sBody.castShadow=true; addInkOutline(sBody,0.018); safeG.add(sBody);
+  const sTrim=new T.Mesh(new T.BoxGeometry(1.48, 0.16, 1.26), goldM2); sTrim.position.y=1.68; safeG.add(sTrim);
+  const sDoor=new T.Group(); sDoor.position.set(-0.66, 1.01, 0.61); safeG.add(sDoor);
+  const sDoorM=new T.Mesh(new T.BoxGeometry(1.32, 1.30, 0.12), M(0x64182e,.38,.52)); sDoorM.position.x=0.66; addInkOutline(sDoorM,0.014); sDoor.add(sDoorM);
+  const sDial=new T.Mesh(new T.TorusGeometry(0.26, 0.055, 6, 16), goldM2); sDial.position.set(0.66, 0, 0.08); sDoor.add(sDial);
+  const sGem=new T.Mesh(new T.OctahedronGeometry(0.19, 0), new T.MeshBasicMaterial({color:0xff5888})); sGem.position.set(0.66, 0, 0.12); sDoor.add(sGem);
+  const sLoot=new T.Mesh(new T.OctahedronGeometry(0.34, 0), new T.MeshBasicMaterial({color:0xffe466})); sLoot.position.set(0, 1.04, 0.05); safeG.add(sLoot);
+  solids.push({x:safeX, z:safeZ, hw:0.82, hd:0.70, top:mezY+1.74, bottom:mezY, interior:true});
+
+  // 7. 2 Sweeping Museum Security Lasers (lower gallery & upper mezzanine)
+  const lasers=[];
+  const emitM=M(0x22263c,.42,.62), laserMat=new T.MeshBasicMaterial({color:0xff2850,transparent:true,opacity:0.88,blending:T.AdditiveBlending});
+  for(const [iy, minZ, maxZ, spd, ph] of [[floorY+0.88, -32.2, -23.4, 1.15, 0.0], [mezY+0.88, -34.2, -31.6, 1.25, 1.7]]){
+    const grp=new T.Group(); grp.position.set(cx, iy, (minZ+maxZ)*0.5); mGrp.add(grp);
+    const len = 13.0;
+    const bm=new T.Mesh(new T.CylinderGeometry(0.058,0.058,len,8), laserMat); bm.rotation.z=Math.PI/2; grp.add(bm);
+    for(const sd of [-1,1]){const cap=new T.Mesh(new T.BoxGeometry(0.24,0.28,0.28), emitM); cap.position.x=sd*(len*0.5); grp.add(cap);}
+    lasers.push({type:'sweepZ', mesh:grp, cx, minZ, maxZ, y:iy, halfLen:len*0.5, spd, ph, curZ:(minZ+maxZ)*0.5});
+  }
+
+  const shaftBeam=new T.Mesh(
+    new T.CylinderGeometry(1.5, 2.2, 12.6, 14, 1, true),
+    new T.MeshBasicMaterial({color:0x82ecff,transparent:true,opacity:0.11,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending})
+  );
+  shaftBeam.position.set(hx, floorY+6.3, hz); mGrp.add(shaftBeam);
+  const exitInds=[];
+  const chEx=new T.Mesh(new T.ConeGeometry(0.26, 0.46, 4), cyanNeonM);
+  chEx.position.set(hx, floorY+2.2, hz); mGrp.add(chEx); exitInds.push({m:chEx, baseY:floorY+2.2});
+
+  // Interior Skylight Escape Spring (power=32.5 launches cleanly up 14.6m right through the Glass Pyramid onto Roof!)
+  // + Climbable Gold Column Pipe to Mezzanine & Skylight Roof Exit Pipe!
+  vSpringQueue.push({x:hx, y:floorY, z:hz, power:32.5, vaultExit:true});
+  vPipeQueue.push([-27.45, floorY+0.2, mezY+0.15, -32.6, -1, 0, -28.6, mezY+0.08, -32.6]);
+  vPipeQueue.push([-34.85, mezY+0.2, roofY+0.2, -29.0, 1, 0, -35.8, roofY+0.08, -29.0]);
+
+  museumVault = {
+    name:"Palais d'Art Museum", grandMuseum:true, grandCooper:true, rx:cx, rz:cz, roofTop:roofY, floorY:floorY, safeY:mezY,
+    hx, hz, hw, hd, vx:cx, vz:cz, vw:13.6, vd:13.6, vMinX:inX0, vMaxX:inX1, vMinZ:inZ0, vMaxZ:inZ1,
+    glassMesh, glassMat, exitInds, lidSolid, shaftBeam, chandelier:null, lightCol:0xffe078,
+    safeG, sDoor, sDial, sGem, sLoot, safeX, safeZ, safeHp:5, safeMaxHp:5, safeHitT:0, safeBroken:false,
+    lasers, broken:false, laserHitCd:0
+  };
+  vaults.push(museumVault);
+})();
+
+// ---------- 3 INTERACTIVE "BENTLEY PNEUMATIC LAUNCH CANNONS" (Press USE [F] -> BLAST Across Paris!) ----------
+{
+  const cBaseM = M(0x283048, .48, .55), cBrassM = M(0xe6b62c, .35, .60), cBlueM = M(0x2b5ce0, .52, .28);
+  const cGlowM = new T.MeshBasicMaterial({color:0x62f2ff});
+  function addLaunchCannon(x, y, z, vx, vy, vz, label){
+    const g = new T.Group(); g.position.set(x, y, z); world.add(g);
+    const yaw = Math.atan2(vx, vz);
+    const pitch = Math.atan2(vy, Math.hypot(vx, vz));
+    g.rotation.y = yaw;
+    const base = new T.Mesh(new T.CylinderGeometry(0.75, 0.92, 0.42, 10), cBaseM); base.position.y=0.21; addInkOutline(base,0.014); g.add(base);
+    const barrelG = new T.Group(); barrelG.position.set(0, 0.72, 0); barrelG.rotation.x = Math.PI/2 - pitch; g.add(barrelG);
+    const tube = new T.Mesh(new T.CylinderGeometry(0.42, 0.54, 1.75, 12), cBlueM); tube.position.y=0.45; tube.castShadow=true; addInkOutline(tube,0.015); barrelG.add(tube);
+    const rim = new T.Mesh(new T.TorusGeometry(0.45, 0.09, 6, 14), cBrassM); rim.rotation.x=Math.PI/2; rim.position.y=1.32; barrelG.add(rim);
+    const glow = new T.Mesh(new T.CircleGeometry(0.36, 10), cGlowM); glow.rotation.x=-Math.PI/2; glow.position.y=1.34; barrelG.add(glow);
+    const id = 'cannon_' + cannons.length;
+    cannons.push({id, g, barrelG, x, y, z, vx, vy, vz, yaw, label, recoilT:0, cd:0});
+    sparkleAnims.push({type:'spireOrb', pos:new T.Vector3(x, y+1.55, z), ang:0, ph:cannons.length*1.6});
+  }
+  addLaunchCannon(-11.5, -9.6, -24.0,  16.5, 25.5, -3.5, 'Boulevard Sky-Cannon');
+  addLaunchCannon( 49.5,  3.8,   0.5,  14.5, 24.5, -13.5,'East Terrace Cannon');
+  addLaunchCannon(-62.0,  9.4, -12.0,  -2.0, 23.5, -17.5,'Château Windmill Cannon');
+}
+
+// ---------- 4 INTERACTIVE PARISIAN FIREWORKS MORTAR CRATES (Whack to Launch Sky-Burst Fireworks!) ----------
+{
+  const fwWoodM = M(0x8c2838, .72), fwBandM = M(0xe6b830, .38, .55);
+  const fwCols  = [0xffdf58, 0x5ceeff, 0xff58c8, 0x58ff9a];
+  function addFireworkCrate(x, y, z, name){
+    const g = new T.Group(); g.position.set(x, y, z); world.add(g);
+    const box = new T.Mesh(new T.BoxGeometry(1.1, 0.92, 1.1), fwWoodM); box.position.y=0.46; box.castShadow=true; addInkOutline(box,0.013); g.add(box);
+    const band = new T.Mesh(new T.BoxGeometry(1.15, 0.14, 1.15), fwBandM); band.position.y=0.72; g.add(band);
+    for(let i=0;i<3;i++){
+      const rx = (i-1)*0.28;
+      const rk = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.55, 6), new T.MeshBasicMaterial({color:fwCols[i]}));
+      rk.position.set(rx, 1.06, 0); g.add(rk);
+      const tip = new T.Mesh(new T.ConeGeometry(0.09, 0.22, 6), fwBandM);
+      tip.position.set(rx, 1.44, 0); g.add(tip);
+    }
+    fireworkCrates.push({g, x, y, z, name, cd:0});
+  }
+  addFireworkCrate( 15.0,  0.0,  32.5, 'Start Plaza Fireworks');
+  addFireworkCrate( 48.0,  6.4,  24.5, 'Opera Gala Fireworks');
+  addFireworkCrate( -6.5, 29.0,-183.5, "Tour d'Or Summit Fireworks");
+  addFireworkCrate( 86.5, 36.2,-145.0, 'Cooper Vault Celebration');
+}
+
 // Clean rooftop architectural detail helpers (skylights & penthouse towers — climbable without clutter!)
 function skylight(x,z,w,d,base,tint=0x76b8e8,em=0x1b3a66){
   block(x,z,w,d,0.55,base,0x58607c);
@@ -2194,7 +2501,6 @@ block(-4.5,7.5,2.6,2.2,1.3,0,0x4d8c96);block(5.5,-1.5,1.6,1.6,2.6,0,0xa5584a);bl
 block(-15.5,26,2.2,7.5,1.1,0,0x4d8c96);block(16.5,29.5,2.6,2.6,2.6,0,0xc9a05a);block(-4,31,5.5,2.2,.8,0,0xa5584a);
 block(-4.0,-28,2.0,2.0,.9,0,0xc9a05a);block(-2.0,-28,2.0,2.0,1.8,0,0xb88a46);block(4.5,-67,2.2,2.2,1.2,14.2,0x4d8c96);
 skylight(0,22,4.4,3.2,0);
-skylight(-33,-29,4.0,3.4,3.2);
 skylight(45,-1,4.0,3.6,3.8);
 skylight(41,-99,3.8,3.2,17.6);
 block(-33,-68,2.2,2.0,1.2,12.0,0xc9a05a);
@@ -3146,7 +3452,7 @@ const pigeons=[];
   const bnWoodM = M(0x6b4226, .80), bnSeatG = new T.BoxGeometry(1.85, 0.10, 0.52), bnBackG = new T.BoxGeometry(1.85, 0.42, 0.08);
   [
     [-19.5, -7.2, 0], [ 19.5, -7.2, 0], [-34.6, 18.8, Math.PI/2], [ 33.6, 31.0, -Math.PI/2],
-    [-25.0,-30.5, Math.PI/2], [ 34.4, -4.5, -Math.PI/2], [-10.5,-44.0, 0], [ 29.0,-38.0, Math.PI/2],
+    [-25.0,-34.5, Math.PI/2], [ 34.4, -4.5, -Math.PI/2], [-10.5,-44.0, 0], [ 29.0,-38.0, Math.PI/2],
     [-26.0,-76.0, Math.PI/2], [ 14.0,-115.5, 0]
   ].forEach(([bx, bz, ry])=>{
     const bg = new T.Group(); bg.position.set(bx, STREET_Y, bz); bg.rotation.y=ry; world.add(bg);
@@ -3531,6 +3837,8 @@ function addLampHook(x, y, z, interiorCeilY=null){
   // Cooper Vault & Clockwork Archive Interior Ceiling Pendulum Hooks!
   [ 76.0, 32.0, -161.5, 36.2],
   [ 78.0, 12.8,  -28.0, 16.8],
+  [-33.2, -0.2,  -25.2,  3.2], // Palais d'Art Museum Chandelier Hook South
+  [-30.2, -0.2,  -29.8,  3.2], // Palais d'Art Museum Chandelier Hook East
   // Cooper Vault Approach & Expanded Western Canyon Hooks
   [ 76.0, 31.2, -109.5],
   [ 61.0, 31.0, -130.0],
@@ -3635,7 +3943,7 @@ addPipe(-24.40, -9.4,  0.15,  22.0, -1,  0, -22.8,  0.10,  22.0); // Street West
 addPipe( 24.40, -9.4,  0.15,  10.0,  1,  0,  22.8,  0.10,  10.0); // Street East -> Start Roof
 addPipe(  0.00, -9.4,  0.15,  -6.40, 0, -1,   0.0,  0.10,  -4.8); // Grand Blvd -> Start Roof North
 addPipe(  0.00, -9.4,  0.15, -20.60, 0,  1,   0.0,  0.10, -22.2); // Grand Blvd -> Roof 1 South
-addPipe(-25.60, -9.4,  3.35, -28.0,  1,  0, -27.2,  3.30, -28.0); // West Blvd -> West Plaza
+addPipe(-25.60, -9.4,  3.35, -22.5,  1,  0, -27.2,  3.30, -22.5); // West Blvd -> Palais d'Art Roof
 addPipe( 35.10, -9.4,  3.95,  -2.0, -1,  0,  36.8,  3.90,  -2.0); // East Ave -> East Terrace
 addPipe(-35.60, -9.4,  4.35,  16.0,  1,  0, -37.2,  4.30,  16.0); // Château Alley -> Le Château
 addPipe( 34.60, -9.4,  6.55,  28.0, -1,  0,  36.2,  6.50,  28.0); // Opera Alley -> Opera House
@@ -3694,7 +4002,8 @@ function buildBarrelMesh(withEyes=false){
   [-10.5, -9.6,  14.1], [ 10.5, -9.6,  17.9],
   [  1.6, -9.6, -63.5], [-32.5, -9.6, -73.8],
   [-11.0, -9.6, -10.0], [ 26.5, -9.6,  18.5],
-  [ 64.5, 26.0,-143.8], [ 87.5, 26.0,-143.8]
+  [ 64.5, 26.0,-143.8], [ 87.5, 26.0,-143.8],
+  [-39.6, -9.6, -22.4], [-28.4, -9.6, -33.4]
 ].forEach(([bx, by, bz], idx)=>{
   const bm=buildBarrelMesh(false); bm.position.set(bx, by, bz); world.add(bm);
   barrels.push({id:'barrel_'+idx, g:bm, x:bx, y:by, z:bz, origX:bx, origY:by, origZ:bz});
@@ -5577,7 +5886,8 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
   [26.0, [[ 68.0,-143.8], [ 84.0,-143.8]], [ 62.5,  89.5,-145.2,-142.8], false], // Cooper Vault Entry Foyer — WEASEL GENDARME
   [18.6, [[-61.5,-119.5], [-61.5,-129.0]], [-70.5, -57.5,-131.5,-116.5], true ], // Montmartre North Bastion — BULLDOG BRUTE
   [24.4, [[-59.0,-159.0], [-67.0,-159.0]], [-68.5, -55.5,-170.5,-157.5], false], // NW Observatory — WEASEL GENDARME
-  [ 9.4, [[-68.0, -10.5], [-60.0, -17.5]], [-70.5, -57.5, -20.5,  -7.5], false]  // Château Bistro Terrace — WEASEL GENDARME
+  [ 9.4, [[-68.0, -10.5], [-60.0, -17.5]], [-70.5, -57.5, -20.5,  -7.5], false], // Château Bistro Terrace — WEASEL GENDARME
+  [-9.6, [[-36.5, -26.5], [-29.0, -26.5]], [-39.8, -28.0, -30.5, -22.2], false]  // Palais d'Art Gallery Floor — MUSEUM GENDARME
 ].forEach(cfg=>addGuard(...cfg));
 
 // ---------- RIVAL ROOFTOP BOSS: INSPECTOR FOXX (Sculpted Interpol Pursuit & Duel Encounter!) ----------
@@ -6831,6 +7141,19 @@ function startDodgeRoll(){
 }
 
 // Guard Pickpocket Cane-Snag (Classic Sly Cooper stealth loot!)
+function stealMuseumArtifact(art){
+  if(!art || art.stolen) return;
+  art.stolen = true;
+  art.artG.visible = false;
+  art.caseM.visible = false;
+  P.gold += 25; saveProgress();
+  P.gadgetAnim = 'pick'; P.gadgetDur = 0.28; P.gadgetT = 0.28;
+  spawnLootCoins(art.x, art.y + 0.8, art.z, 6);
+  triggerSnapBurst(_tmpV1.set(art.x, art.y + 1.5, art.z));
+  SFX.treasure(); addStyle(3);
+  showToast('STOLEN: '+art.name.toUpperCase()+'! +25G', 'em', 2.2);
+  spawnPopup(_tmpV1.set(art.x, art.y + 2.4, art.z), '+25G ARTIFACT!', 'gd');
+}
 function doPickpocket(g){
   if(!g || g.dead || !g.hasLoot) return;
   g.hasLoot = false;
@@ -7103,6 +7426,11 @@ function startJob(type){
       for(const ls of clockworkVault.lasers){if(ls.mesh) ls.mesh.visible = true;}
     }
     showToast('CLOCKWORK HEIST: CRACK THE CHRONOMETER SAFE!', 'cy', 2.5);
+  } else if(type==='museum'){
+    for(const art of museumArtifacts){art.stolen = false; art.artG.visible = true; art.caseM.visible = true;}
+    if(museumOverride){museumOverride.disabled = false; museumOverride.ledM.color.setHex(0xff3848);}
+    if(museumVault){museumVault.lasersOff = false; for(const ls of museumVault.lasers) if(ls.mesh) ls.mesh.visible = true;}
+    showToast("PALAIS D'ART: STEAL ALL 3 PRICELESS ARTIFACTS!", 'cy', 2.5);
   }
 }
 function toggleHeistJob(){
@@ -7315,6 +7643,22 @@ function findNearestBlueSparkle(){
       if(Math.hypot(br.x - p.x, br.z - p.z) < 2.35){
         _nSnap.set(br.x, br.y, br.z);
         _nCand.type='barrel'; _nCand.obj=br; _nCand.pullPos=null; _nCand.wirePos=null;
+        return _nCand;
+      }
+    }
+    for(const cn of cannons){
+      if(cn.cd > 0) continue;
+      if(Math.abs(cn.y - p.y) < 1.8 && Math.hypot(cn.x - p.x, cn.z - p.z) < 2.65){
+        _nSnap.set(cn.x, cn.y + 1.35, cn.z);
+        _nCand.type='cannon'; _nCand.obj=cn; _nCand.pullPos=null; _nCand.wirePos=null;
+        return _nCand;
+      }
+    }
+    for(const art of museumArtifacts){
+      if(art.stolen) continue;
+      if(Math.abs(art.y - p.y) < 1.8 && Math.hypot(art.x - p.x, art.z - p.z) < 2.55){
+        _nSnap.set(art.x, art.y + 1.65, art.z);
+        _nCand.type='artifact'; _nCand.obj=art; _nCand.pullPos=null; _nCand.wirePos=null;
         return _nCand;
       }
     }
@@ -7621,6 +7965,28 @@ function startMantle(){
 function attachToNav(cand){
   if(cand.type==='loot'){doPickpocket(cand.obj); return;}
   if(cand.type==='shop'){toggleThiefNet(true); return;}
+  if(cand.type==='cannon'){
+    const cn = cand.obj;
+    if(P.gliding) setGlide(false);
+    P.diving=false; P.rollT=0; P.ballRoll=false; P.atk=0; clearTrail();
+    P.pos.set(cn.x, cn.y + 1.25, cn.z);
+    P.vel.set(cn.vx, cn.vy, cn.vz);
+    P.face = cn.yaw;
+    P.grounded = false; P.coyote = 0; P.jumps = 1; P.flip = 1.65; P.sq = -0.34;
+    cn.recoilT = 0.42; cn.cd = 0.85;
+    P.chain++; P.chainT = 4.0; addStyle(2);
+    triggerSnapBurst(_tmpV1.set(cn.x, cn.y+1.3, cn.z));
+    triggerDust(cn.x, cn.y, cn.z, 2.1);
+    P.camShake = Math.max(P.camShake, 0.28);
+    SFX.cannonBoom();
+    showToast(cn.label.toUpperCase()+' · BLAST OFF!', 'cy', 1.6);
+    spawnPopup(_tmpV1.set(cn.x, cn.y+2.2, cn.z), 'BOOM!', 'gd');
+    return;
+  }
+  if(cand.type==='artifact'){
+    stealMuseumArtifact(cand.obj);
+    return;
+  }
   if(cand.type==='wall'){
     const wl=cand.obj;
     if(P.gliding) setGlide(false);
@@ -7722,7 +8088,7 @@ function attachToNav(cand){
     P.face = Math.atan2(rl.dir.x*sgn, rl.dir.z*sgn);
     // Preserve forward entry momentum into the wire run (never brake Sly to a halt mid-air!)
     const entrySpd = Math.abs(alongVel) > 0.5 ? alongVel : sgn * Math.hypot(prevVx, prevVz) * 0.85;
-    P.nav.railSpd = entrySpd;
+    P.nav.railSpd = entrySpd * (P.chain >= 2 ? 1.22 : 1.0);
     if(aboveTarget && Math.abs(entrySpd) > 0.4){
       // Project wire touch-down point forward along Sly's momentum arc so he lands in stride!
       const leadT = Math.max(0.03, Math.min(0.97, P.nav.t + (entrySpd * P.nav.snapDur * 0.82) / rl.len));
@@ -8436,6 +8802,47 @@ function doHit(isShockwave=false){
       }
     }
   }
+  // Palais d'Art Priceless Artifacts (swipe with cane!) & Mezzanine Laser Override Console!
+  for(const art of museumArtifacts){
+    if(!art.stolen && Math.hypot(art.x - P.pos.x, art.z - P.pos.z) < Math.max(shockRad, 3.2) && Math.abs((art.y+1.2) - (P.pos.y+0.9)) < 2.4){
+      stealMuseumArtifact(art);
+    }
+  }
+  if(museumOverride && !museumOverride.disabled){
+    if(Math.hypot(museumOverride.x - P.pos.x, museumOverride.z - P.pos.z) < Math.max(shockRad, 3.2) && Math.abs((museumOverride.y+0.8) - (P.pos.y+0.9)) < 2.4){
+      museumOverride.disabled = true;
+      museumOverride.ledM.color.setHex(0x42ff9a);
+      if(museumVault) for(const ls of museumVault.lasers) if(ls.mesh) ls.mesh.visible = false;
+      if(museumVault) museumVault.lasersOff = true;
+      P.gold += 15; saveProgress();
+      SFX.relayShort(); addStyle(2);
+      showToast("PALAIS D'ART LASERS DISABLED! +15G", 'cy', 2.2);
+      spawnPopup(_tmpV1.set(museumOverride.x, museumOverride.y+1.8, museumOverride.z), 'LASERS OFF! +15G', 'cy');
+    }
+  }
+  // Interactive Parisian Fireworks Mortar Crates (whack to launch 3 sky-burst rockets & dazzle guards!)
+  for(const fw of fireworkCrates){
+    if(fw.cd <= 0 && Math.hypot(fw.x - P.pos.x, fw.z - P.pos.z) < Math.max(shockRad, 3.4) && Math.abs((fw.y+0.7) - (P.pos.y+0.9)) < 2.5){
+      fw.cd = 10.0;
+      const cols = [0xffdf58, 0x5ceeff, 0xff58c8, 0x58ff9a];
+      for(let k=0;k<3;k++){
+        const col = cols[(k + Math.floor(Math.random()*4))%4];
+        const m = new T.Mesh(new T.SphereGeometry(0.16, 6, 6), new T.MeshBasicMaterial({color:col}));
+        m.position.set(fw.x + (k-1)*0.28, fw.y + 1.2, fw.z);
+        scene.add(m);
+        fwRockets.push({m, col, vx:(Math.random()-.5)*4.5, vy:20 + Math.random()*5.5, vz:(Math.random()-.5)*4.5, fuse:0.65 + k*0.18});
+      }
+      P.gold += 10; saveProgress(); addStyle(2);
+      SFX.fireworkLaunch();
+      for(const g of guards){
+        if(!g.dead && Math.hypot(g.pos.x - fw.x, g.pos.z - fw.z) < 30){
+          g.alertT = 0; g.radioT = 0; g.stunT = Math.max(g.stunT, 3.5);
+        }
+      }
+      showToast(fw.name.toUpperCase()+'! +10G', 'cy', 2.0);
+      spawnPopup(_tmpV1.set(fw.x, fw.y+1.8, fw.z), 'FIREWORKS! +10G', 'cy');
+    }
+  }
   // Interactive Le Château DJ Turntable Console (Disco Strobe + Guard Groove Stun + 15G!)
   if(window._djToy && window._djToy.cd <= 0){
     const dj = window._djToy;
@@ -8931,6 +9338,50 @@ function update(dt,t){
    }
  }
 
+ // Animate Palais d'Art Artifacts, Bentley Cannons & Parisian Fireworks Rockets/Sparks!
+ for(const art of museumArtifacts){
+   if(!art.stolen){
+     art.artG.rotation.y = t*1.8 + art.ph;
+     art.artG.position.y = 1.62 + Math.sin(t*2.8 + art.ph)*0.08;
+   }
+ }
+ for(const cn of cannons){
+   if(cn.cd > 0) cn.cd = Math.max(0, cn.cd - dt);
+   if(cn.recoilT > 0){
+     cn.recoilT = Math.max(0, cn.recoilT - dt);
+     const rw = Math.sin((cn.recoilT/0.42)*Math.PI);
+     cn.barrelG.scale.set(1 + rw*0.18, 1 - rw*0.26, 1 + rw*0.18);
+   } else if(cn.barrelG.scale.y !== 1){
+     cn.barrelG.scale.set(1,1,1);
+   }
+ }
+ for(const fw of fireworkCrates) if(fw.cd > 0) fw.cd = Math.max(0, fw.cd - dt);
+ for(let i=fwRockets.length-1;i>=0;i--){
+   const rk = fwRockets[i];
+   rk.fuse -= dt; rk.vy -= 9.5*dt;
+   rk.m.position.x += rk.vx*dt; rk.m.position.y += rk.vy*dt; rk.m.position.z += rk.vz*dt;
+   if(rk.fuse <= 0){
+     const org = rk.m.position.clone();
+     rk.m.material.dispose(); scene.remove(rk.m); fwRockets.splice(i,1);
+     SFX.fireworkBoom();
+     for(let j=0;j<16;j++){
+       const a = Math.random()*Math.PI*2, el = (Math.random()-.5)*Math.PI;
+       const spd = 6.5 + Math.random()*8.5;
+       const sm = new T.Mesh(shardGeo, new T.MeshBasicMaterial({color:rk.col, transparent:true, opacity:1}));
+       sm.position.copy(org); sm.scale.setScalar(1.4 + Math.random()*0.9);
+       scene.add(sm);
+       fwSparks.push({m:sm, vx:Math.cos(a)*Math.cos(el)*spd, vy:Math.sin(el)*spd+2.0, vz:Math.sin(a)*Math.cos(el)*spd, age:0, dur:1.05+Math.random()*0.35});
+     }
+   }
+ }
+ for(let i=fwSparks.length-1;i>=0;i--){
+   const spF = fwSparks[i]; spF.age += dt;
+   if(spF.age >= spF.dur){spF.m.material.dispose(); scene.remove(spF.m); fwSparks.splice(i,1); continue;}
+   spF.vy -= 9.0*dt; spF.vx *= Math.exp(-1.8*dt); spF.vz *= Math.exp(-1.8*dt);
+   spF.m.position.x += spF.vx*dt; spF.m.position.y += spF.vy*dt; spF.m.position.z += spF.vz*dt;
+   spF.m.material.opacity = 1 - spF.age/spF.dur;
+ }
+
  // Update 8 Spinning Golden Skyline Boost-Rings (Free-Roam Aerial Flow & Speed Bursts!)
  for(const br of boostRings){
    if(br.cd > 0) br.cd = Math.max(0, br.cd - dt);
@@ -9137,6 +9588,7 @@ function update(dt,t){
    if(dName){}
    else if(P.pos.x > 60.5 && P.pos.x < 91.5 && P.pos.z > -185.5 && P.pos.z < -141.5 && P.pos.y >= 19.5 && P.pos.y < 35.8) dName = 'Cooper Vault Interior';
    else if(P.pos.x > 70.5 && P.pos.x < 85.5 && P.pos.z > -37.5 && P.pos.z < -18.5 && P.pos.y < 16.4) dName = 'Clockwork Archive';
+   else if(P.pos.x > -41.5 && P.pos.x < -26.5 && P.pos.z > -35.5 && P.pos.z < -20.5 && P.pos.y < 2.8) dName = "Palais d'Art Museum";
    else if(P.pos.x > 46 && P.pos.z < -114) dName = 'Cooper Vault Fortress';
    else if(P.pos.y < -5.8) dName = 'Parisian Streets';
    else if(P.pos.x < -50 && P.pos.z < -146) dName = 'Northwest Observatory';
@@ -9383,7 +9835,7 @@ function update(dt,t){
    const inside = (P.pos.x > v.vMinX-0.3 && P.pos.x < v.vMaxX+0.3 && P.pos.z > v.vMinZ-0.3 && P.pos.z < v.vMaxZ+0.3 && P.pos.y < v.roofTop - 0.35 && P.pos.y >= v.floorY - 1.2);
    if(inside) activeVault = v;
    if(v.laserHitCd > 0) v.laserHitCd -= dt;
-   if(!v.safeBroken){
+   if(!v.safeBroken && !v.lasersOff){
      for(const ls of v.lasers){
        let hitLaser = false;
        if(ls.type==='rotCross' || ls.type==='rotBar'){
@@ -9579,6 +10031,24 @@ function update(dt,t){
        } else if(H.escT <= 0){
          H.active = false; H.stage = 0; $('heistBtn').classList.remove('on'); hb.classList.remove('on','urgent');
          SFX.hurt(); showToast('CLOCKWORK ESCAPE TIME UP!', 'rd', 2.4);
+       }
+     }
+   } else if(H.type === 'museum'){
+     const stolenN = museumArtifacts.reduce((a,r)=>a+(r.stolen?1:0), 0);
+     if(H.stage === 1){
+       hb.textContent = "PALAIS D'ART · STEAL PRICELESS ARTIFACTS ("+stolenN+"/3)";
+       if(stolenN >= 3){
+         H.stage = 3; H.escT = 55.0; hb.classList.add('urgent');
+         SFX.heistStage(); showToast('ALL 3 ARTIFACTS STOLEN! ESCAPE TO COOPER VAN!', 'em', 2.6);
+       }
+     } else {
+       H.escT -= dt;
+       hb.textContent = "PALAIS D'ART · ESCAPE TO COOPER VAN!  "+Math.max(0,H.escT).toFixed(1)+'s';
+       if(Math.hypot(P.pos.x - vanPos.x, P.pos.z - vanPos.z) < 4.4 && Math.abs(P.pos.y - vanPos.y) < 3.2){
+         finishJob("PALAIS D'ART HEIST", 85, H.escT > 28 ? 'S' : (H.escT > 12 ? 'A' : 'B'));
+       } else if(H.escT <= 0){
+         H.active = false; H.stage = 0; $('heistBtn').classList.remove('on'); hb.classList.remove('on','urgent');
+         SFX.hurt(); showToast('MUSEUM ESCAPE TIME UP!', 'rd', 2.4);
        }
      }
    }
@@ -10532,7 +11002,7 @@ function update(dt,t){
    actBtn.classList.add('ready'); actBtn.classList.remove('stealth');
    if(_hudC.act!=='TAKEDOWN'){_hudC.act='TAKEDOWN'; actBtn.textContent='TAKEDOWN';}
  } else if(P.near && nav.mode==='none'){
-   const isStealthAct = (P.near.type==='barrel' || P.near.type==='loot' || P.near.type==='shop' || P.near.type==='wall');
+   const isStealthAct = (P.near.type==='barrel' || P.near.type==='loot' || P.near.type==='shop' || P.near.type==='wall' || P.near.type==='artifact');
    lockHalo.visible=true;
    lockHalo.children[0].material.color.setHex(isStealthAct ? 0xffd24a : 0x4cc8ff);
    lockHalo.children[1].material.color.setHex(isStealthAct ? 0xfff2a8 : 0x8ce6ff);
@@ -10543,7 +11013,7 @@ function update(dt,t){
    actBtn.classList.toggle('ready', !isStealthAct);
    actBtn.classList.toggle('stealth', isStealthAct);
    const isZip = P.near.type==='hang' && Math.abs(P.near.obj.dir.y) > 0.04;
-   const aLbl = P.near.type==='wall'?'PEEK':(P.near.type==='barrel'?'HIDE':(P.near.type==='loot'?'LOOT':(P.near.type==='shop'?'SHOP':(P.near.type==='bar'?'BAR':(P.near.type==='hook'?'SWING':(P.near.type==='spire'?'SPIRE':(P.near.type==='rail'?'WIRE':(P.near.type==='hang'?(isZip?'ZIP':'HANG'):(P.near.type==='ledge'?'HOOK':'PIPE')))))))));
+   const aLbl = P.near.type==='cannon'?'BLAST':(P.near.type==='artifact'?'STEAL':(P.near.type==='wall'?'PEEK':(P.near.type==='barrel'?'HIDE':(P.near.type==='loot'?'LOOT':(P.near.type==='shop'?'SHOP':(P.near.type==='bar'?'BAR':(P.near.type==='hook'?'SWING':(P.near.type==='spire'?'SPIRE':(P.near.type==='rail'?'WIRE':(P.near.type==='hang'?(isZip?'ZIP':'HANG'):(P.near.type==='ledge'?'HOOK':'PIPE'))))))))))); 
    if(_hudC.act!==aLbl){_hudC.act=aLbl; actBtn.textContent=aLbl;}
  } else {
    lockHalo.visible=false;
@@ -10622,6 +11092,8 @@ function update(dt,t){
    for(const fp of flagpoles) checkScan(fp, fp.pos.x, fp.pos.y, fp.pos.z, ()=>_scanV.set(fp.pos.x,fp.pos.y,fp.pos.z), ()=>true, 'PARISIAN SPIN-BAR', 'Grab with USE/F for a 360° gymnastic bar fling!', 0x54d8ff);
    for(const hk of hooks) checkScan(hk, hk.pos.x, hk.pos.y, hk.pos.z, ()=>_scanV.set(hk.pos.x,hk.pos.y,hk.pos.z), ()=>true, 'LAMP GRAPPLE HOOK', 'Latch with USE/F, pump swing freely & Jump to launch!', 0x54d8ff);
    for(const spC of springs) checkScan(spC, spC.x, spC.y+0.4, spC.z, ()=>_scanV.set(spC.x,spC.y+0.4,spC.z), ()=>true, 'BISTRO SPRING CANOPY', 'Walk or jump into canopy to rocket onto high towers!', 0xff8c66);
+   for(const cn of cannons) checkScan(cn, cn.x, cn.y+1.2, cn.z, ()=>_scanV.set(cn.x,cn.y+1.2,cn.z), ()=>true, cn.label.toUpperCase(), 'Press USE/F to blast across the Parisian skyline!', 0x62f2ff);
+   for(const fw of fireworkCrates) checkScan(fw, fw.x, fw.y+1.1, fw.z, ()=>_scanV.set(fw.x,fw.y+1.1,fw.z), ()=>true, fw.name.toUpperCase(), 'Strike with Cane to launch dazzling sky-fireworks (+10G)!', 0xffdf58);
    for(const v of vaults) checkScan(v, v.hx, v.roofTop+0.8, v.hz, ()=>_scanV.set(v.hx,v.roofTop+0.8,v.hz), ()=>!v.safeBroken, v.broken?(v.name.toUpperCase()+' (OPEN)'):'SMASHABLE SKYLIGHT', v.broken?'Drop inside & crack the laser vault safe (+35G)':'Smash glass with Cane or Dive-Slam to raid vault!', v.lightCol);
    P.binoTarget = scanBest;
    $('binoRing').classList.toggle('locked', !!scanBest);
@@ -11814,6 +12286,20 @@ function update(dt,t){
      g.vy -= (g.launchedT > 0 ? 15.2 : 18.5) * dt;
      g.pos.x += g.vx * dt; g.pos.y += g.vy * dt; g.pos.z += g.vz * dt;
      g.vx *= Math.exp(-2.2*dt); g.vz *= Math.exp(-2.2*dt);
+     if(Math.hypot(g.vx, g.vz) > 3.2){
+       for(const g2 of guards){
+         if(g2 === g || g2.dead || g2.airborne) continue;
+         if(Math.abs(g2.pos.y - g.pos.y) < 1.8 && Math.hypot(g2.pos.x - g.pos.x, g2.pos.z - g.pos.z) < 1.45){
+           g2.airborne = true; g2.launchedT = 0.9; g2.stunT = 1.6; g2.hp = Math.max(0, g2.hp - 2);
+           g2.vx = g.vx * 0.95; g2.vy = 9.2; g2.vz = g.vz * 0.95;
+           if(g2.hp <= 0){g2.dead = true; g2.koT = 0.55; P.koCount++;}
+           P.gold += 10; saveProgress(); addStyle(3);
+           SFX.ballBowl();
+           showToast('GUARD BOWLING STRIKE! +10G', 'em', 1.5);
+           spawnPopup(_tmpV1.set(g2.pos.x, g2.pos.y+2.0, g2.pos.z), 'STRIKE! +10G', 'gd');
+         }
+       }
+     }
      g.spinA += dt * 7.5;
      if(g.teleRing) g.teleRing.visible = false;
      const onHomeRoof = (g.pos.x >= minX-0.9 && g.pos.x <= maxX+0.9 && g.pos.z >= minZ-0.9 && g.pos.z <= maxZ+0.9);
@@ -12380,6 +12866,7 @@ function update(dt,t){
        for(const cr of crates) if(cr.isSafe && cr.y < -5 && cr.x > -42 && cr.x < 12 && !cr.broken) addPip(cr.x, cr.z, 'safe');
      }
      if(P.heist.active && P.heist.type==='clockwork' && P.heist.stage===1) addPip(78.0, -28.0, 'safe');
+     if(P.heist.active && P.heist.type==='museum' && P.heist.stage===1) addPip(-34.0, -28.0, 'safe');
      if(P.heist.active && P.heist.type==='snipers'){
        for(const sn of snipers) if(!sn.dead) addPip(sn.pos.x, sn.pos.z, 'boss');
      }
