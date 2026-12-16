@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js",
-    "lint": "node --check server.js"
+    "build": "node --check server.js && node --check src/main.js && node --check src/audio.js && node --check src/materials.js && node --check src/core/state.js && node --check src/core/input.js && node --check src/world/city.js && node --check src/world/interiors.js && node --check src/world/traversal.js && node --check src/world/props.js && node --check src/entities/sly.js && node --check src/entities/enemies.js && node --check src/systems/physics.js && node --check src/systems/combat.js && node --check src/systems/missions.js",
+    "lint": "node --check server.js && node --check src/main.js && node --check src/audio.js && node --check src/materials.js && node --check src/core/state.js && node --check src/core/input.js && node --check src/world/city.js && node --check src/world/interiors.js && node --check src/world/traversal.js && node --check src/world/props.js && node --check src/entities/sly.js && node --check src/entities/enemies.js && node --check src/systems/physics.js && node --check src/systems/combat.js && node --check src/systems/missions.js"
   },
   "dependencies": {
     "express": "^4.21.2"
