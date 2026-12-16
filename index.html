@@ -1966,6 +1966,7 @@ function addSpinGear(parent, cx, y, cz, rad, angVel, colHex=0xe4b430){
   return mv;
 }
 
+const cableM = M(0x181c2a, .45, .60);
 function addSkyGondola(ax, az, bx, bz, y, spd=0.32, ph=0, name='Sky-Gondola'){
   const g = new T.Group(); g.position.set(ax, y, az); world.add(g);
   const blueM = M(0x2344a8, .50, .30), goldM2 = M(0xe6b62c, .35, .58), darkM = M(0x1f2438, .48, .52);
@@ -3514,7 +3515,7 @@ const sparkleTex=(()=>{
   g.fill();
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t;
 })();
-const ironM=M(0x232838,.55,.45), ironLightM=M(0x46506e,.5,.4), cableM=M(0x181c2a,.45,.6);
+const ironM=M(0x232838,.55,.45), ironLightM=M(0x46506e,.5,.4);
 const spireGoldM=M(0xe6b832,.35,.65);
 const spires=[], rails=[], pipes=[], hooks=[], sparkleAnims=[];
 // Shared static prop geometries (reused across all spires, rails & pipes -> tiny VRAM & fast draw!)
@@ -8822,7 +8823,8 @@ function doHit(isShockwave=false){
   }
   // Interactive Parisian Fireworks Mortar Crates (whack to launch 3 sky-burst rockets & dazzle guards!)
   for(const fw of fireworkCrates){
-    if(fw.cd <= 0 && Math.hypot(fw.x - P.pos.x, fw.z - P.pos.z) < Math.max(shockRad, 3.4) && Math.abs((fw.y+0.7) - (P.pos.y+0.9)) < 2.5){
+    if(fw.cd <= 0 && !P.hitSet.has(fw) && Math.hypot(fw.x - P.pos.x, fw.z - P.pos.z) < Math.max(shockRad, 3.4) && Math.abs((fw.y+0.7) - (P.pos.y+0.9)) < 2.5){
+      P.hitSet.add(fw);
       fw.cd = 10.0;
       const cols = [0xffdf58, 0x5ceeff, 0xff58c8, 0x58ff9a];
       for(let k=0;k<3;k++){
@@ -9220,11 +9222,16 @@ function respawn(full){
     for(let i=healthCharms.length-1;i>=0;i--){scene.remove(healthCharms[i].m); healthCharms.splice(i,1);}
     dashRingMesh.visible=false;
     for(const v of vaults){
-      v.broken=false; v.glassMesh.visible=true; v.lidSolid.disabled=false; v.shaftBeam.material.opacity=v.grandCooper?0.10:0;
+      v.broken=false; v.lasersOff=false; v.glassMesh.visible=true; v.lidSolid.disabled=false; v.shaftBeam.material.opacity=v.grandCooper?0.10:0;
       v.safeHp=v.safeMaxHp||5; v.safeHitT=0; v.safeBroken=false; v.sDoor.rotation.y=0; v.sLoot.visible=true; v.laserHitCd=0;
       for(const ls of v.lasers){if(ls.hub) ls.hub.visible=true; if(ls.mesh) ls.mesh.visible=true;}
     }
     for(const el of exteriorLasers){el.mesh.visible=true; el.hitCd=0;}
+    if(museumOverride){museumOverride.disabled=false; museumOverride.ledM.color.setHex(0xff3848);}
+    for(const art of museumArtifacts){art.stolen=false; art.artG.visible=true; art.caseM.visible=true;}
+    for(const fw of fireworkCrates) fw.cd=0;
+    for(let i=fwRockets.length-1;i>=0;i--){fwRockets[i].m.material.dispose(); scene.remove(fwRockets[i].m); fwRockets.splice(i,1);}
+    for(let i=fwSparks.length-1;i>=0;i--){fwSparks[i].m.material.dispose(); scene.remove(fwSparks[i].m); fwSparks.splice(i,1);}
     for(const sl of searchlights){sl.active=true; sl.cone.visible=true; sl.pool.visible=true; sl.rLed.material.color.setHex(0xff4438); sl.rCoil.visible=true; sl.lensM.color.setHex(0xfff0aa); if(sl.cableMat) sl.cableMat.color.setHex(0x4ce8ff); sl.objDia.visible=false;}
     for(let i=lootCoins.length-1;i>=0;i--){scene.remove(lootCoins[i].m); lootCoins.splice(i,1);}
     for(let i=splinters.length-1;i>=0;i--){splinters[i].m.material.dispose(); scene.remove(splinters[i].m); splinters.splice(i,1);}
