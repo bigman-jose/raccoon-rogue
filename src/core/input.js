@@ -1,4 +1,4 @@
-// Raccoon Rogue — iPad Simultaneous Multi-Touch Controls, Joystick, Camera Drag & Keyboard/Mouse Input
+// Sloppy Sly — iPad Simultaneous Multi-Touch Controls, Joystick, Camera Drag & Keyboard/Mouse Input
 import { $, SFX } from '../audio.js';
 
 export function initInput(G) {
@@ -24,12 +24,14 @@ function endRollHold(){
 }
 function startSwingHold(){G.swingHeld=true; G.swingHoldT=0; G.pressSwing();}
 function endSwingHold(){G.swingHeld=false; G.swingHoldT=0; swBtn.classList.remove('charging');}
+function startUseHold(){G.useHeld=true; G.interact();}
+function endUseHold(){G.useHeld=false;}
 
 // Bulletproof Simultaneous Multi-Touch `#pad` + Window-Tracked Releases (zero iPadOS capture conflicts, instant response, passes outer touches to camera!)
 const padBtns=[
   {el:jb,       down:()=>G.pressJump(),     up:()=>G.releaseJump()},
   {el:swBtn,    down:startSwingHold,up:endSwingHold},
-  {el:actBtnEl, down:()=>G.interact(),      up:null},
+  {el:actBtnEl, down:startUseHold,  up:endUseHold},
   {el:gb,       down:startRollHold, up:endRollHold},
   {el:upBtn,    down:()=>G.pressUpHit(),    up:null}
 ];
@@ -88,9 +90,35 @@ function padUp(e){
   if(!stillHeld){b.el.classList.remove('down'); if(b.up) b.up();}
 }
 padEl.addEventListener('pointerdown', padDown);
+const menuBtn=$('menuBtn'), menuPop=$('menuPop');
+let menuOpen=false;
+function toggleMenu(force){
+  menuOpen=(typeof force==='boolean')?force:!menuOpen;
+  if(menuOpen) endUseHold();
+  if(menuPop) menuPop.classList.toggle('open', menuOpen);
+  if(menuBtn){
+    menuBtn.classList.toggle('on', menuOpen);
+    menuBtn.setAttribute('aria-expanded', menuOpen?'true':'false');
+  }
+}
+if(menuBtn){
+  menuBtn.addEventListener('pointerdown',e=>{e.stopPropagation();});
+  menuBtn.addEventListener('click',()=>toggleMenu());
+}
+if(menuPop){
+  menuPop.addEventListener('pointerdown',e=>{e.stopPropagation();});
+  menuPop.addEventListener('touchstart',e=>{e.stopPropagation();},{passive:true});
+  menuPop.addEventListener('touchmove',e=>{e.stopPropagation();},{passive:true});
+}
+addEventListener('pointerdown',e=>{
+  if(!menuOpen)return;
+  if(menuPop&&menuPop.contains(e.target))return;
+  if(menuBtn&&menuBtn.contains(e.target))return;
+  toggleMenu(false);
+});
 $('gfxBtn').addEventListener('pointerdown',e=>{e.stopPropagation()});$('gfxBtn').addEventListener('click',()=>G.toggleGraphics());
-$('reset').addEventListener('pointerdown',e=>{e.stopPropagation()});$('reset').addEventListener('click',()=>G.respawn(true));
-$('topBtn').addEventListener('pointerdown',e=>{e.stopPropagation()});$('topBtn').addEventListener('click',()=>G.teleportTop());
+$('reset').addEventListener('pointerdown',e=>{e.stopPropagation()});$('reset').addEventListener('click',()=>{toggleMenu(false);G.respawn(true);});
+$('topBtn').addEventListener('pointerdown',e=>{e.stopPropagation()});$('topBtn').addEventListener('click',()=>{toggleMenu(false);G.teleportTop();});
 $('coins').addEventListener('pointerdown',e=>{e.stopPropagation();});$('coins').addEventListener('click',()=>G.triggerClueSonar());
 $('goldHud').addEventListener('pointerdown',e=>{e.stopPropagation();});$('goldHud').addEventListener('click',()=>G.toggleThiefNet());
 $('tnClose').addEventListener('click',()=>G.toggleThiefNet(false));
@@ -143,7 +171,7 @@ function moveCamDrag(e){
   G.camYaw -= dx*sens;
   const minP=P.bino?-0.52:0.08, maxP=P.bino?0.72:0.95;
   G.camPitch = Math.max(minP, Math.min(maxP, G.camPitch + dy*(P.bino?sens*0.85:0.0048)));
-  camX=e.clientX; camY=e.clientY; G.camManual=1.8; camLastMove=performance.now();
+  camX=e.clientX; camY=e.clientY; G.camManual=1.8; G.camFlowBoost=0; camLastMove=performance.now();
 }
 function endCamDrag(e){
   if(e.pointerId!==G.camPid) return;
@@ -167,13 +195,14 @@ $('game').addEventListener('touchmove',e=>{
 },{passive:false});
 const KM={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',KeyQ:'q',KeyE:'e'};
 addEventListener('keydown',e=>{
+  if(e.code==='Escape'&&menuOpen){toggleMenu(false);return}
   if(e.code==='Escape'&&P.jbOpen){G.toggleJobBoard(false);return}
   if(P.jbOpen){if(e.code==='KeyH')G.toggleJobBoard(false);return}
   if(e.code==='KeyN'||(e.code==='Escape'&&P.tnOpen)){G.toggleThiefNet();return}
   if(P.tnOpen){if(e.code==='KeyP')G.toggleRain();return}
   if(e.code==='KeyJ'){if(!e.repeat)startSwingHold();return}
   if(e.code==='KeyK'||e.code==='KeyU'){G.pressUpHit();return}
-  if(e.code==='KeyF'){G.interact();return}
+  if(e.code==='KeyF'){if(!e.repeat)startUseHold();return}
   if(e.code==='KeyT'){G.teleportTop();return}
   if(e.code==='KeyV'){G.triggerClueSonar();return}
   if(e.code==='KeyG'){G.useSmokeBomb();return}
@@ -196,17 +225,18 @@ addEventListener('keyup',e=>{
     return;
   }
   if(e.code==='Space'){G.releaseJump();return}
+  if(e.code==='KeyF'){endUseHold();return}
   if(e.code==='KeyJ'){endSwingHold();return}
   if(e.code==='KeyC'||e.code==='ControlLeft'){endRollHold();return}
   const k=KM[e.code];if(k)K[k]=false;
 });
-addEventListener('blur',()=>{for(const k in K)K[k]=false;P.sneakHeld=false;jPid=null;joy.x=joy.y=0;stick.style.transform='translate(0,0)';jEl.classList.remove('on');G.camPid=null;for(const b of padPtrs.values())b.el.classList.remove('down');padPtrs.clear();G.releaseJump();endSwingHold();endRollHold()});
+addEventListener('blur',()=>{for(const k in K)K[k]=false;P.sneakHeld=false;jPid=null;joy.x=joy.y=0;stick.style.transform='translate(0,0)';jEl.classList.remove('on');G.camPid=null;for(const b of padPtrs.values())b.el.classList.remove('down');padPtrs.clear();G.releaseJump();endSwingHold();endRollHold();endUseHold()});
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(pxr());renderer.setSize(innerWidth,innerHeight)});
 
   Object.assign(G, {
     K, joy, jEl, stick, padEl, gb, swBtn, upBtn, actBtnEl, jb,
-    startRollHold, endRollHold, startSwingHold, endSwingHold,
+    startRollHold, endRollHold, startSwingHold, endSwingHold, startUseHold, endUseHold,
     startCamDrag, moveCamDrag, endCamDrag,
   });
 }

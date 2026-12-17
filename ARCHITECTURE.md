@@ -1,6 +1,6 @@
-# Raccoon Rogue — Architecture & Design Guide
+# Sloppy Sly — Architecture & Design Guide
 
-*Raccoon Rogue* is a browser-based 3D stealth action-platformer inspired by *Sly Cooper 2 & 3*, built with **vanilla Three.js (r128)**, procedural cel-shaded geometry, Web Audio procedural foley, and iPad-first multi-touch controls.
+*Sloppy Sly* is a browser-based 3D stealth action-platformer inspired by *Sly Cooper 2 & 3*, built with **vanilla Three.js (r128)**, procedural cel-shaded geometry, Web Audio procedural foley, and iPad-first multi-touch controls.
 
 ## Non-Negotiable Rules for AI Agents
 1. **Stay Vanilla Three.js + Native ES Modules:** Do NOT rewrite the game in React, Vue, Next.js, or wrap the Three.js loop in framework state. Keep it static HTML/CSS/ES modules so it runs directly in AI Studio Preview, GitHub Pages, and iPad Safari with zero bundler friction.

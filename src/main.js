@@ -1,4 +1,4 @@
-// Raccoon Rogue — Entry Point, Three.js Loader, Module Wiring, Respawn & Main Frame Loop
+// Sloppy Sly — Entry Point, Three.js Loader, Module Wiring, Respawn & Main Frame Loop
 import { $, say, SFX, BGM } from './audio.js';
 import { initMaterials } from './materials.js';
 import { buildCity } from './world/city.js';
@@ -79,15 +79,19 @@ export function main() {
     rollHoldT: 0,
     swingHeld: false,
     swingHoldT: 0,
+    useHeld: false,
     camYaw: 0,
     camPitch: 0.36,
     camPid: null,
     camManual: 0,
+    camFlowBoost: 0,
     toastT: 0,
     hintT: 9.5,
     camFx: 0,
     camFy: 1.35,
     camFz: 0,
+    camLeadX: 0,
+    camLeadZ: 0,
     camT: 1,
     camDistCur: 7.4,
     camPitchCap: 0.95,
@@ -173,6 +177,7 @@ function respawn(full){
   G.clearImpactSparks();
   wingTrailL.pts.length=0; wingTrailR.pts.length=0; wingTrailL.geo.setDrawRange(0,0); wingTrailR.geo.setDrawRange(0,0);
   P.idleT=0;P.idleAct=0;P.nav.useBuf=0;P.nav.ledgeCd=0;P.last=s;
+  G.useHeld=false; G.camFlowBoost=0; G.camLeadX=0; G.camLeadZ=0;
   P.cPitch=1.18;P.cYaw=-0.36;P.cSpin=0.34;P.cSlide=0.22;
   P.atkUp=false; P.atkSpike=false; P.atkSpin=false; P.spinCd=0; P.hitSet.clear(); P.hurtCd=0; P.tripleSpin=0; P.tripleFx=0; $('hurtFlash').classList.remove('on');
   if(full){

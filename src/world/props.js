@@ -1,4 +1,4 @@
-// Raccoon Rogue — Clue Bottles, Crates, Safes, Hiding Barrels, Searchlights/Relays, Fireworks & Landmarks
+// Sloppy Sly — Clue Bottles, Crates, Safes, Hiding Barrels, Searchlights/Relays, Fireworks & Landmarks
 import { SFX } from '../audio.js';
 
 export function buildProps(G) {

@@ -1,16 +1,25 @@
-// Raccoon Rogue — Procedural Web Audio SFX Synthesizer & YouTube BGM Controller
+// Sloppy Sly — Procedural Web Audio SFX Synthesizer & YouTube BGM Controller
 export const $ = id => document.getElementById(id);
 export function say(t) { const el = $('msg'); if (el) el.textContent = t; }
 
 // ---------- Procedural Web Audio SFX + YouTube Background Music (Sly 2 Main Theme) ----------
 const SFX=(()=>{
-  let ctx=null, noiseBuf=null, windGain=null, windFilter=null, zipGain=null, zipFilter=null, ambGain=null, rainGain=null, rainWant=false, pulseT=0, unlocked=false;
+  const SFX_KEY='rr_sfx_vol';
+  let sfxVol=100;
+  try{
+    const saved=Number(localStorage.getItem(SFX_KEY));
+    if(Number.isFinite(saved)) sfxVol=Math.max(0,Math.min(100,Math.round(saved)));
+  }catch(_){}
+  let ctx=null, masterGain=null, noiseBuf=null, windGain=null, windFilter=null, zipGain=null, zipFilter=null, ambGain=null, rainGain=null, rainWant=false, pulseT=0, unlocked=false;
   function init(){
     if(ctx){if(ctx.state==='suspended')ctx.resume().catch(()=>{});return;}
     const AC=window.AudioContext||window.webkitAudioContext;
     if(!AC)return;
     try{
       ctx=new AC();
+      masterGain=ctx.createGain();
+      masterGain.gain.value=sfxVol/100;
+      masterGain.connect(ctx.destination);
       // Pre-build 1.5s white-noise buffer for swooshes, footsteps & glider wind
       const len=Math.floor(ctx.sampleRate*1.5);
       noiseBuf=ctx.createBuffer(1,len,ctx.sampleRate);
@@ -20,49 +29,62 @@ const SFX=(()=>{
       const wSrc=ctx.createBufferSource();wSrc.buffer=noiseBuf;wSrc.loop=true;
       windFilter=ctx.createBiquadFilter();windFilter.type='bandpass';windFilter.frequency.value=520;windFilter.Q.value=1.4;
       windGain=ctx.createGain();windGain.gain.value=0;
-      wSrc.connect(windFilter);windFilter.connect(windGain);windGain.connect(ctx.destination);
+      wSrc.connect(windFilter);windFilter.connect(windGain);windGain.connect(masterGain);
       wSrc.start();
       // Continuous metallic cane-hook zipline slide bed (gain = 0 until sliding on angled wire)
       const zSrc=ctx.createBufferSource();zSrc.buffer=noiseBuf;zSrc.loop=true;
       zipFilter=ctx.createBiquadFilter();zipFilter.type='bandpass';zipFilter.frequency.value=1850;zipFilter.Q.value=4.5;
       zipGain=ctx.createGain();zipGain.gain.value=0;
-      zSrc.connect(zipFilter);zipFilter.connect(zipGain);zipGain.connect(ctx.destination);
+      zSrc.connect(zipFilter);zipFilter.connect(zipGain);zipGain.connect(masterGain);
       zSrc.start();
       // Gentle nocturnal Parisian rooftop breeze bed
       const aSrc=ctx.createBufferSource();aSrc.buffer=noiseBuf;aSrc.loop=true;
       const aFil=ctx.createBiquadFilter();aFil.type='lowpass';aFil.frequency.value=260;
       ambGain=ctx.createGain();ambGain.gain.value=0.012;
-      aSrc.connect(aFil);aFil.connect(ambGain);ambGain.connect(ctx.destination);
+      aSrc.connect(aFil);aFil.connect(ambGain);ambGain.connect(masterGain);
       aSrc.start();
       // Soft Parisian nocturnal rain drizzle bed (gain = 0 until Midnight Rain enabled)
       const rSrc=ctx.createBufferSource();rSrc.buffer=noiseBuf;rSrc.loop=true;
       const rFil=ctx.createBiquadFilter();rFil.type='bandpass';rFil.frequency.value=1650;rFil.Q.value=0.7;
       rainGain=ctx.createGain();rainGain.gain.value=rainWant?0.028:0;
-      rSrc.connect(rFil);rFil.connect(rainGain);rainGain.connect(ctx.destination);
+      rSrc.connect(rFil);rFil.connect(rainGain);rainGain.connect(masterGain);
       rSrc.start();
       unlocked=true;
     }catch(_){}
   }
+  function setVolume(pct, persist=true){
+    const n=Math.max(0,Math.min(100,Math.round(Number(pct)||0)));
+    sfxVol=n;
+    if(masterGain && ctx){
+      masterGain.gain.setTargetAtTime(sfxVol/100, ctx.currentTime, 0.025);
+    }
+    if(persist){
+      try{localStorage.setItem(SFX_KEY, String(sfxVol));}catch(_){}
+    }
+  }
   function tone(f0,f1,dur,type='sine',vol=0.14,delay=0){
-    if(!ctx||ctx.state!=='running')return;
+    if(!ctx||!masterGain||ctx.state!=='running')return;
     const t0=ctx.currentTime+delay, o=ctx.createOscillator(), g=ctx.createGain();
     o.type=type;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t0+dur);
     g.gain.setValueAtTime(0.0001,t0);g.gain.linearRampToValueAtTime(vol,t0+Math.min(0.015,dur*0.25));
     g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
-    o.connect(g);g.connect(ctx.destination);o.start(t0);o.stop(t0+dur+0.02);
+    o.connect(g);g.connect(masterGain);o.start(t0);o.stop(t0+dur+0.02);
   }
   const jit=(a=0.06)=>1 + (Math.random()*2 - 1)*a;
   function noise(dur,f0,f1,q=1.8,vol=0.14,delay=0){
-    if(!ctx||ctx.state!=='running'||!noiseBuf)return;
+    if(!ctx||!masterGain||ctx.state!=='running'||!noiseBuf)return;
     const t0=ctx.currentTime+delay, s=ctx.createBufferSource(), f=ctx.createBiquadFilter(), g=ctx.createGain();
     s.buffer=noiseBuf;f.type='bandpass';f.Q.value=q;
     f.frequency.setValueAtTime(f0,t0);f.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t0+dur);
     g.gain.setValueAtTime(0.0001,t0);g.gain.linearRampToValueAtTime(vol,t0+dur*0.18);
     g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
-    s.connect(f);f.connect(g);g.connect(ctx.destination);s.start(t0,Math.random()*0.6,dur+0.02);
+    s.connect(f);f.connect(g);g.connect(masterGain);s.start(t0,Math.random()*0.6,dur+0.02);
   }
   return {
     unlock:init,
+    getContext:()=>{init();return ctx;},
+    setVolume,
+    getVolume:()=>sfxVol,
     jump(){init();tone(210,430,0.13,'triangle',0.12);noise(0.09,600,1400,1.5,0.05);},
     flip(){init();tone(300,660,0.15,'sine',0.11);noise(0.16,900,2200,2.2,0.08);},
     swing(step,air){
@@ -541,32 +563,213 @@ const SFX=(()=>{
   };
 })();
 
-// Background Music Controller via YouTube IFrame API (Sly 2 Main Theme: YvApqcScFA0)
+// Easy-to-edit music playlist: paste any YouTube share URL/ID or local audio path to add more songs!
+const RAW_TRACKS=[
+  {title:'Main',            url:'https://youtu.be/ULUv-eHvEyU?is=94CpXz85JzmFa84C', tailTrimSec:6, loops:2},
+  {title:'Dimitri',         url:'https://youtu.be/G4UpK9IbZSE?is=M8dUHPZsFUXHZC1s'},
+  {title:'Museum',          url:'https://youtu.be/mXtLwNMDx0U?is=nHaiTHIKVgNGoGDu'},
+  {title:'Thieves in Time', url:'https://youtu.be/fQe2EIDTD_Q?is=SN_mEf5q3jC3wGcr', loops:2},
+  {title:'Sly Rap',         url:'/assets/aistudio/ten_floors_off_the_ground_b4255d25.mp3', fallbackUrl:'./public/assets/aistudio/ten_floors_off_the_ground_b4255d25.mp3'},
+];
+
+function extractYouTubeId(input){
+  if(!input)return null;
+  const s=String(input).trim();
+  if(/^[A-Za-z0-9_-]{11}$/.test(s))return s;
+  const m=s.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?.*?v=|embed\/|shorts\/|v\/))([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+
+const TRACKS=RAW_TRACKS.map((t,i)=>{
+  const ytId=extractYouTubeId(t.url);
+  const loops=Math.max(1, Math.round(Number(t.loops)||1));
+  const cutoffSec=Number(t.cutoffSec)||0;
+  const tailTrimSec=Number(t.tailTrimSec)||0;
+  return ytId
+    ? {id:i, title:t.title, type:'yt', videoId:ytId, loops, cutoffSec, tailTrimSec}
+    : {id:i, title:t.title, type:'audio', src:t.url, fallbackUrl:t.fallbackUrl||'', loops, cutoffSec, tailTrimSec};
+});
+
+// Unified Background Music Controller (YouTube IFrame API + Local Audio + Mix/Repeat + Volume Slider)
 const BGM=(()=>{
-  const VID='YvApqcScFA0';
-  let player=null, ready=false, playing=false, userMuted=false, apiLoaded=false;
-  const btn=$('bgm');
-  function syncUI(){
-    btn.classList.toggle('on', playing);
-    btn.textContent = playing ? '♪ On' : '♪ Music';
+  const VOL_KEY='rr_music_vol', MODE_KEY='rr_music_mode', IDX_KEY='rr_music_idx';
+  let trackIdx=0, playMode='mix', musicVol=40, loopPass=1;
+  try{
+    const sv=Number(localStorage.getItem(VOL_KEY));
+    if(Number.isFinite(sv)) musicVol=Math.max(0,Math.min(100,Math.round(sv)));
+    const sm=localStorage.getItem(MODE_KEY);
+    if(sm==='mix'||sm==='repeat') playMode=sm;
+    const si=Number(localStorage.getItem(IDX_KEY));
+    if(Number.isInteger(si)&&si>=0&&si<TRACKS.length) trackIdx=si;
+  }catch(_){}
+
+  let player=null, ytReady=false, ytLoadedVid=null, apiLoaded=false;
+  let activeEngine=null, pendingPlay=false, guardUntil=0, cutoffTimer=null;
+  let audioEl=null, loadedAudioSrc='', triedFallback=false, mediaGain=null, mediaWired=false;
+
+  const nameEl=$('bgmName'), modeEl=$('bgmMode'), prevEl=$('bgmPrev'), nextEl=$('bgmNext');
+  const volEl=$('bgmVol'), volTxtEl=$('bgmVolTxt');
+  const sfxEl=$('sfxVol'), sfxTxtEl=$('sfxVolTxt');
+  const menuBtn=$('menuBtn');
+
+  const current=()=>TRACKS[trackIdx]||TRACKS[0];
+
+  function ensureAudioEl(){
+    if(audioEl)return audioEl;
+    audioEl=new Audio();
+    audioEl.preload='auto';
+    audioEl.playsInline=true;
+    audioEl.addEventListener('ended',()=>{
+      if(activeEngine!=='audio'||musicVol<=0||performance.now()<guardUntil)return;
+      handleTrackFinish();
+    });
+    audioEl.addEventListener('error',()=>{
+      const t=current();
+      if(t.type==='audio'&&t.fallbackUrl&&!triedFallback){
+        triedFallback=true;
+        loadedAudioSrc=t.fallbackUrl;
+        audioEl.src=t.fallbackUrl;
+        if(musicVol>0&&activeEngine==='audio') audioEl.play().catch(()=>{});
+      }
+    });
+    return audioEl;
   }
+
+  function wireAudioGain(){
+    if(mediaWired||!audioEl)return;
+    const c=SFX.getContext();
+    if(!c)return;
+    try{
+      const src=c.createMediaElementSource(audioEl);
+      mediaGain=c.createGain();
+      mediaGain.gain.value=musicVol/100;
+      src.connect(mediaGain);
+      mediaGain.connect(c.destination);
+      audioEl.volume=1;
+      mediaWired=true;
+    }catch(_){}
+  }
+
+  function syncAudioVolume(){
+    const v=musicVol/100;
+    if(audioEl){
+      audioEl.muted=(musicVol<=0);
+      if(mediaWired&&mediaGain){
+        const c=SFX.getContext();
+        if(c) mediaGain.gain.setTargetAtTime(v, c.currentTime, 0.025);
+      } else {
+        audioEl.volume=v;
+      }
+    }
+    if(ytReady&&player){
+      try{
+        if(musicVol<=0){player.mute();}
+        else{player.unMute(); player.setVolume(musicVol);}
+      }catch(_){}
+    }
+  }
+
+  function syncUI(){
+    const t=current();
+    if(nameEl) nameEl.textContent=t.title;
+    if(modeEl){
+      modeEl.textContent=playMode==='mix'?'Mix':'Repeat';
+      modeEl.classList.toggle('rep', playMode==='repeat');
+    }
+    if(volEl) volEl.value=String(musicVol);
+    if(volTxtEl) volTxtEl.textContent=musicVol<=0?'Off':(musicVol+'%');
+    const sv=SFX.getVolume();
+    if(sfxEl) sfxEl.value=String(sv);
+    if(sfxTxtEl) sfxTxtEl.textContent=sv<=0?'Off':(sv+'%');
+    if(menuBtn) menuBtn.classList.toggle('muted', musicVol<=0);
+  }
+
+  function saveState(){
+    try{
+      localStorage.setItem(VOL_KEY, String(musicVol));
+      localStorage.setItem(MODE_KEY, playMode);
+      localStorage.setItem(IDX_KEY, String(trackIdx));
+    }catch(_){}
+  }
+
+  function replayCurrentFromStart(){
+    guardUntil=performance.now()+1200;
+    const t=current();
+    if(t.type==='audio'&&audioEl){
+      try{audioEl.currentTime=0; audioEl.play().catch(()=>{});}catch(_){}
+    } else if(t.type==='yt'&&ytReady&&player){
+      try{player.seekTo(0,true); player.playVideo();}catch(_){}
+    }
+  }
+
+  function handleTrackFinish(){
+    const t=current();
+    if(playMode==='repeat'){
+      loopPass=1;
+      replayCurrentFromStart();
+    } else if(loopPass < t.loops){
+      loopPass++;
+      replayCurrentFromStart();
+    } else {
+      step(1, true);
+    }
+  }
+
+  function startCutoffWatch(){
+    if(cutoffTimer)return;
+    cutoffTimer=setInterval(()=>{
+      if(musicVol<=0||performance.now()<guardUntil)return;
+      const t=current();
+      if(!t||(!t.cutoffSec&&!t.tailTrimSec))return;
+      if(activeEngine==='yt'&&ytReady&&player){
+        try{
+          if(player.getPlayerState()!==YT.PlayerState.PLAYING)return;
+          const dur=player.getDuration();
+          const endAt=t.cutoffSec>0 ? t.cutoffSec : (Number.isFinite(dur)&&dur>t.tailTrimSec+10 ? dur-t.tailTrimSec : 0);
+          if(endAt>0 && player.getCurrentTime()>=endAt){
+            handleTrackFinish();
+          }
+        }catch(_){}
+      } else if(activeEngine==='audio'&&audioEl&&!audioEl.paused){
+        const dur=audioEl.duration;
+        const endAt=t.cutoffSec>0 ? t.cutoffSec : (Number.isFinite(dur)&&dur>t.tailTrimSec+10 ? dur-t.tailTrimSec : 0);
+        if(endAt>0 && audioEl.currentTime>=endAt){
+          handleTrackFinish();
+        }
+      }
+    },350);
+  }
+
   function loadAPI(){
     if(apiLoaded)return; apiLoaded=true;
+    const initialYt=TRACKS.find(t=>t.type==='yt');
+    if(!initialYt)return;
+    const startId=(current().type==='yt')?current().videoId:initialYt.videoId;
     window.onYouTubeIframeAPIReady=()=>{
       try{
         player=new YT.Player('yt-player',{
-          height:'1',width:'1',videoId:VID,
-          playerVars:{autoplay:0,controls:0,loop:1,playlist:VID,playsinline:1,modestbranding:1,rel:0},
+          height:'1',width:'1',videoId:startId,
+          playerVars:{autoplay:0,controls:0,loop:0,playsinline:1,modestbranding:1,rel:0},
           events:{
             onReady:()=>{
-              ready=true;
-              try{player.setVolume(38);}catch(_){}
-              if(!userMuted && playing){try{player.playVideo();}catch(_){}}
+              ytReady=true;
+              ytLoadedVid=startId;
+              syncAudioVolume();
+              startCutoffWatch();
+              if(pendingPlay && musicVol>0 && current().type==='yt'){
+                pendingPlay=false;
+                playTrack(current(), true);
+              }
             },
             onStateChange:(e)=>{
-              if(e.data===YT.PlayerState.ENDED && !userMuted){try{player.playVideo();}catch(_){}}
-              if(e.data===YT.PlayerState.PLAYING){playing=true;syncUI();}
-              else if(e.data===YT.PlayerState.PAUSED){playing=false;syncUI();}
+              if(performance.now()<guardUntil)return;
+              if(activeEngine!=='yt'||musicVol<=0)return;
+              if(e.data===YT.PlayerState.ENDED){
+                handleTrackFinish();
+              }
+            },
+            onError:()=>{
+              if(activeEngine==='yt'&&musicVol>0&&playMode==='mix') step(1, true);
             }
           }
         });
@@ -574,28 +777,117 @@ const BGM=(()=>{
     };
     const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);
   }
-  function startAuto(){
-    if(userMuted||playing)return;
-    loadAPI();
-    playing=true;syncUI();
-    if(ready&&player){try{player.setVolume(38);player.playVideo();}catch(_){}}
+
+  function pauseAll(){
+    activeEngine=null;
+    pendingPlay=false;
+    guardUntil=performance.now()+400;
+    if(audioEl){try{audioEl.pause();}catch(_){}}
+    if(ytReady&&player){try{player.pauseVideo();}catch(_){}}
   }
-  function toggle(){
-    SFX.unlock();
+
+  function playTrack(t, restart=false){
+    syncUI();
+    if(musicVol<=0){pauseAll();return;}
     loadAPI();
-    if(playing){
-      userMuted=true;playing=false;syncUI();
-      if(ready&&player){try{player.pauseVideo();}catch(_){}}
+    guardUntil=performance.now()+450;
+    if(t.type==='audio'){
+      activeEngine='audio';
+      pendingPlay=false;
+      if(ytReady&&player){try{player.pauseVideo();}catch(_){}}
+      const a=ensureAudioEl();
+      wireAudioGain();
+      if(loadedAudioSrc!==t.src&&loadedAudioSrc!==t.fallbackUrl){
+        triedFallback=false;
+        loadedAudioSrc=t.src;
+        a.src=t.src;
+      } else if(restart){
+        try{a.currentTime=0;}catch(_){}
+      }
+      syncAudioVolume();
+      a.play().catch(()=>{});
     } else {
-      userMuted=false;playing=true;syncUI();
-      if(ready&&player){try{player.setVolume(38);player.playVideo();}catch(_){}}
+      activeEngine='yt';
+      if(audioEl){try{audioEl.pause();}catch(_){}}
+      if(ytReady&&player){
+        pendingPlay=false;
+        syncAudioVolume();
+        try{
+          if(ytLoadedVid!==t.videoId || restart){
+            ytLoadedVid=t.videoId;
+            player.loadVideoById(t.videoId);
+          } else {
+            player.playVideo();
+          }
+        }catch(_){}
+      } else {
+        pendingPlay=true;
+      }
     }
   }
-  btn.addEventListener('pointerdown',e=>{e.stopPropagation();});
-  btn.addEventListener('click',toggle);
-  // Preload YouTube API quietly in background (starts cleanly on first touch/key!)
+
+  function step(dir, fromAuto=false){
+    SFX.unlock();
+    trackIdx=(trackIdx + dir + TRACKS.length) % TRACKS.length;
+    loopPass=1;
+    saveState();
+    if(musicVol>0 || !fromAuto){
+      if(musicVol>0) playTrack(current(), true);
+      else syncUI();
+    } else {
+      syncUI();
+    }
+  }
+
+  function toggleMode(){
+    SFX.unlock();
+    playMode=(playMode==='mix')?'repeat':'mix';
+    saveState();
+    syncUI();
+  }
+
+  function setMusicVolume(pct, persist=true){
+    SFX.unlock();
+    const prev=musicVol;
+    musicVol=Math.max(0,Math.min(100,Math.round(Number(pct)||0)));
+    if(persist) saveState();
+    syncAudioVolume();
+    syncUI();
+    if(musicVol<=0){
+      pauseAll();
+    } else if(prev<=0 || activeEngine===null){
+      playTrack(current(), false);
+    }
+  }
+
+  function startAuto(){
+    syncUI();
+    loadAPI();
+    if(musicVol>0 && activeEngine===null){
+      playTrack(current(), false);
+    }
+  }
+
+  if(prevEl) prevEl.addEventListener('click',()=>step(-1));
+  if(nextEl) nextEl.addEventListener('click',()=>step(1));
+  if(modeEl) modeEl.addEventListener('click',toggleMode);
+  if(volEl){
+    volEl.addEventListener('input',e=>setMusicVolume(e.target.value, false));
+    volEl.addEventListener('change',e=>setMusicVolume(e.target.value, true));
+  }
+  if(sfxEl){
+    const onSfx=(e,save)=>{
+      SFX.unlock();
+      SFX.setVolume(e.target.value, save);
+      syncUI();
+    };
+    sfxEl.addEventListener('input',e=>onSfx(e,false));
+    sfxEl.addEventListener('change',e=>onSfx(e,true));
+  }
+
+  syncUI();
   loadAPI();
-  return {startAuto};
+  return {startAuto, next:()=>step(1), prev:()=>step(-1), toggleMode, setVolume:setMusicVolume, syncUI};
 })();
 function onFirstGesture(){SFX.unlock();BGM.startAuto();}
 addEventListener('pointerdown',onFirstGesture,{once:true});

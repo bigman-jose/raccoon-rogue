@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#241a3d">
-<title>Raccoon Rogue</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sloppy Sly"><meta name="theme-color" content="#241a3d">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com; media-src 'self' blob: data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; object-src 'none'; base-uri 'self'; form-action 'none';">
+<title>Sloppy Sly</title>
 <meta name="description" content="A 3D stealth action-platformer in the browser: run, glide, swing a cane and hook wires across a night city, sneak past guards, collect clue bottles, and pull off heists.">
-<meta property="og:title" content="Raccoon Rogue">
+<meta property="og:title" content="Sloppy Sly">
 <meta property="og:description" content="A 3D stealth action-platformer in the browser: run, glide, swing a cane and hook wires across a night city, sneak past guards, collect clue bottles, and pull off heists.">
-<meta name="claude:search" content="Raccoon Rogue is a 3D stealth platformer you play in the browser: run, glide, swing a cane and hook wires across a night city, sneak past guards, collect clue bottles and pull off heists. Touch controls are built for iPad, with keyboard support too. Dark purple night skyline with a glowing HUD.">
+<meta name="claude:search" content="Sloppy Sly is a 3D stealth platformer you play in the browser: run, glide, swing a cane and hook wires across a night city, sneak past guards, collect clue bottles and pull off heists. Touch controls are built for iPad, with keyboard support too. Dark purple night skyline with a glowing HUD.">
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -59,7 +61,33 @@
   <div id="compass"><div id="compLbl">000° N</div><div id="compTrack"></div></div>
   <div id="bossBar"><div id="bossHead"><span>★ CARMELITA FOXX</span><span id="bossHpTxt">20/20</span></div><div id="bossTrack"><div id="bossFill"></div></div></div>
   <div id="distBanner"></div>
-  <div id="topR"><button id="gfxBtn" title="Toggle Low / High Graphics">GFX: High</button><button id="bgm">♪ Music</button><button id="scopeBtn">Scope</button><button id="heistBtn">Heist</button><button id="topBtn">Top</button><button id="reset">Reset</button></div>
+  <div id="topR"><button id="scopeBtn">Scope</button><button id="heistBtn">Heist</button><button id="menuBtn" aria-expanded="false" aria-controls="menuPop">Menu</button></div>
+  <div id="menuPop" role="dialog" aria-label="Game Menu">
+    <div class="mp-sec">
+      <div class="mp-musicHead">
+        <button id="bgmPrev" class="mp-step" title="Previous Track" aria-label="Previous Track">◀</button>
+        <span id="bgmName" class="mp-track">Main</span>
+        <button id="bgmNext" class="mp-step" title="Next Track" aria-label="Next Track">▶</button>
+        <button id="bgmMode" class="mp-mode" title="Toggle Mix Cycle or Repeat Track">Mix</button>
+      </div>
+      <label class="mp-sliderRow">
+        <span class="mp-lbl">Music</span>
+        <input id="bgmVol" type="range" min="0" max="100" step="1" value="40" aria-label="Music Volume">
+        <span id="bgmVolTxt" class="mp-val">40%</span>
+      </label>
+      <label class="mp-sliderRow">
+        <span class="mp-lbl">Sound FX</span>
+        <input id="sfxVol" type="range" min="0" max="100" step="1" value="100" aria-label="Sound Effects Volume">
+        <span id="sfxVolTxt" class="mp-val">100%</span>
+      </label>
+    </div>
+    <div class="mp-divider"></div>
+    <div class="mp-actions">
+      <button id="topBtn">Top</button>
+      <button id="gfxBtn" title="Toggle Low / High Graphics">GFX: High</button>
+      <button id="reset">Reset</button>
+    </div>
+  </div>
   <div id="gadgets"><button id="smokeBtn">SMOKE<span class="kh"><br>[G]</span></button><button id="lureBtn">LURE<span class="kh"><br>[R]</span></button><button id="sneakBtn">SNEAK<span class="kh"><br>[⇧]</span></button></div>
   <div id="joy"><div id="stick"></div></div>
   <div id="pad"><button id="upHit">▲<br>UP</button><button id="glide">GLIDE</button><button id="swing">SWING</button><button id="act">USE</button><button id="jump">JUMP</button></div>

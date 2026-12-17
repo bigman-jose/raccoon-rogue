@@ -1,4 +1,4 @@
-// Raccoon Rogue — Weasel Gendarmes, Bulldog Brutes, Crow Snipers, Inspector Foxx & Interpol Blimp
+// Sloppy Sly — Weasel Gendarmes, Bulldog Brutes, Crow Snipers, Inspector Foxx & Interpol Blimp
 import { SFX } from '../audio.js';
 
 export function buildEnemies(G) {

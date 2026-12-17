@@ -1,4 +1,4 @@
-// Raccoon Rogue — Smashable Laser Vaults, Grand Cooper Vault, Clockwork Archive & Palais d'Art Museum
+// Sloppy Sly — Smashable Laser Vaults, Grand Cooper Vault, Clockwork Archive & Palais d'Art Museum
 export function buildInteriors(G) {
   const {
     T, scene, world, solids, mesh, STREET_Y, WALLS,

@@ -1,4 +1,4 @@
-// Raccoon Rogue — Cooper Van Job Board (6 Jobs), ThiefNet Shop, Binocucom Scanner, World Loops & HUD
+// Sloppy Sly — Cooper Van Job Board (6 Jobs), ThiefNet Shop, Binocucom Scanner, World Loops & HUD
 import { $, say, SFX } from '../audio.js';
 
 export function initMissions(G) {
@@ -356,8 +356,11 @@ const _elSpdFx=$('speedFx'), _elSlyM=$('slyMeter'), _elHpArc=$('slyHpArc'), _elJ
  if(P.gadgetT > 0){P.gadgetT = Math.max(0, P.gadgetT - dt); if(P.gadgetT<=0) P.gadgetAnim='';}
  if(P.surgeT > 0)  P.surgeT  = Math.max(0, P.surgeT - dt);
  if(P.chainT > 0){
-   P.chainT -= dt * (P.grounded && P.nav.mode==='none' ? 2.4 : 0.45);
-   if(P.chainT <= 0){P.chainT = 0; P.chain = 0;}
+   const onActiveParkour = (P.nav.mode !== 'none' && P.nav.mode !== 'wall' && P.nav.mode !== 'barrel');
+   if(!onActiveParkour){
+     P.chainT -= dt * (P.grounded && P.nav.mode==='none' ? 2.1 : 0.38);
+     if(P.chainT <= 0){P.chainT = 0; P.chain = 0;}
+   }
  }
  if(P.coinChainT > 0){P.coinChainT -= dt; if(P.coinChainT <= 0) P.coinChain = 0;}
  if(P.styleT > 0){

@@ -34,19 +34,18 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #pips i.off{background:#ffffff40}
 #pips i.tri{background:#52ff98;box-shadow:0 0 7px #52ff98cc}
 #pips i.tri.off{background:#52ff9836;box-shadow:none}
-#topR{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:56vw}
-#topR button{border:0;border-radius:9px;padding:5px 8px;font:600 11px inherit;background:#f4efe4;color:#2a1d4a;touch-action:manipulation;cursor:pointer;transition:filter .12s,transform .12s}
+#topR{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));display:flex;gap:5px;align-items:center;flex-wrap:nowrap;justify-content:flex-end;z-index:26}
+#topR button{border:0;border-radius:9px;padding:5px 8px;font:600 11px inherit;background:#f4efe4;color:#2a1d4a;touch-action:manipulation;cursor:pointer;white-space:nowrap;transition:filter .12s,transform .12s}
 #topR button:active{transform:scale(0.95)}
-#topBtn{background:#cde7ff!important;color:#182754!important}
 #scopeBtn{background:#1b3838d8!important;color:#78ffc4!important;border:1.5px solid #52ff9866!important}
 #scopeBtn.on{background:#34d87c!important;color:#0e281a!important;border-color:#c8ffe0!important}
 #heistBtn{background:#3b1d4ad8!important;color:#ffd86a!important;border:1.5px solid #ffd25a66!important}
 #heistBtn.on{background:#e8a825!important;color:#24183f!important;border-color:#fff2b2!important}
+#menuBtn{background:#1a1233c8!important;color:#f4efe4!important;border:1.5px solid #ffffff44!important}
+#menuBtn.on{background:#e8a825!important;color:#24183f!important;border-color:#ffe799!important}
 .clue-badge{display:inline-flex;align-items:center;gap:4px;margin-left:8px;color:#72f59e;font-weight:700;pointer-events:auto;cursor:pointer;padding:1px 5px;border-radius:7px;transition:background .15s}
 .clue-badge:hover,.clue-badge:active{background:#52ff982e}
 .clue-ico{display:inline-block;width:11px;height:14px;vertical-align:-2px}
-#bgm{background:#1a1233c8!important;color:#e6e2f5!important;border:1.5px solid #ffffff44!important}
-#bgm.on{background:#e8a825!important;color:#24183f!important;border-color:#ffe799!important}
 #yt-wrap{position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0.001;pointer-events:none;overflow:hidden}
 #joy{position:absolute;left:calc(var(--joy-x) + env(safe-area-inset-left));bottom:calc(var(--joy-y) + env(safe-area-inset-bottom));width:var(--joy-sz);height:var(--joy-sz);border-radius:50%;border:1.5px solid rgba(255,255,255,.30);background:rgba(255,255,255,.035);box-shadow:inset 0 0 12px rgba(255,255,255,.04);touch-action:none;transition:border-color .12s,box-shadow .12s,background .12s}
 #stick{position:absolute;left:50%;top:50%;width:var(--stick-sz);height:var(--stick-sz);margin-left:calc(var(--stick-sz) * -0.5);margin-top:calc(var(--stick-sz) * -0.5);border-radius:50%;background:radial-gradient(circle at 38% 32%,rgba(255,255,255,.24),rgba(255,255,255,.08));border:1.5px solid rgba(255,255,255,.50);box-shadow:0 2px 10px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.26);pointer-events:none}
@@ -139,15 +138,42 @@ button{font-family:inherit}
 #heistBar{font-weight:700;font-size:13.5px}
 .pop{font-weight:800;font-size:16px}
 #topR{gap:5px}
-#topR button{min-height:28px;padding:0 9px;border-radius:14px;font-weight:700;font-size:11px;letter-spacing:.1px;background:var(--glass)!important;color:#f4efe4!important;border:1px solid var(--edge)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 3px 10px #0004}
-#topR #topBtn{color:#bfe3ff!important}
+#topR button{min-height:28px;padding:0 10px;border-radius:14px;font-weight:700;font-size:11px;letter-spacing:.1px;background:var(--glass)!important;color:#f4efe4!important;border:1px solid var(--edge)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 3px 10px #0004}
 #topR #scopeBtn{color:#78ffc4!important}
 #topR #heistBtn{color:#ffd86a!important}
 #topR #scopeBtn.on{background:#34d87c!important;color:#0e281a!important}
-#topR #heistBtn.on,#topR #bgm.on{background:#e8a825!important;color:#24183f!important}
-#topR #gfxBtn{color:#98e8ff!important}
-#topR #gfxBtn.low{background:#2d78e6!important;color:#fff!important;border-color:#bfe8ff!important}
-#game.lowGfx #hud,#game.lowGfx #heistBar,#game.lowGfx #toast,#game.lowGfx #msg,#game.lowGfx #compass,#game.lowGfx #bossBar,#game.lowGfx #topR button:not(.on):not(.low),#game.lowGfx #distBanner{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(18,13,38,.86)!important}
+#topR #heistBtn.on,#topR #menuBtn.on{background:#e8a825!important;color:#24183f!important;border-color:#ffe799!important}
+#menuPop{position:absolute;top:calc(44px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:25;width:min(272px,calc(100vw - 24px));max-height:calc(100vh - 64px);overflow-y:auto;background:rgba(20,14,44,.84);border:1px solid var(--edge);border-radius:16px;padding:12px;-webkit-backdrop-filter:blur(14px) saturate(1.35);backdrop-filter:blur(14px) saturate(1.35);box-shadow:0 12px 32px rgba(0,0,0,.48);opacity:0;transform:translateY(-6px) scale(.97);pointer-events:none;transition:opacity .15s ease,transform .15s ease;touch-action:pan-y}
+#menuPop.open{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}
+.mp-musicHead{display:flex;align-items:center;gap:6px}
+.mp-step,.mp-mode,.mp-actions button{border:1px solid var(--edge);background:rgba(255,255,255,.08);color:#f4efe4;border-radius:10px;font:700 11.5px inherit;cursor:pointer;touch-action:manipulation;white-space:nowrap;transition:background .12s,transform .10s,border-color .12s}
+.mp-step{width:34px;height:34px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px}
+.mp-track{flex:1;min-width:0;text-align:center;font-weight:700;font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.mp-mode{height:34px;padding:0 10px;flex-shrink:0;color:#d6cff2}
+.mp-mode.rep{background:rgba(232,168,37,.22);border-color:rgba(255,216,90,.65);color:#ffe98a}
+.mp-step:active,.mp-mode:active,.mp-actions button:active{transform:scale(0.95);background:rgba(255,255,255,.18)}
+.mp-sliderRow{display:grid;grid-template-columns:60px 1fr 36px;gap:8px;align-items:center;margin-top:10px;cursor:pointer}
+.mp-lbl{font-size:12px;font-weight:600;color:#e6e0ff;white-space:nowrap}
+.mp-val{font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;color:#ffe588;white-space:nowrap}
+.mp-sliderRow input[type=range]{width:100%;height:6px;margin:0;border-radius:999px;background:rgba(255,255,255,.18);outline:none;-webkit-appearance:none;appearance:none;accent-color:#ffd85a;cursor:pointer;touch-action:pan-x}
+.mp-sliderRow input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;background:#ffe588;border:1.5px solid #24183f;box-shadow:0 1px 6px rgba(0,0,0,.45)}
+.mp-sliderRow input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#ffe588;border:1.5px solid #24183f;box-shadow:0 1px 6px rgba(0,0,0,.45)}
+.mp-divider{height:1px;background:rgba(255,255,255,.12);margin:11px 0}
+.mp-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mp-actions button{min-height:36px;padding:0 6px}
+#topBtn{color:#bfe3ff}
+#gfxBtn{color:#98e8ff}
+#gfxBtn.low{background:#2d78e6;color:#fff;border-color:#bfe8ff}
+#reset{color:#ffd0c8}
+@media (pointer:coarse){
+  .mp-step{width:42px;height:42px}
+  .mp-mode{height:42px;padding:0 12px}
+  .mp-actions button{min-height:44px}
+  .mp-sliderRow input[type=range]::-webkit-slider-thumb{width:22px;height:22px}
+  .mp-sliderRow input[type=range]::-moz-range-thumb{width:22px;height:22px}
+}
+#game.lowGfx #hud,#game.lowGfx #heistBar,#game.lowGfx #toast,#game.lowGfx #msg,#game.lowGfx #compass,#game.lowGfx #bossBar,#game.lowGfx #topR button:not(.on),#game.lowGfx #distBanner{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(18,13,38,.86)!important}
+#game.lowGfx #menuPop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(18,13,38,.94)!important}
 #game.lowGfx #joy,#game.lowGfx #pad button,#game.lowGfx #gadgets button{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #fpsHud{margin-left:7px;font-size:11.5px;color:#9ed4ffbb;font-weight:600}
 #joy.on{border-color:rgba(255,222,120,.68);background:rgba(255,222,120,.06);box-shadow:0 0 14px rgba(255,216,102,.22),inset 0 0 10px rgba(255,255,255,.08)}
@@ -235,8 +261,9 @@ button{font-family:inherit}
   #hud{top:calc(78px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));min-width:136px;padding:6px 10px;border-radius:12px;font-size:11.5px;line-height:1.45}
   #hud b{font-size:13px}
   #toast{top:calc(138px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));font-size:11px;padding:4px 9px}
-  #topR{top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));max-width:58vw;gap:4px}
-  #topR button{min-height:26px;padding:0 7px;font-size:10px;border-radius:12px}
+  #topR{top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));gap:4px}
+  #topR button{min-height:26px;padding:0 8px;font-size:10px;border-radius:12px}
+  #menuPop{top:calc(38px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:min(262px,calc(100vw - 16px))}
   #compass{top:calc(44px + env(safe-area-inset-top));width:min(176px,44vw);height:24px}
   #compass.underHeist{top:calc(104px + env(safe-area-inset-top))}
   #heistBar{top:calc(74px + env(safe-area-inset-top));font-size:11px;padding:5px 10px;max-width:84vw}
@@ -277,8 +304,9 @@ button{font-family:inherit}
   #hud{top:calc(70px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));min-width:128px;padding:5px 9px;border-radius:11px;font-size:11px;line-height:1.4}
   #hud b{font-size:12.5px}
   #toast{top:calc(122px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));font-size:11px;padding:4px 9px}
-  #topR{top:calc(6px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));max-width:52vw;gap:4px}
-  #topR button{min-height:25px;padding:0 7px;font-size:10px;border-radius:12px}
+  #topR{top:calc(6px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));gap:4px}
+  #topR button{min-height:25px;padding:0 8px;font-size:10px;border-radius:12px}
+  #menuPop{top:calc(35px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:min(256px,calc(100vw - 24px));padding:10px}
   #compass{top:calc(6px + env(safe-area-inset-top));width:min(200px,34vw);height:24px}
   #compass.underHeist{top:calc(40px + env(safe-area-inset-top))}
   #heistBar{top:calc(6px + env(safe-area-inset-top));font-size:11px;padding:4px 10px;max-width:48vw}
@@ -322,8 +350,9 @@ button{font-family:inherit}
   #hud{top:calc(110px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));font-size:15px;padding:10px 14px;border-radius:16px}
   #hud b{font-size:17px}
   #toast{top:calc(184px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));font-size:14px;padding:6px 13px}
-  #topR{max-width:58vw;gap:6px}
-  #topR button{min-height:30px;padding:0 10px;font-size:11px;border-radius:15px}
+  #topR{gap:6px}
+  #topR button{min-height:30px;padding:0 11px;font-size:11px;border-radius:15px}
+  #menuPop{top:calc(46px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right))}
   #heistBar{top:calc(50px + env(safe-area-inset-top));font-size:13px;padding:6px 14px;max-width:min(62vw,480px)}
   #compass{top:calc(12px + env(safe-area-inset-top));width:min(248px,36vw);height:28px}
   #compass.underHeist{top:calc(88px + env(safe-area-inset-top))}
@@ -366,8 +395,9 @@ button{font-family:inherit}
   #hud{top:calc(118px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));font-size:15.5px;padding:11px 15px;border-radius:18px}
   #hud b{font-size:18px}
   #toast{top:calc(194px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));font-size:14.5px;padding:7px 14px}
-  #topR{max-width:56vw;gap:6px}
-  #topR button{min-height:32px;padding:0 11px;font-size:11.5px;border-radius:16px}
+  #topR{gap:6px}
+  #topR button{min-height:32px;padding:0 12px;font-size:11.5px;border-radius:16px}
+  #menuPop{top:calc(48px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right))}
   #heistBar{top:calc(52px + env(safe-area-inset-top));font-size:13.5px;padding:7px 16px;border-radius:13px;max-width:min(48vw,500px)}
   #compass{top:calc(12px + env(safe-area-inset-top));width:min(264px,34vw);height:30px}
   #compass.underHeist{top:calc(92px + env(safe-area-inset-top))}

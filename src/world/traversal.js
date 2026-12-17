@@ -1,4 +1,4 @@
-// Raccoon Rogue — Spires, Wires/Ziplines, Pipes, Lamp Hooks, Spin-Bars, Springs, Cannons, Boost Rings & Movers
+// Sloppy Sly — Spires, Wires/Ziplines, Pipes, Lamp Hooks, Spin-Bars, Springs, Cannons, Boost Rings & Movers
 export function initMovers(G) {
   const { T, world, solids, STREET_Y, M, addInkOutline, makeSlateDeckMat } = G;
 

@@ -1,4 +1,4 @@
-// Raccoon Rogue — Central Player State, Physics Constants, Save/Load, Graphics & Feedback Helpers
+// Sloppy Sly — Central Player State, Physics Constants, Save/Load, Graphics & Feedback Helpers
 import { $, SFX } from '../audio.js';
 
 export function initState(G) {
@@ -154,11 +154,16 @@ function loadProgress(){
       return;
     }
     const d=JSON.parse(raw);
-    if(typeof d.gold==='number' && d.gold>=0) P.gold=Math.floor(d.gold);
-    if(d.upg) Object.assign(P.upg, d.upg);
-    if(typeof d.bestGoal==='number') P.bestGoal=d.bestGoal;
-    if(typeof d.bestHeistRank==='string') P.bestHeistRank=d.bestHeistRank;
-    if(typeof d.bossKOs==='number') P.bossKOs=Math.max(0, Math.floor(d.bossKOs));
+    if(!d || typeof d!=='object') return;
+    if(typeof d.gold==='number' && Number.isFinite(d.gold) && d.gold>=0) P.gold=Math.floor(d.gold);
+    if(d.upg && typeof d.upg==='object'){
+      for(const u of UPGRADES){
+        if(Object.prototype.hasOwnProperty.call(d.upg, u.id)) P.upg[u.id]=!!d.upg[u.id];
+      }
+    }
+    if(typeof d.bestGoal==='number' && Number.isFinite(d.bestGoal) && d.bestGoal>0) P.bestGoal=d.bestGoal;
+    if(typeof d.bestHeistRank==='string' && /^[SABCD]$/.test(d.bestHeistRank)) P.bestHeistRank=d.bestHeistRank;
+    if(typeof d.bossKOs==='number' && Number.isFinite(d.bossKOs)) P.bossKOs=Math.max(0, Math.floor(d.bossKOs));
     if(d.rain) toggleRain(true, true);
     if(d.gfx === 'low' || d.gfx === 'high') applyGraphics(d.gfx, true);
     else if(isTouch) applyGraphics('low', true);

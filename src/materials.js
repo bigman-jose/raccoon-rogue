@@ -1,4 +1,4 @@
-// Raccoon Rogue — Cel-Shaded Materials, Moon-Rim Shader & Cached Procedural Textures
+// Sloppy Sly — Cel-Shaded Materials, Moon-Rim Shader & Cached Procedural Textures
 export function initMaterials(G) {
   const { T } = G;
 

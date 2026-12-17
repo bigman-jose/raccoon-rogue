@@ -1,4 +1,4 @@
-// Raccoon Rogue — Lofted Sly Cooper Rig, Cooper Cane, Paraglider, Live Tail & Combat Trails
+// Sloppy Sly — Lofted Sly Cooper Rig, Cooper Cane, Paraglider, Live Tail & Combat Trails
 export function buildSly(G) {
   const {
     T, scene, celGrad4, applyMoonRim, M, outlineMat, addInkOutline, sparkleTex, buildBarrelMesh,

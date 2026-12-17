@@ -1,4 +1,4 @@
-// Raccoon Rogue — Cane Combos, Air/Uppercut/Spin Attacks, Parries, Gadgets, Pickpocketing & Takedowns
+// Sloppy Sly — Cane Combos, Air/Uppercut/Spin Attacks, Parries, Gadgets, Pickpocketing & Takedowns
 import { SFX } from '../audio.js';
 
 export function initCombat(G) {

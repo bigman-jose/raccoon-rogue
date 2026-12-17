@@ -1,4 +1,4 @@
-// Raccoon Rogue — Parisian Rooftops, Playable Streets, Smuggler Tunnels, Ramps, Skyline & Weather
+// Sloppy Sly — Parisian Rooftops, Playable Streets, Smuggler Tunnels, Ramps, Skyline & Weather
 export function buildCity(G) {
   const {
     T, scene,

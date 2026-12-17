@@ -1,4 +1,4 @@
-// Raccoon Rogue — Collision, Sloped Ramps, Traversal State Machine, Camera & Sly Animation/IK/Cane/Tail Solver
+// Sloppy Sly — Collision, Sloped Ramps, Traversal State Machine, Camera & Sly Animation/IK/Cane/Tail Solver
 import { $, SFX } from '../audio.js';
 
 export function initPhysics(G) {
@@ -35,7 +35,7 @@ function findWallKick(){
   if(P.grounded || P.gliding || P.nav.mode!=='none' || P.wallKickCd>0) return null;
   const p=P.pos;
   for(const so of solids){
-    if(so.disabled || so.interior || so.top <= p.y + 1.15 || so.bottom >= p.y + 0.45) continue;
+    if(so.disabled || so.interior || so.top <= p.y + 0.95 || so.bottom >= p.y + 0.50) continue;
     const dx=p.x - so.x, dz=p.z - so.z;
     const faces=[
       [ 1, 0,  dx - so.hw, dz, so.hd],
@@ -44,7 +44,7 @@ function findWallKick(){
       [ 0,-1, -dz - so.hd, dx, so.hw]
     ];
     for(const f of faces){
-      if(f[2] > 0.04 && f[2] < 0.64 && Math.abs(f[3]) < f[4] - 0.15){
+      if(f[2] > 0.02 && f[2] < 0.72 && Math.abs(f[3]) < f[4] - 0.12){
         return {nx:f[0], nz:f[1]};
       }
     }
@@ -746,42 +746,73 @@ function getCurrentMoveInput(){
   const wl=Math.hypot(wx,wz)||1;
   return {wx:wx/wl, wz:wz/wl, mag};
 }
+function boostParkourCamera(dur=0.95){
+  if(G.camPid===null){
+    G.camManual = Math.min(G.camManual, 0.22);
+    G.camFlowBoost = Math.max(G.camFlowBoost || 0, dur);
+  }
+}
+function refreshChain(sec=3.2){
+  if(P.chain > 0) P.chainT = Math.max(P.chainT, sec);
+}
 function pressJump(){
   if(P.bino || P.tnOpen) return;
   G.jumpHeld=true;
   P.idleT=0; P.idleAct=0;
-  P.nav.useBuf=0;
 
-  if(P.nav.mode==='ledge'){startMantle();return;}
+  if(P.nav.mode==='ledge'){P.nav.useBuf=0; startMantle();return;}
   if(P.nav.mode==='mantle' || P.nav.mode==='takedown')return;
 
   if(P.nav.mode!=='none'){
+    P.nav.useBuf=0;
     const mode=P.nav.mode, obj=P.nav.obj, rSpd=P.nav.railSpd, pAng0=P.nav.pendAng, pVel0=P.nav.pendVel;
     const hYaw0=P.nav.hookYaw;
     // Shorter cooldown when vaulting up from under a wire so you can smoothly re-catch ON TOP of the wire!
-    detachNav(mode==='hang' ? 0.16 : (mode==='hook' ? 0.30 : 0.24));
+    detachNav(mode==='hang' ? 0.16 : (mode==='hook' || mode==='bar' ? 0.30 : (mode==='pipe' ? 0.32 : 0.24)));
     P.grounded=false; P.coyote=0; P.jumps=1; P.sq=-.20;
+    refreshChain(3.2);
     if(mode==='pipe' && obj){
-      P.vel.set(obj.nx*5.4, JV*0.94, obj.nz*5.4);
-      P.face=Math.atan2(obj.nx, obj.nz);
+      const mi=getCurrentMoveInput();
+      const vxP = obj.nx*5.8 + (mi.mag>0.2 ? mi.wx*2.8*mi.mag : 0);
+      const vzP = obj.nz*5.8 + (mi.mag>0.2 ? mi.wz*2.8*mi.mag : 0);
+      P.vel.set(vxP, JV*0.96, vzP);
+      P.face=Math.atan2(vxP, vzP);
+      boostParkourCamera(0.65);
     } else if(mode==='rail' && obj){
-      P.vel.set(obj.dir.x*rSpd*0.88, JV, obj.dir.z*rSpd*0.88);
+      const mi=getCurrentMoveInput();
+      let vxR = obj.dir.x*rSpd*1.04, vzR = obj.dir.z*rSpd*1.04;
+      if(mi.mag > 0.22){
+        const steerGain = Math.abs(rSpd) < 3.5 ? 6.2 : 3.2;
+        vxR += mi.wx * steerGain * mi.mag;
+        vzR += mi.wz * steerGain * mi.mag;
+      }
+      P.vel.set(vxR, JV*1.02, vzR);
+      if(Math.hypot(vxR, vzR) > 1.2) P.face = Math.atan2(vxR, vzR);
+      boostParkourCamera(0.95);
     } else if(mode==='hang' && obj){
       const isSloped = Math.abs(obj.dir.y) > 0.04;
       const pAng = pAng0, pVel = pVel0;
       const wdL = Math.hypot(obj.dir.x, obj.dir.z) || 1;
       const ppx = obj.dir.z/wdL, ppz = -obj.dir.x/wdL;
+      boostParkourCamera(1.0);
       if(!isSloped && (Math.abs(pAng) > 0.14 || Math.abs(pVel) > 0.45)){
         // True Pendulum Peak Launch! Converts tangential swing velocity + arc height into big forward leap!
-        const tangH = pVel * 2.35 * Math.cos(pAng) * 1.48 + Math.sin(pAng) * 4.2;
-        const lvX = obj.dir.x*rSpd*0.65 + ppx*tangH;
-        const lvZ = obj.dir.z*rSpd*0.65 + ppz*tangH;
-        const lvY = JV * 1.04 + Math.abs(Math.sin(pAng)) * 2.4;
+        const tangH = pVel * 2.35 * Math.cos(pAng) * 1.52 + Math.sin(pAng) * 4.4;
+        const lvX = obj.dir.x*rSpd*0.72 + ppx*tangH;
+        const lvZ = obj.dir.z*rSpd*0.72 + ppz*tangH;
+        const lvY = JV * 1.05 + Math.abs(Math.sin(pAng)) * 2.4;
         P.vel.set(lvX, lvY, lvZ);
         if(Math.hypot(lvX, lvZ) > 1.2) P.face = Math.atan2(lvX, lvZ);
       } else {
-        // Athletic upward vault UP & OVER the wire (carries zipline momentum + high upward burst!)
-        P.vel.set(obj.dir.x*rSpd*0.84, JV*1.09, obj.dir.z*rSpd*0.84);
+        // Athletic upward vault UP & OVER the wire (preserves full zipline momentum + directional carry!)
+        const mi=getCurrentMoveInput();
+        let vxH = obj.dir.x*rSpd*1.02, vzH = obj.dir.z*rSpd*1.02;
+        if(mi.mag > 0.22 && Math.abs(rSpd) < 3.5){
+          vxH += mi.wx * 5.2 * mi.mag;
+          vzH += mi.wz * 5.2 * mi.mag;
+        }
+        P.vel.set(vxH, JV*1.09, vzH);
+        if(Math.hypot(vxH, vzH) > 1.2) P.face = Math.atan2(vxH, vzH);
       }
       P.flip = 0.88;
       SFX.flip();
@@ -796,10 +827,12 @@ function pressJump(){
         const al = Math.hypot(aimX, aimZ) || 1; aimX /= al; aimZ /= al;
       }
       const sweetSpot = (Math.sin(pAng0)*sgn > 0.42 && Math.cos(pAng0) < 0.40);
-      const launchH = Math.min(19.6, (sweetSpot ? 13.6 : 11.4) + Math.abs(pVel0)*0.48);
+      const launchH = Math.min(19.6, (sweetSpot ? 13.8 : 11.6) + Math.abs(pVel0)*0.50);
       P.vel.set(aimX*launchH, sweetSpot ? 16.8 : 15.0, aimZ*launchH);
       P.face = Math.atan2(aimX, aimZ);
       P.flip = sweetSpot ? 1.40 : 1.22; P.sq = -0.28;
+      refreshChain(3.5);
+      boostParkourCamera(1.1);
       triggerSnapBurst(P.pos);
       SFX.flip();
       addStyle(sweetSpot ? 3 : 2);
@@ -820,16 +853,29 @@ function pressJump(){
       const arcFrac = Math.min(1, Math.abs(pAng0) / (Math.PI * 0.75));
       const tangSpd = Math.abs(pVel0) * L_h;
       const highSweet = arcFrac >= 0.48 && (pAng0 * pVel0 >= -0.35);
-      const launchH = Math.min(19.0, Math.max(9.2, tangSpd * 0.96 + (highSweet ? 6.2 : 5.0) + arcFrac * 4.0));
-      const lvY = (highSweet ? 13.4 : 12.2) + arcFrac * 3.6 + Math.min(2.0, tangSpd * 0.12);
+      const launchH = Math.min(19.2, Math.max(9.6, tangSpd * 0.98 + (highSweet ? 6.4 : 5.2) + arcFrac * 4.0));
+      const lvY = (highSweet ? 13.6 : 12.4) + arcFrac * 3.6 + Math.min(2.0, tangSpd * 0.12);
       P.vel.set(aimX * launchH, lvY, aimZ * launchH);
       P.face = Math.atan2(aimX, aimZ);
       P.flip = (arcFrac > 0.40 || launchH > 10.5) ? 1.10 : 0.78;
       P.sq = -0.24;
+      refreshChain(3.5);
+      boostParkourCamera(1.1);
       triggerSnapBurst(P.pos);
       SFX.flip();
       if(arcFrac > 0.50) addStyle(1);
       return;
+    } else if(mode==='spire'){
+      const mi=getCurrentMoveInput();
+      if(mi.mag > 0.18){
+        const spLaunch = 8.4 * Math.max(0.65, mi.mag);
+        P.vel.set(mi.wx * spLaunch, JV * 1.04, mi.wz * spLaunch);
+        P.face = Math.atan2(mi.wx, mi.wz);
+        P.flip = 0.76;
+        boostParkourCamera(0.85);
+      } else {
+        P.vel.y = JV * 1.02;
+      }
     } else {
       P.vel.y=JV;
     }
@@ -882,16 +928,17 @@ function pressJump(){
   } else {
     const wk = findWallKick();
     if(wk){
-      P.vel.set(wk.nx*7.8, 13.0, wk.nz*7.8);
+      P.vel.set(wk.nx*8.2, 13.2, wk.nz*8.2);
       P.face = Math.atan2(wk.nx, wk.nz);
-      P.jumps = 1; P.flip = 0.92; P.sq = -0.24; P.wallKickCd = 0.24; P.wallKickAnim = 0.22; P.diving = false;
+      P.jumps = 1; P.flip = 0.92; P.sq = -0.24; P.wallKickCd = 0.22; P.wallKickAnim = 0.22; P.diving = false;
+      boostParkourCamera(0.75);
       triggerDust(P.pos.x - wk.nx*0.28, P.pos.y + 0.65, P.pos.z - wk.nz*0.28, 1.0);
       SFX.wallKick();
       addStyle(1);
       P.chain++; P.chainT=3.2;
     }
     else if(tryAirJump()){}
-    else P.buf=.17;
+    else P.buf=.19;
   }
 }
 function releaseJump(){if(!G.jumpHeld)return;G.jumpHeld=false;if(P.jumps===1&&P.vel.y>4)P.vel.y*=.5}
@@ -905,14 +952,15 @@ function interact(){
     if(td){G.startDiveTakedown(td); return;}
   }
   if(P.nav.mode!=='none'){
-    detachNav(0.26);
+    G.useHeld = false;
+    detachNav(0.28);
     P.vel.y = 1.4;
     P.jumps = 1;
     return;
   }
   const cand = P.near || findNearestBlueSparkle();
   if(cand) attachToNav(cand);
-  else P.nav.useBuf = 0.22;
+  else P.nav.useBuf = 0.28;
 }
 
 
@@ -1146,8 +1194,9 @@ function resolveWalls(){
        p.copy(nav.to);
        detachNav(0.2);
        P.grounded=true; P.jumps=0;
+       refreshChain(3.2);
        // Carry forward stick momentum smoothly straight out of a rooftop mantle into a sprint!
-       if(mag > 0.25) P.vel.set(wx * 6.8 * mag, 0, wz * 6.8 * mag);
+       if(mag > 0.25) P.vel.set(wx * 7.8 * mag, 0, wz * 7.8 * mag);
        else P.vel.set(0,0,0);
        P.landW=0.45;
      }
@@ -1359,15 +1408,17 @@ function resolveWalls(){
        const wasGrind = nav.grinding;
        p.copy(nav.t>=0.990 ? rl.b : rl.a);
        detachNav(0.28);
+       refreshChain(3.4);
+       boostParkourCamera(0.95);
        if(wasGrind){
          // AUTO-JUMP off the end of a boot-slide with thrilling carried momentum!
-         const launchSpd = Math.min(18.5, Math.max(8.2, sp * 0.86));
-         P.vel.set(rl.dir.x*endSgn*launchSpd, JV * 0.95, rl.dir.z*endSgn*launchSpd);
+         const launchSpd = Math.min(20.0, Math.max(9.2, sp * 0.96));
+         P.vel.set(rl.dir.x*endSgn*launchSpd, JV * 0.98, rl.dir.z*endSgn*launchSpd);
          P.jumps = 1; P.flip = 0.88; P.sq = -0.20;
          triggerSnapBurst(p);
          SFX.flip();
        } else {
-         P.vel.set(rl.dir.x*endSgn*Math.max(5.4, sp*0.75), 5.6, rl.dir.z*endSgn*Math.max(5.4, sp*0.75));
+         P.vel.set(rl.dir.x*endSgn*Math.max(6.2, sp*0.92), 6.2, rl.dir.z*endSgn*Math.max(6.2, sp*0.92));
          P.jumps = 1;
          SFX.jump();
        }
@@ -1444,20 +1495,24 @@ function resolveWalls(){
      const belowG = groundAt(wxp, wzp, approxFootY + 0.30);
      if(nav.t <= 0.015 || nav.t >= 0.985){
        const endSgn = nav.t >= 0.985 ? 1 : -1;
-       const launchSpd = isSloped ? Math.min(19.0, Math.max(8.4, sp * 0.85)) : Math.max(5.0, sp * 0.90);
+       const launchSpd = isSloped ? Math.min(20.5, Math.max(9.2, sp * 0.96)) : Math.max(5.8, sp * 0.96);
        detachNav(0.28);
+       refreshChain(3.4);
+       boostParkourCamera(0.95);
        // AUTO-JUMP at the end of every cane-slide!
-       P.vel.set(rl.dir.x*endSgn*launchSpd, isSloped ? JV * 0.96 : JV * 0.82, rl.dir.z*endSgn*launchSpd);
+       P.vel.set(rl.dir.x*endSgn*launchSpd, isSloped ? JV * 0.98 : JV * 0.85, rl.dir.z*endSgn*launchSpd);
        P.jumps = 1; P.flip = isSloped ? 0.90 : 0.65; P.sq = -0.22;
        triggerSnapBurst(nav.wirePt);
        SFX.flip();
      } else if(belowG && approxFootY <= belowG.top + 0.04 && isSloped && (nav.t < 0.14 || nav.t > 0.86)){
        // Approaching lower roof deck at end of zipline -> crisp auto-vault jump onto the roof with momentum!
        const endSgn = rl.dir.y < 0 ? 1 : -1;
-       const launchSpd = Math.min(17.2, Math.max(7.8, sp * 0.82));
+       const launchSpd = Math.min(18.5, Math.max(8.6, sp * 0.92));
        p.set(wxp, Math.max(belowG.top + 0.05, approxFootY), wzp);
        detachNav(0.30);
-       P.vel.set(rl.dir.x*endSgn*launchSpd, JV * 0.86, rl.dir.z*endSgn*launchSpd);
+       refreshChain(3.4);
+       boostParkourCamera(0.95);
+       P.vel.set(rl.dir.x*endSgn*launchSpd, JV * 0.88, rl.dir.z*endSgn*launchSpd);
        P.jumps = 1; P.flip = 0.80; P.sq = -0.18;
        triggerDust(p.x, belowG.top, p.z, 0.95);
        SFX.flip();
@@ -1524,7 +1579,9 @@ function resolveWalls(){
        const launchH = Math.min(19.0, Math.max(12.2, sp * 1.05 + 4.5));
        const rHor = Math.sin(nav.pendAng) * L_h, rY = -Math.cos(nav.pendAng) * L_h;
        p.set(nav.wirePt.x + fxh * rHor, nav.wirePt.y + rY - 0.35, nav.wirePt.z + fzh * rHor);
-       detachNav(0.28);
+       detachNav(0.30);
+       refreshChain(3.5);
+       boostParkourCamera(1.1);
        P.grounded = false; P.coyote = 0; P.jumps = 1; P.flip = 1.15; P.sq = -0.26;
        P.vel.set(dirX * launchH, 14.8, dirZ * launchH);
        P.face = Math.atan2(dirX, dirZ);
@@ -1749,23 +1806,39 @@ function resolveWalls(){
    P.brakeW += ((braking?1:0) - P.brakeW)*(1 - Math.exp(-16*dt));
 
    const prevVy=P.vel.y;
-   P.coyote=g?.1:P.coyote-dt; P.buf-=dt;
-   // Gentle airborne magnetic aim-assist during an active Parkour Flow Chain (helps iPad thumbstick chains!)
-   if(!P.grounded && !P.gliding && P.chain >= 1 && P.vel.y > -10 && mag > 0.25){
+   P.coyote=g?.12:P.coyote-dt; P.buf-=dt;
+   // Zero-allocation airborne magnetic aim-assist across hooks, bars, spires & wires/ziplines!
+   if(!P.grounded && P.vel.y > -12 && mag > 0.22){
      const curHSpA = Math.hypot(P.vel.x, P.vel.z);
-     if(curHSpA > 3.5){
-       let aimX=0, aimZ=0, bestA=7.5;
+     if(curHSpA > 3.2){
+       let aimX=0, aimZ=0, bestA=8.0;
        for(const hk of hooks){
+         if(nav.cd>0 && nav.lastId===hk.id) continue;
          const dxA=hk.pos.x-p.x, dzA=hk.pos.z-p.z, dA=Math.hypot(dxA,dzA);
-         if(dA>1.8 && dA<bestA && Math.abs(hk.pos.y-(p.y+1.8))<3.8 && (dxA*wx+dzA*wz)/dA>0.74){bestA=dA; aimX=dxA/dA; aimZ=dzA/dA;}
+         if(dA>1.6 && dA<bestA && Math.abs(hk.pos.y-(p.y+1.8))<4.0 && (dxA*wx+dzA*wz)/dA>0.72){bestA=dA; aimX=dxA/dA; aimZ=dzA/dA;}
        }
        for(const fp of flagpoles){
+         if(nav.cd>0 && nav.lastId===fp.id) continue;
          const dxA=fp.pos.x-p.x, dzA=fp.pos.z-p.z, dA=Math.hypot(dxA,dzA);
-         if(dA>1.8 && dA<bestA && Math.abs(fp.pos.y-(p.y+1.4))<3.6 && (dxA*wx+dzA*wz)/dA>0.74){bestA=dA; aimX=dxA/dA; aimZ=dzA/dA;}
+         if(dA>1.6 && dA<bestA && Math.abs(fp.pos.y-(p.y+1.4))<3.8 && (dxA*wx+dzA*wz)/dA>0.72){bestA=dA; aimX=dxA/dA; aimZ=dzA/dA;}
        }
-       if(bestA < 7.5){
-         P.vel.x += (aimX*curHSpA - P.vel.x)*(1 - Math.exp(-3.2*dt));
-         P.vel.z += (aimZ*curHSpA - P.vel.z)*(1 - Math.exp(-3.2*dt));
+       for(const spA of spires){
+         if(nav.cd>0 && nav.lastId===spA.id) continue;
+         const dxA=spA.tip.x-p.x, dzA=spA.tip.z-p.z, dA=Math.hypot(dxA,dzA);
+         if(dA>1.4 && dA<bestA && (p.y-spA.tip.y)>-1.2 && (p.y-spA.tip.y)<6.0 && (dxA*wx+dzA*wz)/dA>0.72){bestA=dA; aimX=dxA/dA; aimZ=dzA/dA;}
+       }
+       for(const rl of rails){
+         if(nav.cd>0 && nav.lastId===rl.id) continue;
+         const vxA=p.x-rl.a.x, vyA=p.y-rl.a.y, vzA=p.z-rl.a.z;
+         const tA=Math.max(0.04, Math.min(0.96, (vxA*rl.dir.x + vyA*rl.dir.y + vzA*rl.dir.z)/rl.len));
+         const cxA=rl.a.x+rl.dir.x*tA*rl.len, cyA=rl.a.y+rl.dir.y*tA*rl.len, czA=rl.a.z+rl.dir.z*tA*rl.len;
+         const dxA=cxA-p.x, dzA=czA-p.z, dA=Math.hypot(dxA,dzA), relYA=p.y-cyA;
+         if(dA>1.5 && dA<bestA && relYA>-4.2 && relYA<6.0 && (dxA*wx+dzA*wz)/dA>0.72){bestA=dA; aimX=dxA/dA; aimZ=dzA/dA;}
+       }
+       if(bestA < 8.0){
+         const steerGain = P.gliding ? 2.8 : (P.chain >= 1 ? 3.8 : 2.6);
+         P.vel.x += (aimX*curHSpA - P.vel.x)*(1 - Math.exp(-steerGain*dt));
+         P.vel.z += (aimZ*curHSpA - P.vel.z)*(1 - Math.exp(-steerGain*dt));
        }
      }
    }
@@ -1870,10 +1943,14 @@ function resolveWalls(){
    if(lg) startLedgeGrab(lg);
  }
 
- // --- Strict Blue-Sparkle Lock-On Detection + 0.12s USE Buffer + GLIDE UI ---
+ // --- Strict Blue-Sparkle Lock-On Detection + 0.28s USE Buffer + Hold-to-Latch + GLIDE UI ---
  P.near = findNearestBlueSparkle();
- if(nav.useBuf > 0){
-   nav.useBuf -= dt;
+ const canHoldLatch = G.useHeld && !P.bino && !P.tnOpen && !P.jbOpen && P.near && (
+   P.near.type==='hook' || P.near.type==='bar' || P.near.type==='spire' ||
+   P.near.type==='rail' || P.near.type==='hang' || P.near.type==='pipe' || P.near.type==='ledge'
+ );
+ if(nav.useBuf > 0 || canHoldLatch){
+   if(nav.useBuf > 0) nav.useBuf -= dt;
    if(P.near) attachToNav(P.near);
  }
  const tdCand = (nav.mode==='spire' || nav.mode==='rail') ? G.findTakedownTarget() : null;
@@ -1915,25 +1992,37 @@ function resolveWalls(){
  const gLbl = onPipeMode ? 'BOOST' : (canBootSlide ? (nav.grinding ? 'GRIND' : 'SLIDE') : (P.ballRoll ? 'BALL' : (P.grounded && nav.mode==='none' ? 'ROLL' : 'GLIDE')));
  if(_hudC.gb!==gLbl){_hudC.gb=gLbl; gb.textContent=gLbl;}
 
- // --- Camera (exhilarating FOV surge on fast slides/glides + generous pendulum swing framing!) ---
+ // --- Camera (velocity look-ahead, post-launch alignment, smooth anti-clip & swing framing) ---
  const isSlidingNow = (nav.mode==='rail' && nav.grinding) || (nav.mode==='hang' && nav.obj && Math.abs(nav.obj.dir.y) > 0.04);
  const isFlatSwing  = (nav.mode==='hang' && nav.obj && Math.abs(nav.obj.dir.y) <= 0.04);
- G.camManual-=dt;
- if((nav.mode==='none' || isSlidingNow) && G.camManual<=0 && sp>2.5 && (mag>.2||P.gliding||P.ballRoll||isSlidingNow)){
+ G.camManual = Math.max(0, G.camManual - dt);
+ if(G.camFlowBoost > 0) G.camFlowBoost = Math.max(0, G.camFlowBoost - dt);
+ const flowActive = G.camFlowBoost > 0 && G.camPid === null;
+ if((nav.mode==='none' || isSlidingNow) && (G.camManual<=0 || flowActive) && sp>2.5 && (mag>.2||P.gliding||P.ballRoll||isSlidingNow||flowActive)){
    const cvx=isSlidingNow?nav.obj.dir.x*nav.railSpd:P.vel.x, cvz=isSlidingNow?nav.obj.dir.z*nav.railSpd:P.vel.z;
    const d=wrap(Math.atan2(-cvx,-cvz)-G.camYaw);
-   const followSpd = P.ballRoll ? 2.25 : (isSlidingNow ? 1.55 : (sp > 8.5 ? 1.35 : 0.95));
-   if(Math.abs(d)<2.4) G.camYaw += d * followSpd * dt;
- } else if(nav.mode==='hook' && G.camManual<=0 && (mag>0.28 || sp>3.2)){
+   const baseFollow = P.ballRoll ? 2.45 : (isSlidingNow ? 2.05 : (sp > 8.5 ? 1.80 : 1.15));
+   const followSpd = flowActive ? Math.max(baseFollow, 2.75) : baseFollow;
+   if(Math.abs(d)<2.6) G.camYaw += d * Math.min(1, followSpd * dt);
+ } else if((nav.mode==='hook' || nav.mode==='bar') && (G.camManual<=0 || flowActive) && (mag>0.25 || sp>3.0)){
    const d=wrap(Math.atan2(-Math.sin(P.face), -Math.cos(P.face)) - G.camYaw);
-   if(Math.abs(d)<2.2) G.camYaw += d * 1.15 * dt;
+   if(Math.abs(d)<2.4) G.camYaw += d * 1.45 * dt;
  }
+ const allowLead = !activeVault && !activeTunnel && (nav.mode==='none' || isSlidingNow) && sp > 3.2;
+ const leadDist = allowLead ? Math.min(1.45, (sp - 3.2) * 0.11) : 0;
+ const invSp = (allowLead && sp > 0.1) ? 1/sp : 0;
+ const lvx = isSlidingNow ? nav.obj.dir.x * nav.railSpd : P.vel.x;
+ const lvz = isSlidingNow ? nav.obj.dir.z * nav.railSpd : P.vel.z;
+ const tgtLeadX = allowLead ? lvx * invSp * leadDist : 0;
+ const tgtLeadZ = allowLead ? lvz * invSp * leadDist : 0;
+ G.camLeadX += (tgtLeadX - G.camLeadX) * (1 - Math.exp(-5.5 * dt));
+ G.camLeadZ += (tgtLeadZ - G.camLeadZ) * (1 - Math.exp(-5.5 * dt));
  const camPend = (nav.mode==='hang' || nav.mode==='hook' || nav.mode==='bar') && nav.snapT<=0;
  const isHookCam = (nav.mode==='hook' || nav.mode==='bar');
  const peekOffX = (nav.mode==='wall' && nav.wallPeek) ? (-nav.wallNz * nav.wallPeek * 1.15) : 0;
  const peekOffZ = (nav.mode==='wall' && nav.wallPeek) ? ( nav.wallNx * nav.wallPeek * 1.15) : 0;
- const camTargetX = isHookCam ? (p.x*0.40 + nav.wirePt.x*0.60) : (camPend ? (p.x*0.65 + nav.wirePt.x*0.35) : (p.x + peekOffX));
- const camTargetZ = isHookCam ? (p.z*0.40 + nav.wirePt.z*0.60) : (camPend ? (p.z*0.65 + nav.wirePt.z*0.35) : (p.z + peekOffZ));
+ const camTargetX = isHookCam ? (p.x*0.40 + nav.wirePt.x*0.60) : (camPend ? (p.x*0.65 + nav.wirePt.x*0.35 + G.camLeadX*0.5) : (p.x + peekOffX + G.camLeadX));
+ const camTargetZ = isHookCam ? (p.z*0.40 + nav.wirePt.z*0.60) : (camPend ? (p.z*0.65 + nav.wirePt.z*0.35 + G.camLeadZ*0.5) : (p.z + peekOffZ + G.camLeadZ));
  const camTargetY = isHookCam ? (nav.wirePt.y - 0.65 + Math.max(0, -Math.cos(nav.pendAng))*1.15) : (camPend ? (nav.wirePt.y - 1.35) : (p.y + 1.26));
  const camFollowXZ = isHookCam ? 9.5 : 14;
  G.camFx+=(camTargetX-G.camFx)*(1-Math.exp(-camFollowXZ*dt));
@@ -1947,9 +2036,10 @@ function resolveWalls(){
  const dist = G.camDistCur;
  const effPitch = Math.min(G.camPitch, G.camPitchCap);
  const cp=Math.cos(effPitch),ox=Math.sin(G.camYaw)*cp*dist,oy=Math.sin(effPitch)*dist,oz=Math.cos(G.camYaw)*cp*dist;
+ const minCamHit = activeTunnel ? 0.34 : 0.25;
  let hit=1;for(let k=1;k<=18&&hit===1;k++){const s=k/18,qx=G.camFx+ox*s,qy=G.camFy+oy*s,qz=G.camFz+oz*s;
-  for(const so of solids)if(!so.disabled&&Math.abs(qx-so.x)<so.hw+.38&&Math.abs(qz-so.z)<so.hd+.38&&qy<so.top+.38&&qy>so.bottom){hit=Math.max((k-1)/18,.22);break}}
- G.camT+=(hit-G.camT)*(1-Math.exp(-(hit<G.camT?16:5.8)*dt));
+  for(const so of solids)if(!so.disabled&&Math.abs(qx-so.x)<so.hw+.38&&Math.abs(qz-so.z)<so.hd+.38&&qy<so.top+.38&&qy>so.bottom){hit=Math.max((k-1)/18,minCamHit);break}}
+ G.camT+=(hit-G.camT)*(1-Math.exp(-(hit<G.camT?18:4.6)*dt));
  if(P.bino){
    const bx=p.x, by=p.y + 1.66, bz=p.z;
    const lx = -Math.sin(G.camYaw)*Math.cos(G.camPitch), ly = -Math.sin(G.camPitch), lz = -Math.cos(G.camYaw)*Math.cos(G.camPitch);
