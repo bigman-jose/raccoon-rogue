@@ -16,6 +16,8 @@ export function initCombat(G) {
     bellPos, bellRingMesh,
   } = G;
 
+  const fwRocketGeo = new T.SphereGeometry(0.16, 6, 6);
+
 // Unified combat impact feedback: radial 3D spark burst, tinted comic starburst, hit-stop, directional camera recoil & FOV punch
 function triggerCombatImpact(x, y, z, col=0xffe478, sparkCnt=9, sparkSpd=6.8, stopDur=0.044, shake=0.14, recoil=0.22, fovKick=-1.6, scale=1.05){
   hitSpark.position.set(x, y, z);
@@ -94,7 +96,7 @@ function doPickpocket(g){
   SFX.pickpocket();
   addStyle(2);
   showToast('PICKPOCKET! +'+reward+' GOLD', 'em', 1.65);
-  spawnPopup(g.pos.clone().add(new T.Vector3(0,2.0,0)), 'LOOT +'+reward+'G', 'gd');
+  spawnPopup(_tmpV1.set(g.pos.x, g.pos.y + 2.0, g.pos.z), 'LOOT +'+reward+'G', 'gd');
 }
 
 // Thief Gadget 1: Smoke Bomb Escape (G / SMOKE)
@@ -281,6 +283,28 @@ function softFaceCombatTarget(){
       if(d<0.2 || d>3.2 || Math.abs(cr.y-P.pos.y)>2.2) continue;
       const dot=(dx*fx_+dz*fz_)/d;
       if(dot>0.68 && (d+0.35)<bestSc){bestSc=d+0.35; bestAng=Math.atan2(dx,dz);}
+    }
+    for(const sl of searchlights){
+      if(!sl.active) continue;
+      const dx=sl.rx-P.pos.x, dz=sl.rz-P.pos.z, d=Math.hypot(dx,dz);
+      if(d<0.2 || d>3.4 || Math.abs((sl.ry+0.7)-P.pos.y)>2.4) continue;
+      const dot=(dx*fx_+dz*fz_)/d;
+      if(dot>0.62 && (d+0.25)<bestSc){bestSc=d+0.25; bestAng=Math.atan2(dx,dz);}
+    }
+    for(const fw of fireworkCrates){
+      if(fw.cd>0) continue;
+      const dx=fw.x-P.pos.x, dz=fw.z-P.pos.z, d=Math.hypot(dx,dz);
+      if(d<0.2 || d>3.3 || Math.abs((fw.y+0.7)-P.pos.y)>2.4) continue;
+      const dot=(dx*fx_+dz*fz_)/d;
+      if(dot>0.64 && (d+0.3)<bestSc){bestSc=d+0.3; bestAng=Math.atan2(dx,dz);}
+    }
+    for(const v of vaults){
+      if(!(v.broken || v.grandCooper) || v.safeBroken) continue;
+      const sBaseY = (v.safeY !== undefined) ? v.safeY : v.floorY;
+      const dx=v.safeX-P.pos.x, dz=v.safeZ-P.pos.z, d=Math.hypot(dx,dz);
+      if(d<0.2 || d>3.5 || Math.abs((sBaseY+1.0)-(P.pos.y+0.8))>2.4) continue;
+      const dot=(dx*fx_+dz*fz_)/d;
+      if(dot>0.62 && (d+0.2)<bestSc){bestSc=d+0.2; bestAng=Math.atan2(dx,dz);}
     }
   }
   if(bestAng!==null) P.face += wrap(bestAng - P.face) * 0.76;
@@ -649,7 +673,7 @@ function doHit(isShockwave=false){
         koCrowSniper(sn, fx_, fz_, false, silentBack);
       } else {
         sn.stunT = 0.65; sn.state = 'sweep'; sn.laserLine.visible = false;
-        spawnPopup(sn.pos.clone().add(new T.Vector3(0,1.9,0)), 'SNIPER -'+sDmg, 'rd');
+        spawnPopup(_tmpV1.set(sn.pos.x, sn.pos.y + 1.9, sn.pos.z), 'SNIPER -'+sDmg, 'rd');
         hitSound = Math.max(hitSound, 1);
       }
     }
@@ -680,7 +704,7 @@ function doHit(isShockwave=false){
       const cols = [0xffdf58, 0x5ceeff, 0xff58c8, 0x58ff9a];
       for(let k=0;k<3;k++){
         const col = cols[(k + Math.floor(Math.random()*4))%4];
-        const m = new T.Mesh(new T.SphereGeometry(0.16, 6, 6), new T.MeshBasicMaterial({color:col}));
+        const m = new T.Mesh(fwRocketGeo, new T.MeshBasicMaterial({color:col}));
         m.position.set(fw.x + (k-1)*0.28, fw.y + 1.2, fw.z);
         scene.add(m);
         fwRockets.push({m, col, vx:(Math.random()-.5)*4.5, vy:20 + Math.random()*5.5, vz:(Math.random()-.5)*4.5, fuse:0.65 + k*0.18});
@@ -711,7 +735,7 @@ function doHit(isShockwave=false){
         }
       }
       showToast('LE CHÂTEAU DISCO DROP! +15G', 'cy', 2.4);
-      spawnPopup(dj.pos.clone().add(new T.Vector3(0,1.2,0)), 'DISCO DROP! +15G', 'cy');
+      spawnPopup(_tmpV1.set(dj.pos.x, dj.pos.y + 1.2, dj.pos.z), 'DISCO DROP! +15G', 'cy');
     }
   }
   // Interactive Montmartre Windmill Overdrive Lever (4x Blades + Giant Gust Updraft!)
@@ -721,7 +745,7 @@ function doHit(isShockwave=false){
       wl.t = 12.0; wl.cd = 14.0;
       SFX.windmillBoost(); P.camShake = Math.max(P.camShake, 0.24); addStyle(2);
       showToast('WINDMILL OVERDRIVE! GIANT UPDRAFT ACTIVE!', 'em', 2.6);
-      spawnPopup(wl.pos.clone().add(new T.Vector3(0,1.3,0)), 'GUST OVERDRIVE!', 'em');
+      spawnPopup(_tmpV1.set(wl.pos.x, wl.pos.y + 1.3, wl.pos.z), 'GUST OVERDRIVE!', 'em');
     }
   }
   // Ringable East Belfry Cathedral Bell (draws district guards to investigate!)
@@ -737,11 +761,11 @@ function doHit(isShockwave=false){
         if(g.dead || g.airborne) continue;
         if(Math.hypot(g.pos.x - bellPos.x, g.pos.z - bellPos.z) < 42){
           g.alertT = 0; g.radioT = 0; g.radioAlertT = 0;
-          g.lurePos = bellPos.clone(); g.lureT = 8.5; g.waitT = 0; drawn++;
+          g._lureV.copy(bellPos); g.lurePos = g._lureV; g.lureT = 8.5; g.waitT = 0; drawn++;
         }
       }
       showToast('BELFRY BELL TOLLED! ('+drawn+' GUARDS DRAWN)', 'em', 2.4);
-      spawnPopup(bellPos.clone().add(new T.Vector3(0,1.2,0)), 'DONG! ×'+drawn, 'gd');
+      spawnPopup(_tmpV1.set(bellPos.x, bellPos.y + 1.2, bellPos.z), 'DONG! ×'+drawn, 'gd');
     }
   }
   // Direct Cane Hits against Rival Boss Inspector Foxx!
@@ -758,14 +782,14 @@ function doHit(isShockwave=false){
       hitSound = Math.max(hitSound, bDmg>=2 ? 4 : 1);
     }
   }
-  // Cane swings, up-hits & rail-grind hits also shatter any Green Clue Bottle in strike range!
+  // Cane swings, up-hits, spin cyclones & shockwaves shatter any Green Clue Bottle in strike range!
   for(const bt of bottles){
     if(bt.got) continue;
     const dx=bt.g.position.x-P.pos.x, dz=bt.g.position.z-P.pos.z, d=Math.hypot(dx,dz);
     const yDiff=(bt.g.position.y+0.45)-P.pos.y;
-    const hitRange = P.atkAir ? 3.65 : 3.50;
+    const hitRange = Math.max(shockRad, P.atkAir ? 3.65 : 3.50);
     const yOk = P.atkAir ? (yDiff > -3.5 && yDiff < 2.6) : (Math.abs(yDiff) < 2.8);
-    if(d < hitRange && (d < 1.25 || (dx*fx_ + dz*fz_) > d * 0.12) && yOk){
+    if(d < hitRange && (isShockwave || d < 1.25 || (dx*fx_ + dz*fz_) > d * 0.12) && yOk){
       shatterBottle(bt);
       triggerCombatImpact(bt.g.position.x, bt.g.position.y + 0.50, bt.g.position.z, 0x62ff9e, 7, 5.8, 0.018, 0.06, 0.08, -0.6, 0.95);
     }
@@ -788,10 +812,10 @@ function doHit(isShockwave=false){
         }
         cr.broken = true;
         cr.g.visible = false;
-        const org = new T.Vector3(cr.x, cr.y+0.55, cr.z);
+        _tmpV2.set(cr.x, cr.y+0.55, cr.z);
         for(let si=0;si<11;si++){
           const sm=new T.Mesh(shardGeo, new T.MeshBasicMaterial({color:0x76e8ff,transparent:true,opacity:0.95}));
-          sm.position.copy(org);
+          sm.position.copy(_tmpV2);
           const a=Math.random()*Math.PI*2, spS=2.6+Math.random()*4.2;
           scene.add(sm);
           splinters.push({m:sm, vx:Math.cos(a)*spS, vy:3.2+Math.random()*4.4, vz:Math.sin(a)*spS, rx:12, ry:15, age:0, dur:0.75});
@@ -803,15 +827,15 @@ function doHit(isShockwave=false){
         SFX.safeBreak();
         addStyle(2);
         showToast('LOOT SAFE CRACKED! +15 GOLD', 'em', 1.9);
-        spawnPopup(org.clone().add(new T.Vector3(0,1.0,0)), 'SAFE +15G!', 'gd');
+        spawnPopup(_tmpV1.set(cr.x, cr.y + 1.55, cr.z), 'SAFE +15G!', 'gd');
         continue;
       }
       cr.broken = true;
       cr.g.visible = false;
-      const org = new T.Vector3(cr.x, cr.y+0.55, cr.z);
+      _tmpV2.set(cr.x, cr.y+0.55, cr.z);
       for(let si=0;si<9;si++){
         const sm=new T.Mesh(splinterGeo, (cr.isChest ? splinterGoldM : splinterWoodM).clone());
-        sm.position.copy(org);
+        sm.position.copy(_tmpV2);
         const a=Math.random()*Math.PI*2, spS=2.4+Math.random()*4.0;
         scene.add(sm);
         splinters.push({m:sm, vx:Math.cos(a)*spS, vy:3.0+Math.random()*4.2, vz:Math.sin(a)*spS, rx:(Math.random()-.5)*14, ry:(Math.random()-.5)*14, age:0, dur:0.75});
@@ -825,9 +849,9 @@ function doHit(isShockwave=false){
         P.surgeT = P.upg.magnet ? 10.0 : 6.5;
         P.camShake = Math.max(P.camShake, 0.20);
         showToast('GOLDEN CANE SURGE! (+SPEED & +DMG)', '', 2.2);
-        spawnPopup(org.clone().add(new T.Vector3(0,0.8,0)), 'GOLD SURGE!', 'gd');
+        spawnPopup(_tmpV1.set(cr.x, cr.y + 1.35, cr.z), 'GOLD SURGE!', 'gd');
       } else {
-        spawnPopup(org.clone().add(new T.Vector3(0,0.6,0)), '+4 GOLD', 'gd');
+        spawnPopup(_tmpV1.set(cr.x, cr.y + 1.15, cr.z), '+4 GOLD', 'gd');
       }
     }
   }
@@ -841,10 +865,10 @@ function doHit(isShockwave=false){
       sl.cone.visible = false; sl.pool.visible = false;
       sl.rLed.material.color.setHex(0x303a48); sl.rCoil.visible = false; sl.lensM.color.setHex(0x283044); if(sl.cableMat) sl.cableMat.color.setHex(0x1f2436);
       sl.objDia.visible = false;
-      const org = new T.Vector3(sl.rx, sl.ry+0.9, sl.rz);
+      _tmpV2.set(sl.rx, sl.ry+0.9, sl.rz);
       for(let si=0;si<12;si++){
         const sm=new T.Mesh(shardGeo, new T.MeshBasicMaterial({color:0x66e6ff,transparent:true,opacity:0.95}));
-        sm.position.copy(org);
+        sm.position.copy(_tmpV2);
         const a=Math.random()*Math.PI*2, spS=3.0+Math.random()*4.8;
         scene.add(sm);
         splinters.push({m:sm, vx:Math.cos(a)*spS, vy:3.5+Math.random()*4.6, vz:Math.sin(a)*spS, rx:12, ry:15, age:0, dur:0.70});
@@ -855,7 +879,7 @@ function doHit(isShockwave=false){
       SFX.relayShort();
       addStyle(2);
       showToast('SPOTLIGHT DISABLED! +10 GOLD', 'cy', 1.8);
-      spawnPopup(org.clone().add(new T.Vector3(0,0.9,0)), 'RELAY DOWN! +10', 'cy');
+      spawnPopup(_tmpV1.set(sl.rx, sl.ry + 1.8, sl.rz), 'RELAY DOWN! +10', 'cy');
       if(Math.hypot(sl.rx - 66.0, sl.rz - (-123.0)) < 2.0){for(const el of exteriorLasers) el.mesh.visible=false;}
       G.advanceHeistRelay();
     }
@@ -869,7 +893,6 @@ function doHit(isShockwave=false){
         v.glassMesh.visible = false;
         v.lidSolid.disabled = true;
         v.shaftBeam.material.opacity = 0.14;
-        const org=new T.Vector3(v.hx, v.roofTop+0.5, v.hz);
         for(let si=0;si<14;si++){
           const sm=new T.Mesh(shardGeo, new T.MeshBasicMaterial({color:v.lightCol,transparent:true,opacity:0.92}));
           sm.position.set(v.hx+(Math.random()-.5)*v.hw*0.7, v.roofTop+0.5, v.hz+(Math.random()-.5)*v.hd*0.7);
@@ -881,7 +904,7 @@ function doHit(isShockwave=false){
         SFX.glassBreak();
         addStyle(1);
         showToast('SKYLIGHT SHATTERED! DROP INTO '+v.name.toUpperCase()+'!', 'cy', 2.4);
-        spawnPopup(org.clone().add(new T.Vector3(0,0.9,0)), 'VAULT OPEN!', 'cy');
+        spawnPopup(_tmpV1.set(v.hx, v.roofTop + 1.4, v.hz), 'VAULT OPEN!', 'cy');
       }
     }
     if((v.broken || v.grandCooper) && !v.safeBroken && !P.hitSet.has(v)){
@@ -938,13 +961,15 @@ function triggerSlamShockwave(isDive=false){
   P.camShake = Math.max(P.camShake, isDive ? 0.32 : 0.16);
   P.camFovKick = Math.min(P.camFovKick, isDive ? -3.2 : -1.5);
   if(isDive){
+    P.hitSet.clear();
     P.landW = 1.0; P.sq = 0.38;
     triggerDust(P.pos.x, P.pos.y, P.pos.z, 2.0);
     SFX.diveImpact();
     addStyle(2);
-    spawnPopup(P.pos.clone().add(new T.Vector3(0,1.6,0)), 'DIVE SLAM!', 'gd');
+    spawnPopup(_tmpV1.set(P.pos.x, P.pos.y + 1.6, P.pos.z), 'DIVE SLAM!', 'gd');
     triggerSmear('dive');
   } else {
+    if(P.atk <= 0) P.hitSet.clear();
     SFX.slam();
   }
   doHit(true);

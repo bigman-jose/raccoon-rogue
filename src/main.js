@@ -178,7 +178,7 @@ function respawn(full){
   wingTrailL.pts.length=0; wingTrailR.pts.length=0; wingTrailL.geo.setDrawRange(0,0); wingTrailR.geo.setDrawRange(0,0);
   P.idleT=0;P.idleAct=0;P.nav.useBuf=0;P.nav.ledgeCd=0;P.last=s;
   G.useHeld=false; G.camFlowBoost=0; G.camLeadX=0; G.camLeadZ=0;
-  P.cPitch=1.18;P.cYaw=-0.36;P.cSpin=0.34;P.cSlide=0.22;
+  P.cPitch=-0.42;P.cYaw=0.96;P.cSpin=0.39;P.cSlide=0.16;
   P.atkUp=false; P.atkSpike=false; P.atkSpin=false; P.spinCd=0; P.hitSet.clear(); P.hurtCd=0; P.tripleSpin=0; P.tripleFx=0; $('hurtFlash').classList.remove('on');
   if(full){
     P.face=0;G.camYaw=0;P.t0=0;P.won=false;P.coins=0;P.koCount=0;P.tripleUnlocked=false;G.vaultOpen=0;P.vaultGateWasOpen=false;P.relicFound=false;

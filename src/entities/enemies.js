@@ -780,7 +780,7 @@ function damageInspector(dmg, fromParry=false){
     fromParry ? 0.30 : 0.20, fromParry ? -3.0 : -1.8,
     fromParry ? 1.42 : 1.18
   );
-  G.spawnPopup(F.pos.clone().add(new T.Vector3(0,2.2,0)), fromParry ? ('PARRY -'+dmg+'!') : ('FOXX -'+dmg), fromParry ? 'cy' : 'rd');
+  G.spawnPopup(G._tmpV1.set(F.pos.x, F.pos.y + 2.2, F.pos.z), fromParry ? ('PARRY -'+dmg+'!') : ('FOXX -'+dmg), fromParry ? 'cy' : 'rd');
   G.addStyle(fromParry ? 3 : 2);
   if(F.hp <= 0){
     F.defeated = true; F.engaged = false; F.g.visible = false; F.laserLine.visible = false;
@@ -1137,7 +1137,7 @@ function koCrowSniper(sn, fx_, fz_, fromParry=false, fromTakedown=false){
   G.triggerDust(sn.pos.x, sn.pos.y, sn.pos.z, 1.3);
   G.addStyle(fromTakedown ? 3 : 2);
   G.showToast(fromParry ? 'SNIPER PARRY K.O.! +20G' : (fromTakedown ? 'SILENT SNIPER TAKEDOWN! +20G' : 'CROW SNIPER K.O.! +20G'), 'em', 1.8);
-  G.spawnPopup(sn.pos.clone().add(new T.Vector3(0,1.9,0)), fromParry?'PARRY K.O. +20G':'SNIPER K.O. +20G', 'em');
+  G.spawnPopup(G._tmpV1.set(sn.pos.x, sn.pos.y + 1.9, sn.pos.z), fromParry?'PARRY K.O. +20G':'SNIPER K.O. +20G', 'em');
   SFX.guardKO();
 }
 

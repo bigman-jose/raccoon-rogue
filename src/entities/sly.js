@@ -707,7 +707,7 @@ const caneBackSlot=G3(chestVisuals,0.02,0.34,-0.155);
 caneBackSlot.rotation.set(0.08, 0.0, -0.52);
 {
   const shaftTopY = 0.25;
-  const shaftBotY = -0.95;
+  const shaftBotY = -0.74;
   const shaftLen = shaftTopY - shaftBotY;
 
   // 1. Straight dark-brown wooden handle strictly inline along X=0, Z=0
@@ -755,6 +755,7 @@ caneBackSlot.rotation.set(0.08, 0.0, -0.52);
   addInkOutline(hookMesh, 0.0075);
 
   addPart(caneInner, new T.CylinderGeometry(0.027, 0.026, 0.022, 16), goldEdgeM, 0, 0, 0.250, 0);
+  caneInner.scale.setScalar(0.76);
 }
 
 // Invisible cane-hook anchor points for the ribbon slash trail & exact 0-error wire-hang hook welding!
@@ -915,7 +916,7 @@ const _qStep=new T.Quaternion(), _qAcc=new T.Quaternion(), _eul=new T.Euler(0,0,
 const _vDir=new T.Vector3(), _vR=new T.Vector3(), _vU=new T.Vector3(), _vP=new T.Vector3();
 const _qRig=new T.Quaternion(), _qHandW=new T.Quaternion(), _qElW=new T.Quaternion(), _qCaneWant=new T.Quaternion(), _qBladeSpin=new T.Quaternion(), _qPend=new T.Quaternion(), _qFace=new T.Quaternion(), _eulCane=new T.Euler(0,0,0,'YXZ'), _yAxis=new T.Vector3(0,1,0), _vDownY=new T.Vector3(0,-1,0), _mGrip=new T.Matrix4(), _vGx=new T.Vector3(), _vGy=new T.Vector3(), _vGz=new T.Vector3(), _vFaUp=new T.Vector3(), _vWirePt=new T.Vector3(), _vSaddle=new T.Vector3(), _vWireAxis=new T.Vector3();
 
-function updateTailMesh(k){
+function updateTailMesh(k, rootPitchComp=0){
   _qAcc.identity();
   _spPts[0].set(0,0,0);
   _spRight[0].set(1,0,0);
@@ -923,7 +924,7 @@ function updateTailMesh(k){
   const segLen=TAIL_LEN/NT;
   for(let i=0;i<NT;i++){
     const N=tailNodes[i];
-    const pitch=restPitch[i]*(1-0.48*k) + N.w*0.26;
+    const pitch=restPitch[i]*(1-0.48*k) + N.w*0.26 + (i===0 ? rootPitchComp : 0);
     const yaw  =restYaw[i]*(1-0.65*k)   + N.u*0.32;
     _eul.set(pitch, yaw, 0, 'YXZ');
     _qStep.setFromEuler(_eul);

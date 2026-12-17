@@ -10,7 +10,7 @@ export function initState(G) {
   } = G;
 
 // ---------- Player Physics & Studio-Grade Damped Sly 2/3 Animation Engine ----------
-const R=.32,HGT=1.7,STEP=.32,GRAV=36,JV=13.5,JV2=12.5,JV3=14.4,MAXRUN=10.8;
+const R=.32,HGT=1.7,STEP=.32,GRAV=36,JV=13.5,JV2=12.5,JV3=14.4,MAXRUN=13.4;
 const ATK_DUR=0.31, ATK_FIN_DUR=0.39, ATK_AIR_DUR=0.32, ATK_UP_DUR=0.33;
 const actBtn=$('act');
 
@@ -36,7 +36,7 @@ const P={
   heist:{active:false,type:'vault',stage:0,relaysHit:0,ringIdx:0,escT:0,startT:0},
   sonarT:0,sonarRingT:0,sonarTarget:null,vaultGateWasOpen:false,relicFound:false,
   idleT:0,idleAct:0,idleActT:0,idleNext:0,blinkT:3.2,
-  cPitch:1.18,cYaw:-0.36,cSpin:0.34,cSlide:0.22,
+  cPitch:-0.42,cYaw:0.96,cSpin:0.39,cSlide:0.16,
   // Traversal modes: 'none' | 'spire' | 'rail' | 'hang' | 'pipe' | 'ledge' | 'mantle'
   nav:{
     mode:'none',obj:null,t:0,y:0,snapT:0,snapDur:0.11,
@@ -50,12 +50,12 @@ const P={
   last:solids[0],onMover:null,stylePaidS:false,stylePaidM:false,t0:0,won:false,coins:0,clinkT:0
 };
 const J={
-  bY:0.683, bX:0.58, bYRot:0, bZ:0, uPitch:0, uYaw:0, uRoll:0, cPitch:0, cYaw:0, cRoll:0,
-  hX:-0.44, hY:0, hZ:0,
-  lHX:-1.74, lHZ:0.24, lKX:1.66, lFX:-0.50, lFY:0.38,
-  rHX:-1.46, rHZ:-0.25, rKX:1.74, rFX:-0.86, rFY:-0.38,
-  lSX:-0.92, lSY:0, lSZ:0.44, lEX:-0.86,
-  rSX:-0.68, rSY:0, rSZ:-0.58, rEX:-0.68,
+  bY:0.655, bX:0.42, bYRot:0, bZ:0, uPitch:0.18, uYaw:0, uRoll:0, cPitch:0.14, cYaw:0, cRoll:0,
+  hX:-0.62, hY:0, hZ:0,
+  lHX:-1.55, lHZ:0.30, lKX:1.58, lFX:-0.45, lFY:0.26,
+  rHX:-0.88, rHZ:-0.30, rKX:1.68, rFX:-1.22, rFY:-0.26,
+  lSX:-0.72, lSY:0, lSZ:0.46, lEX:-0.88,
+  rSX:-0.62, rSY:0, rSZ:-0.52, rEX:-1.08,
   earP:0, capX:-0.05, capZ:-0.02,
   ikDrop:0, ikOffL:0, ikOffR:0, ikBlend:0
 };
@@ -82,7 +82,7 @@ function setCaneBack(onBack){
     caneBackSlot.add(cane);
     cane.position.set(0,0,0);
     cane.quaternion.identity();
-    caneInner.position.set(0,0.08,0);
+    caneInner.position.set(0,0.02,0);
   } else {
     G.caneHand.add(cane);
     cane.position.set(0,-0.066,-0.044);

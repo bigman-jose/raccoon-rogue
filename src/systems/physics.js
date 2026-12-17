@@ -723,12 +723,14 @@ function detachNav(cdTime=0.24){
   P.nav.hookX = 0; P.nav.hookZ = 0; P.nav.hookVx = 0; P.nav.hookVz = 0;
   P.nav.climbVel = 0;
   P.nav.shimmyDir = 0; P.nav.cornerT = 0;
+  bootSpark.material.opacity = 0;
+  zipSpark.material.opacity = 0;
   SFX.setZip(0);
   if(!P.gliding) setCaneBack(false);
 }
 
 function triggerSnapBurst(pos){
-  snapBurst.position.copy(pos).add(new T.Vector3(0,0.35,0));
+  snapBurst.position.set(pos.x, pos.y + 0.35, pos.z);
   snapBurst.material.color.setHex(0x7ce6ff);
   P.nav.burstT = 0.22;
 }
@@ -1762,18 +1764,19 @@ function resolveWalls(){
      SFX.setWind(0);
    } else {
      const curSpAir = Math.hypot(P.vel.x, P.vel.z);
-     const wantSneak = g && (P.sneakHeld || P.sneakToggle || (mag > 0.08 && mag < 0.44 && isTouch));
+     const explicitSneak = !!(P.sneakHeld || P.sneakToggle);
+     const wantSneak = g && (explicitSneak || (mag > 0.08 && mag < 0.40 && isTouch));
      P.sneaking = wantSneak;
-     const baseCap = wantSneak ? 3.15 : (P.surgeT > 0 ? MAXRUN*1.22 : MAXRUN);
+     const baseCap = wantSneak ? 2.65 : (P.surgeT > 0 ? MAXRUN*1.22 : MAXRUN);
      const runCap = (!g && curSpAir > MAXRUN + 0.5) ? Math.min(34.0, curSpAir) : baseCap;
-     const effMag = wantSneak ? (mag > 0.08 ? Math.max(0.55, mag) : 0) : mag;
+     const effMag = wantSneak ? (explicitSneak ? mag : (mag > 0.08 ? Math.max(0.55, mag) : 0)) : mag;
      const tx=effMag?wx*effMag*runCap:0, tz=effMag?wz*effMag*runCap:0;
      const dx=tx-P.vel.x, dz=tz-P.vel.z, dl=Math.hypot(dx,dz);
      const prevSp=Math.hypot(P.vel.x,P.vel.z);
      const tLen = Math.hypot(tx, tz);
      const dirDot = (prevSp>0.2 && tLen>0.2) ? (P.vel.x*tx + P.vel.z*tz)/(prevSp*tLen) : 0;
-     const reversing = mag>0.35 && g && prevSp>4.8 && dirDot < -0.52;
-     const stopping  = mag<0.12 && g && prevSp>5.2;
+     const reversing = !wantSneak && mag>0.35 && g && prevSp>4.8 && dirDot < -0.52;
+     const stopping  = !wantSneak && mag<0.12 && g && prevSp>5.2;
      if(P.skidCd > 0) P.skidCd = Math.max(0, P.skidCd - dt);
      if(P.skidT > 0){
        P.skidT = Math.max(0, P.skidT - dt);
@@ -1935,8 +1938,15 @@ function resolveWalls(){
    }
 
    sp=Math.hypot(P.vel.x,P.vel.z); P.prevFace=P.face;
-   if(P.ballRoll && sp > 0.6) P.face += wrap(Math.atan2(P.vel.x, P.vel.z) - P.face)*(1 - Math.exp(-16*dt));
-   else if(mag&&(sp>.3||P.pivotT>0))P.face+=wrap(Math.atan2(wx,wz)-P.face)*(1-Math.exp(-(P.pivotT>0?28:(P.grounded?18:(P.gliding?7.8:10)))*dt));
+   const camLockSneak = !!(P.sneakToggle || P.sneakHeld) && !P.ballRoll && P.rollT <= 0 && !P.gliding;
+   if(camLockSneak){
+     // Lock-on camera facing: Sly keeps his back toward the camera while strafing left/right or creeping backward!
+     P.face += wrap(Math.atan2(fxd, fzd) - P.face)*(1 - Math.exp(-16*dt));
+   } else if(P.ballRoll && sp > 0.6){
+     P.face += wrap(Math.atan2(P.vel.x, P.vel.z) - P.face)*(1 - Math.exp(-16*dt));
+   } else if(mag&&(sp>.3||P.pivotT>0)){
+     P.face+=wrap(Math.atan2(wx,wz)-P.face)*(1-Math.exp(-(P.pivotT>0?28:(P.grounded?18:(P.gliding?7.8:10)))*dt));
+   }
    turn = dt>1e-4 ? wrap(P.face-P.prevFace)/dt : 0;
 
    const lg = findLedgeGrab();
@@ -1998,7 +2008,8 @@ function resolveWalls(){
  G.camManual = Math.max(0, G.camManual - dt);
  if(G.camFlowBoost > 0) G.camFlowBoost = Math.max(0, G.camFlowBoost - dt);
  const flowActive = G.camFlowBoost > 0 && G.camPid === null;
- if((nav.mode==='none' || isSlidingNow) && (G.camManual<=0 || flowActive) && sp>2.5 && (mag>.2||P.gliding||P.ballRoll||isSlidingNow||flowActive)){
+ const camSneakLock = !!(P.sneakToggle || P.sneakHeld) && nav.mode==='none' && !P.ballRoll && !P.gliding;
+ if((nav.mode==='none' || isSlidingNow) && !camSneakLock && (G.camManual<=0 || flowActive) && sp>2.5 && (mag>.2||P.gliding||P.ballRoll||isSlidingNow||flowActive)){
    const cvx=isSlidingNow?nav.obj.dir.x*nav.railSpd:P.vel.x, cvz=isSlidingNow?nav.obj.dir.z*nav.railSpd:P.vel.z;
    const d=wrap(Math.atan2(-cvx,-cvz)-G.camYaw);
    const baseFollow = P.ballRoll ? 2.45 : (isSlidingNow ? 2.05 : (sp > 8.5 ? 1.80 : 1.15));
@@ -2023,13 +2034,13 @@ function resolveWalls(){
  const peekOffZ = (nav.mode==='wall' && nav.wallPeek) ? ( nav.wallNx * nav.wallPeek * 1.15) : 0;
  const camTargetX = isHookCam ? (p.x*0.40 + nav.wirePt.x*0.60) : (camPend ? (p.x*0.65 + nav.wirePt.x*0.35 + G.camLeadX*0.5) : (p.x + peekOffX + G.camLeadX));
  const camTargetZ = isHookCam ? (p.z*0.40 + nav.wirePt.z*0.60) : (camPend ? (p.z*0.65 + nav.wirePt.z*0.35 + G.camLeadZ*0.5) : (p.z + peekOffZ + G.camLeadZ));
- const camTargetY = isHookCam ? (nav.wirePt.y - 0.65 + Math.max(0, -Math.cos(nav.pendAng))*1.15) : (camPend ? (nav.wirePt.y - 1.35) : (p.y + 1.26));
+ const camTargetY = isHookCam ? (nav.wirePt.y - 0.65 + Math.max(0, -Math.cos(nav.pendAng))*1.15) : (camPend ? (nav.wirePt.y - 1.35) : (p.y + (camSneakLock ? 1.12 : 1.26)));
  const camFollowXZ = isHookCam ? 9.5 : 14;
  G.camFx+=(camTargetX-G.camFx)*(1-Math.exp(-camFollowXZ*dt));
  G.camFz+=(camTargetZ-G.camFz)*(1-Math.exp(-camFollowXZ*dt));
  const camFollowY = (onPipeMode && Math.abs(nav.climbVel) > 9.5) ? 15.5 : (isHookCam ? 7.2 : (P.grounded||nav.mode!=='none' ? 9.2 : (P.gliding ? 6.8 : (P.chain>0 ? 5.6 : 4.0))));
  G.camFy+=(camTargetY-G.camFy)*(1-Math.exp(-camFollowY*dt));
- const tgtDist = activeVault ? (activeVault.grandCooper ? 7.2 : 4.9) : (activeTunnel ? 4.6 : (isHookCam ? 8.6 : (P.gliding ? 8.3 : (isFlatSwing ? 8.3 : (isSlidingNow ? 8.0 : 7.4)))));
+ const tgtDist = activeVault ? (activeVault.grandCooper ? 7.2 : 4.9) : (activeTunnel ? 4.6 : (isHookCam ? 8.6 : (P.gliding ? 8.3 : (isFlatSwing ? 8.3 : (isSlidingNow ? 8.0 : (camSneakLock ? 6.35 : 7.4))))));
  G.camDistCur += (tgtDist - G.camDistCur)*(1 - Math.exp(-6.2*dt));
  const tgtPitchCap = activeVault ? (activeVault.grandCooper ? 0.62 : 0.42) : (activeTunnel ? 0.28 : 0.95);
  G.camPitchCap += (tgtPitchCap - G.camPitchCap)*(1 - Math.exp(-7.5*dt));
@@ -2182,7 +2193,7 @@ function resolveWalls(){
  const k=Math.min(sp/MAXRUN,1);
 
  // True Velocity-Locked Stride Phase (distance-proportional: 2π per 2-step stride -> ZERO ice-skating at any speed!)
- const isSnkActive = P.grounded && !onNav && !P.ballRoll && P.rollT<=0 && (P.sneakHeld || P.sneakToggle || (sp > 0.14 && sp < 3.45 && mag < 0.48));
+ const isSnkActive = P.grounded && !onNav && !P.ballRoll && P.rollT<=0 && (P.sneakHeld || P.sneakToggle || (sp > 0.14 && sp < 2.95 && mag < 0.42));
  P.sneaking = isSnkActive;
  P.sneakW += ((isSnkActive ? 1 : 0) - P.sneakW) * (1 - Math.exp(-15.5 * dt)); // crisp ~0.14s smooth crossfade!
  if(sp > 0.10){
@@ -2190,8 +2201,8 @@ function resolveWalls(){
    if(onRail){
      strideLen = 1.48 + Math.min(1, sp / 8.0) * 0.62; // tightrope rapid inline footsteps!
    } else {
-     const runStride = 1.98 + Math.min(1, sp / MAXRUN) * 1.04; // ~2.0m brisk walk -> ~3.02m agile bounding sprint
-     const snkStride = 1.38; // deliberate short tip-toe stealth stride!
+     const runStride = 2.02 + Math.min(1, sp / MAXRUN) * 1.54; // ~2.02m walk -> ~3.56m crisp sprint stride
+     const snkStride = 1.66; // deliberate Sly 2 tiptoe stealth cadence (~1.6 step cycles/sec!)
      strideLen = runStride * (1 - P.sneakW) + snkStride * P.sneakW;
    }
    P.phase += dt * (sp / strideLen) * Math.PI * 2;
@@ -2279,7 +2290,7 @@ function resolveWalls(){
 
  // Smooth locomotion blend weights (Idle -> Agile Walk -> Bounding Sprint, plus dedicated Sneak state!)
  const gait   = smoothstep(0.10, 1.45, sp);
- const n      = smoothstep(2.40, 7.60, sp);
+ const n      = smoothstep(2.20, 7.40, sp);
  const sneakW = (!onNav && P.rollT<=0 && !P.ballRoll && P.atk<=0) ? (P.sneakW * (1 - aw)) : 0;
  const idleW  = (!onNav) ? (1-gait)*(1-aw) : 0;
 
@@ -2310,7 +2321,7 @@ function resolveWalls(){
  P.landLag += (P.landW - P.landLag)*(1 - Math.exp(-11*dt)); // 60ms delayed chest follow-through on landing!
  const landDip = P.landW*0.18*(1-aw);
  const brakeLean = -0.22 * P.brakeW * (1-aw);
- const stillSwingTorque = 0;
+ const stillSwingTorque = (onHook || onBar || onHang) ? Math.max(-1.2, Math.min(1.2, nav.pendVel * 0.22)) : 0;
 
  // --- COMPUTE TARGET POSE ANGLES (Overlapping Pelvis + 3-Axis Spine + Limbs!) ---
  let tbY, tbX, tbYRot=0, tbZ=0;
@@ -2478,18 +2489,19 @@ function resolveWalls(){
  } else if(onRail){
    poseRate = 22;
    if(nav.grinding){
-     // Iconic Sly 2/3 Boot-Slide (Rail Grind) Surfboard Crouch Pose with dynamic edge-balance!
-     const rock = Math.sin(t*7.5)*0.065;
-     tbY = 0.720 + Math.sin(t*15)*0.008;
-     tbX = 0.36;
-     tbYRot = -0.58;
-     tbZ = rock + Math.min(0.18, sp*0.01);
-     tuPitch = 0.08; tuRoll = -rock*0.75;
-     tLHX = -1.16 - tbX; tLHZ = 0.16; tLKX = 1.62; tLFX = -(tbX + tLHX + tLKX); tLFY = 0.48;
-     tRHX = -0.78 - tbX; tRHZ = -0.18; tRKX = 1.56; tRFX = -(tbX + tRHX + tRKX); tRFY = 0.62;
-     tLSX = -0.35 - tbX; tLSZ = 1.24 - rock*1.5; tLEX = -0.32;
-     tRSX = -0.25 - tbX; tRSZ = -1.08 + rock*1.5; tREX = -0.44;
-     thX = -tbX*0.85 + 0.05; thY = 0.54; tEarP = -0.24;
+     // Iconic Sly 2/3 Boot-Slide (Rail Grind) Surfboard Crouch Pose with speed tuck & dynamic edge-balance!
+     const gsW = Math.min(1, sp / 22.0);
+     const rock = Math.sin(t*7.8)*(0.055 + 0.03*gsW);
+     tbY = 0.728 - gsW*0.055 + Math.sin(t*15)*0.008;
+     tbX = 0.34 + gsW*0.16;
+     tbYRot = -0.58 - gsW*0.08;
+     tbZ = rock + Math.min(0.20, sp*0.011);
+     tuPitch = 0.07 + gsW*0.12; tuRoll = -rock*0.78;
+     tLHX = (-1.14 - gsW*0.16) - tbX; tLHZ = 0.16; tLKX = 1.60 + gsW*0.24; tLFX = -(tbX + tLHX + tLKX); tLFY = 0.48;
+     tRHX = (-0.76 - gsW*0.14) - tbX; tRHZ = -0.18; tRKX = 1.54 + gsW*0.24; tRFX = -(tbX + tRHX + tRKX); tRFY = 0.62;
+     tLSX = -0.34 - gsW*0.18 - tbX; tLSZ = 1.24 - rock*1.6; tLEX = -0.32 - gsW*0.18;
+     tRSX = -0.24 - gsW*0.18 - tbX; tRSZ = -1.08 + rock*1.6; tREX = -0.44 - gsW*0.14;
+     thX = -tbX*0.82 + 0.04; thY = 0.54; tEarP = -0.22 - gsW*0.10;
    } else {
      // Video-Matched Sly 2 Tightrope Walking (00:08.5-00:10.0): narrow inline feet, lowered COG, wide dynamic seesaw arms!
      poseRate = 17;
@@ -2538,65 +2550,138 @@ function resolveWalls(){
    }
 
  } else {
-   // ==================== CORE LOCOMOTION (Exact Sly Cooper 2 Video-Matched Gait, Tip-Toe Sneak & Aerials!) ====================
+   // ==================== CORE LOCOMOTION (Exact Sly Cooper 2 Video-Matched Grounded Crouch, Scissor Walk/Run & Tip-Toe Sneak!) ====================
    const safeT = Number.isFinite(turn) ? turn : 0;
-   poseRate = 17.5; // smooth ~0.14s crossfade between Idle, Walk, Run, Sneak & Jump!
+   poseRate = 17.5;
 
-   // --- 1. Pelvis, Waist Spine & Upper Chest (Agile Forward-Leaning Sly 2 Stride + Springy Ready-to-Leap Idle!) ---
-   const crouchPulse = Math.sin(t*2.8)*0.020*idleW;
-   const weightShift = Math.sin(t*1.35)*0.048*idleW;
-   const idleLean = 0.56 + 0.06*alertShift - crouchPulse*1.1;
-   // Video 00:13.0-00:17.2: brisk agile walk (~24° total lean) -> sleek forward-leaning Sly 2 sprint (~38-42° across hips+spine+chest!)
-   const moveLean = 0.34*(1-n) + 0.52*n;
-   const gndLean  = idleLean*idleW + moveLean*(1-idleW) + landDip*1.15 + brakeLean*0.45;
+   // --- 1. Pelvis, Waist Spine & Upper Chest ---
+   const crouchPulse = Math.sin(t*2.5)*0.013*idleW;
+   const weightShift = Math.sin(t*1.28)*0.042*idleW;
+   const idleLean = 0.42 + 0.04*alertShift - crouchPulse*0.9;
+   const moveLean = 0.44*(1-n) + (0.65 - Math.pow(Math.cos(ph), 2)*0.04)*n;
+   const gndLean  = idleLean*idleW + moveLean*(1-idleW) + landDip*0.95 + brakeLean*0.42;
    const airLean  = (0.26*ascentW + 0.16*apexW - 0.10*(1-ascentW))*(1-flipEnv) + 0.44*flipEnv;
    tbX = gndLean*(1-aw) + airLean*aw;
 
-   const runBounce = (Math.abs(Math.sin(ph))*0.056*(0.45 + 0.55*k) - 0.014)*gait*(1-aw);
-   const idleY     = 0.683 - 0.022*alertShift + crouchPulse;
-   const moveY     = 0.885*(1-n) + 0.918*n + runBounce;
-   const gndY      = idleY*idleW + moveY*(1-idleW) - landDip*0.58 - (P.grounded?P.sq*.20:0);
+   const splitBounce = Math.pow(Math.cos(ph), 2);
+   const walkRunY    = (0.650*(1-n) + 0.520*n) + splitBounce*(0.045*(1-n) + 0.135*n)*gait;
+   const idleY       = 0.652 - 0.018*alertShift + crouchPulse;
+   const gndY        = idleY*idleW + walkRunY*(1-idleW) - landDip*0.46 - (P.grounded?P.sq*.16:0);
    tbY = gndY*(1-aw) + (0.95 + 0.04*apexW)*aw;
 
-   const runTwist = Math.sin(ph)*(0.18 + 0.14*n)*gait*(1-aw);
-   tbYRot = runTwist + weightShift*1.35;
+   const runTwist = Math.cos(ph)*(0.18*(1-n) + 0.11*n)*gait*(1-aw);
+   tbYRot = runTwist + weightShift*1.15;
    const bankTurn = -Math.max(-0.34, Math.min(0.34, safeT*0.020))*k*(1-aw*0.35);
-   tbZ = bankTurn + weightShift*0.72 + Math.sin(ph)*0.032*gait*(1-aw);
+   tbZ = bankTurn + weightShift*0.65 + Math.sin(ph)*(0.022*(1-n) + 0.012*n)*gait*(1-aw);
 
-   // Articulated 2-Stage Spine (`upperTorso` waist + `chest` upper ribcage) for organic S-curve hunch & counter-twist!
-   tuPitch = (0.045*Math.sin(t*2.8 - 0.55)*idleW + (0.08 + 0.09*n)*(1-idleW) + P.landLag*0.20)*(1-aw) + (-0.08*ascentW + 0.14*apexW + 0.10*(1-ascentW))*(1-flipEnv)*aw + 0.24*flipEnv*aw;
-   tcPitch = (0.035*Math.sin(t*2.8 - 0.95)*idleW + (0.06 + 0.08*n)*(1-idleW) + P.landLag*0.14)*(1-aw) + (-0.06*ascentW + 0.12*apexW + 0.06*(1-ascentW))*(1-flipEnv)*aw + 0.20*flipEnv*aw;
-   tuYaw   = -runTwist*0.36 + Math.sin(t*0.78)*0.08*idleW - weightShift*0.45;
-   tcYaw   = -runTwist*0.34 + Math.sin(t*0.78 - 0.4)*0.06*idleW - weightShift*0.35;
-   tuRoll  = bankTurn*0.35 - weightShift*0.65 + Math.sin(ph)*0.055*k*gait*(1-aw);
-   tcRoll  = bankTurn*0.28 - weightShift*0.45 - Math.sin(ph)*0.035*k*gait*(1-aw);
+   // Articulated 2-Stage Spine (`upperTorso` waist + `chest` upper ribcage): rock-steady pelvis/tail with crisp shoulder counter-twist!
+   tuPitch = ((0.18 + 0.035*Math.sin(t*2.5 - 0.55))*idleW + (0.17*(1-n) + 0.18*n)*(1-idleW) + P.landLag*0.20)*(1-aw) + (-0.08*ascentW + 0.14*apexW + 0.10*(1-ascentW))*(1-flipEnv)*aw + 0.24*flipEnv*aw;
+   tcPitch = ((0.14 + 0.028*Math.sin(t*2.5 - 0.95))*idleW + (0.13*(1-n) + 0.14*n)*(1-idleW) + P.landLag*0.14)*(1-aw) + (-0.06*ascentW + 0.12*apexW + 0.06*(1-ascentW))*(1-flipEnv)*aw + 0.20*flipEnv*aw;
+   tuYaw   = -runTwist*0.44*(1-n) - Math.cos(ph)*0.14*n*k*gait*(1-aw) + Math.sin(t*0.78)*0.07*idleW - weightShift*0.40;
+   tcYaw   = -runTwist*0.38*(1-n) - Math.cos(ph)*0.22*n*k*gait*(1-aw) + Math.sin(t*0.78 - 0.4)*0.05*idleW - weightShift*0.30;
+   tuRoll  = bankTurn*0.35 - weightShift*0.58 - Math.sin(ph)*(0.026*(1-n) + 0.012*n)*k*gait*(1-aw);
+   tcRoll  = bankTurn*0.28 - weightShift*0.40 + Math.sin(ph)*(0.018*(1-n) + 0.008*n)*k*gait*(1-aw);
 
-   // --- 2. Velocity-Locked Legs (Snappy Footfalls, Agile Forward Knee Drive, Rear Kick & Video-Matched Jump Tuck!) ---
-   const standLunge = (gndAtk && idleW>0.55) ? Math.sin(Math.min(1,at/0.75)*Math.PI)*0.24 : 0;
-   function calcLeg(s){
-     const q       = ph + (s>0 ? 0 : Math.PI);
-     const swingS  = Math.sin(q);
-     const swingC  = Math.cos(q - 0.18);
-     const amp     = (0.54 + 0.86*k)*gait;
-     const backExt = Math.max(0, -swingS)*gait*(0.45 + 0.55*k);
-     const fwdReach= Math.max(0,  swingS)*gait*(0.45 + 0.55*k);
+   // --- 2. Ground-Exact 2-Bone Analytical Leg Gait Solver (Zero Sink, Real Front-to-Back Stride!) ---
+   let _gH = 0, _gK = 0, _gF = 0;
+   function solveGaitLeg(pelvisY, pelvisX, splayZ, footZ, ankY, footPitchTgt){
+     const L1 = 0.44, L2 = 0.45;
+     const cS = Math.max(0.5, Math.cos(splayZ));
+     const tdy = (ankY - (pelvisY - 0.035)) / cS;
+     let d = Math.hypot(footZ, tdy);
+     const maxR = L1 + L2 - 0.010;
+     if(d > maxR) d = maxR;
+     if(d < 0.16) d = 0.16;
+     const cosInt = Math.max(-1, Math.min(1, (L1*L1 + L2*L2 - d*d) / (2*L1*L2)));
+     const kneeX = Math.PI - Math.acos(cosInt);
+     const thTot = Math.atan2(-footZ, -tdy);
+     const cosA = Math.max(-1, Math.min(1, (L1*L1 + d*d - L2*L2) / (2*L1*d)));
+     const a = thTot - Math.acos(cosA);
+     _gH = a - pelvisX;
+     _gK = kneeX;
+     _gF = footPitchTgt - (a + kneeX);
+   }
 
-     // Coiled ready-to-leap crouch: knee & hip flex in exact FK sync with `crouchPulse` so soles stay glued to roof!
-     const iH  = (s>0 ? (-1.16 - 0.05*alertShift - standLunge) : (-0.88 - 0.05*alertShift + standLunge*0.65)) + crouchPulse*2.0 - tbX;
-     const iK  = (s>0 ? ( 1.66 + standLunge*0.45) : ( 1.74 - standLunge*0.35)) - crouchPulse*4.2 + 0.07*alertShift;
-     const iZ  = s*((s>0?0.24:0.25) + 0.025*alertShift)*idleW;
+   const SOLE_H = 0.076;
+   const standLunge = (gndAtk && idleW>0.55) ? Math.sin(Math.min(1,at/0.75)*Math.PI)*0.22 : 0;
+   const snMove = sneakW > 0.01 ? smoothstep(0.08, 0.55, sp) : 0;
+   // Project velocity into Sly's camera-locked body frame so Sneak strafe left/right & backpedal animate cleanly!
+   let snDirFwd = 1, snDirLeft = 0;
+   if(sneakW > 0.01 && sp > 0.18){
+     const fSin = Math.sin(P.face), fCos = Math.cos(P.face);
+     snDirFwd  = (P.vel.x*fSin + P.vel.z*fCos) / sp;
+     snDirLeft = (P.vel.x*fCos - P.vel.z*fSin) / sp;
+   }
+   if(sneakW > 0.01){
+     const snPelvisX = 0.45 - Math.max(0, -snDirFwd)*0.05*snMove;
+     const snSpineX  = 0.24;
+     const snChestX  = 0.20;
+     const snYawC    = Math.cos(ph) * snMove * snDirFwd;
+     const snSwayL   = Math.sin(ph) * snMove;
+     const snSplit   = splitBounce * snMove;
+     const snLiftAvg = (Math.max(0, Math.sin(ph)) + Math.max(0, -Math.sin(ph))) * 0.5 * snMove;
+     const snY = (0.648 + Math.sin(t*2.4)*0.010)*(1-snMove) + (0.668 - snSplit*0.022 + snLiftAvg*0.012)*snMove;
+     tbY     = tbY*(1-sneakW)     + snY*sneakW;
+     tbX     = tbX*(1-sneakW)     + snPelvisX*sneakW;
+     tbZ     = tbZ*(1-sneakW)     + (snSwayL*0.064 - snDirLeft*0.08*snMove)*sneakW;
+     tbYRot  = tbYRot*(1-sneakW)  + (snYawC*0.24 + snDirLeft*0.18*snMove)*sneakW;
+     tuPitch = tuPitch*(1-sneakW) + snSpineX*sneakW;
+     tcPitch = tcPitch*(1-sneakW) + snChestX*sneakW;
+     tuYaw   = tuYaw*(1-sneakW)   + (-snYawC*0.16 - snDirLeft*0.10*snMove)*sneakW;
+     tcYaw   = tcYaw*(1-sneakW)   + (-snYawC*0.14 - snDirLeft*0.08*snMove)*sneakW;
+     tuRoll  = tuRoll*(1-sneakW)  + (-snSwayL*0.07)*sneakW;
+     tcRoll  = tcRoll*(1-sneakW)  + (-snSwayL*0.05)*sneakW;
+   }
 
-     // Agile Sly 2 Walk -> Sprint stride (00:13.2, 00:16.5, 00:20.2): crisp forward plant, high rear heel fold!
-     const runHip  = -swingS*amp - (0.30*(1-n) + 0.52*n) - tbX + 0.34*backExt - landDip*1.65;
-     const runKnee = Math.max(0, swingC)*(0.52 + 1.38*k)*gait + (0.48*(1-n) + 0.88*n) - 0.44*backExt + landDip*2.65;
-     const runFoot = -(tbX + runHip + runKnee)*0.78 + 0.44*backExt - 0.14*fwdReach;
+   for(let li=0; li<2; li++){
+     const s = li===0 ? 1 : -1;
+     const q = ph + (s>0 ? 0 : Math.PI);
+     const swing = Math.max(0, Math.sin(q)) * gait;
+     const cosQ = Math.cos(q);
+     const back = Math.max(0, cosQ) * (1 - swing) * gait;
+     const front = Math.max(0, -cosQ) * (1 - swing) * gait;
 
-     const gH  = runHip*(1-idleW) + iH*idleW;
-     const gK  = runKnee*(1-idleW) + iK*idleW;
-     const gF  = runFoot*(1-idleW) + (-(tbX + iH + iK))*idleW;
-     const gFY = s*(0.38*idleW);
+     // Stance occurs strictly under/behind hip; front reach past snout & back transition stay cleanly off the ground!
+     const idleZ = (s>0 ? (0.23 + standLunge) : (-0.18 - standLunge*0.65));
+     const fzF   = 0.44*(1-n) + 0.82*n;
+     const fzB   = 0.38*(1-n) + 0.88*n;
+     const strideWave = cosQ*(1-n) + (Math.sign(cosQ)*Math.pow(Math.abs(cosQ), 0.74))*n;
+     const wrZ   = 0.5*(fzF - fzB) - strideWave*0.5*(fzF + fzB);
+     const wrTilt = (0.36*(1-n) + 1.15*n)*back + (0.60*(1-n) + 0.66*n)*swing - (0.14*(1-n) + 0.20*n)*front;
+     const wrToeOff  = Math.max(0, SOLE_H*(Math.cos(wrTilt)-1) + 0.255*Math.sin(Math.max(0, wrTilt)));
+     const wrHeelOff = Math.max(0, -0.070*Math.sin(Math.min(0, wrTilt)));
+     const stanceW   = Math.max(0, Math.min(1, (-Math.sin(q) - 0.35)/0.55));
+     const frontAir  = Math.max(0, Math.sin(q - 0.78)) * gait;
+     const sprintLift = n * ((1 - stanceW)*0.105 + 0.085*Math.pow(frontAir, 0.90) + 0.210*Math.pow(back, 1.0));
+     const wrAnkY = SOLE_H + (wrToeOff + wrHeelOff)*(1 - swing) + swing*(0.17*(1-n) + 0.085*n) + sprintLift;
 
-     // Video-Matched Jump & Double Jump (00:00.5, 00:01.0, 00:03.5, 00:22.25): snappy launch -> tucked apex -> open landing prep!
+     const tgtZ    = wrZ*(1-idleW) + idleZ*idleW;
+     const tgtAnkY = wrAnkY*(1-idleW) + SOLE_H*idleW;
+     const tgtTilt = wrTilt*(1-idleW);
+     const splayZ  = s*(0.30*idleW + (0.21*(1-n) + 0.12*n)*(1-idleW));
+
+     solveGaitLeg(gndY, gndLean, splayZ, tgtZ, tgtAnkY, tgtTilt);
+     let gH = _gH, gK = _gK, gF = _gF, gHZ = splayZ, gFY = s*(0.24*idleW + (0.14*(1-n) + 0.08*n)*(1-idleW));
+
+     if(sneakW > 0.01){
+       const snRaw = Math.max(0, Math.sin(q));
+       const snLift = snRaw > 0 ? Math.min(1, Math.pow(snRaw, 0.55)*1.04)*snMove : 0;
+       const snBack = Math.max(0, cosQ * snDirFwd) * (1 - snLift) * snMove;
+       const snZ = (0.04 - cosQ*0.34*snDirFwd)*snMove + (s>0 ? 0.22 : -0.17)*(1-snMove);
+       const snTilt = (0.22*(1 - snLift) + 0.62*snLift + 0.14*snBack)*snMove;
+       const snToeOff = Math.max(0, SOLE_H*(Math.cos(snTilt)-1) + 0.250*Math.sin(snTilt));
+       const snAnkY = SOLE_H + snToeOff*(1 - snLift*0.3) + snLift*0.175;
+       const snSideStep = (-cosQ * 0.22 * snDirLeft) * snMove;
+       const snSplay = Math.max(-0.56, Math.min(0.56, s*(0.29*(1-snMove) + 0.26*snMove) + snSideStep));
+       solveGaitLeg(tbY, tbX, snSplay, snZ, snAnkY, snTilt);
+       gH  = gH*(1-sneakW)  + _gH*sneakW;
+       gHZ = gHZ*(1-sneakW) + snSplay*sneakW;
+       gK  = gK*(1-sneakW)  + _gK*sneakW;
+       gF  = gF*(1-sneakW)  + _gF*sneakW;
+       gFY = gFY*(1-sneakW) + (s*(0.22*(1-snMove) + 0.18*snMove) - snDirLeft*0.16*snMove)*sneakW;
+     }
+
+     // Airborne Jump & Double Jump ("Arms-Up Y" takeoff -> somersault -> open landing prep)
      const leapH = s>0 ? (-1.52*ascentW - 1.10*apexW - 0.52*(1-ascentW)) : (0.58*ascentW - 0.92*apexW - 0.24*(1-ascentW));
      const leapK = s>0 ? ( 1.98*ascentW + 1.65*apexW + 0.86*(1-ascentW)) : (0.42*ascentW + 1.48*apexW + 0.62*(1-ascentW));
      const leapF = (s>0 ? 0.36 : 0.54)*ascentW + 0.24*apexW - 0.12*(1-ascentW);
@@ -2604,130 +2689,77 @@ function resolveWalls(){
      const aK = leapK*(1-flipEnv) + ( 2.52)*flipEnv;
      const aF = leapF*(1-flipEnv) + ( 0.52)*flipEnv;
 
-     return [
-       gH*(1-aw) + aH*aw,
-       iZ*(1-aw) + s*0.07*aw*(1-flipEnv),
-       gK*(1-aw) + aK*aw,
-       gF*(1-aw) + aF*aw,
-       gFY*(1-aw)
-     ];
+     const fH  = gH*(1-aw)  + aH*aw;
+     const fHZ = gHZ*(1-aw) + s*0.07*aw*(1-flipEnv);
+     const fK  = gK*(1-aw)  + aK*aw;
+     const fF  = gF*(1-aw)  + aF*aw;
+     const fFY = gFY*(1-aw);
+     if(s>0){ tLHX=fH; tLHZ=fHZ; tLKX=fK; tLFX=fF; tLFY=fFY; }
+     else   { tRHX=fH; tRHZ=fHZ; tRKX=fK; tRFX=fF; tRFY=fFY; }
    }
-   [tLHX, tLHZ, tLKX, tLFX, tLFY] = calcLeg(1);
-   [tRHX, tRHZ, tRKX, tRFX, tRFY] = calcLeg(-1);
 
-   // --- 3. Arms (Ready Idle -> Crisp Opposite Walk/Run Pump -> Iconic Video-Matched "Arms-Up V/Y" Jump!) ---
-   const swL = Math.sin(ph)*(0.62 + 0.86*k)*gait;
-   const swR = Math.sin(ph + Math.PI)*(0.48 + 0.64*k)*gait;
+   // --- 3. Arms (~90 deg bent athletic elbows; forward fist reaches collar/snout, back arm drives well behind hip/waistband!) ---
+   const swL = -Math.cos(ph)*(0.58 + 1.00*k)*gait;
+   const swR =  Math.cos(ph)*(0.48 + 1.04*k)*gait;
+   const uL  = -Math.cos(ph)*gait*(0.35 + 0.65*k);
+   const uR  =  Math.cos(ph)*gait*(0.35 + 0.65*k);
    const landFlare = P.landLag*0.38*(1-aw);
 
-   const lIdleSX = (-0.38 - 0.08*alertShift + Math.sin(t*2.8 - 0.65)*0.085) - (tbX + tuPitch*0.6);
-   const lIdleSZ =  0.44 + 0.06*alertShift - weightShift*0.75 + landFlare;
-   const lIdleEX = -0.86 + Math.sin(t*2.8 - 1.0)*0.07;
-   const lRunSX  = -0.14*(1-n) - 0.06*n + swL;
+   const lIdleSX = (-0.28 - 0.08*alertShift + Math.sin(t*2.5 - 0.65)*0.065) - (tbX + tuPitch*0.5);
+   const lIdleSZ =  0.46 + 0.05*alertShift - weightShift*0.70 + landFlare;
+   const lIdleEX = -0.88 + Math.sin(t*2.5 - 1.0)*0.05;
+   const lRunSX  = (-0.22 + swL - (tbX + tuPitch*0.4)*0.35)*(1-n) + (-0.84 + uL*1.54 + uL*uL*0.58)*n;
    const lGndSX  = lRunSX*(1-idleW) + lIdleSX*idleW;
-   const lGndSZ  = lIdleSZ*idleW + (0.28 + 0.12*n + landFlare)*(1-idleW);
-   const lGndEX  = lIdleEX*idleW + (-0.64 - Math.max(0,-swL)*0.56 - 0.24*n)*(1-idleW);
-   // Signature Sly 2 "Arms-Up V/Y" launch (00:00.5, 00:26.5) -> tucked compact flip -> open float on descent!
+   const lGndSZ  = lIdleSZ*idleW + (0.56*(1-n) + (0.16 + (1 - Math.abs(uL))*0.14)*n + landFlare)*(1-idleW);
+   const lGndEX  = lIdleEX*idleW + ((-0.84 - Math.max(0,-swL)*0.42)*(1-n) + (-1.52 + (uL > 0 ? uL*0.18 : -uL*0.04))*n)*(1-idleW);
    const lAirSX  = (-2.24*ascentW - 1.42*(1-ascentW))*(1-flipEnv) + (-1.30)*flipEnv;
    const lAirSZ  = ( 0.68*ascentW + 0.84*(1-ascentW))*(1-flipEnv) + 0.16*flipEnv;
    const lAirEX  = (-0.34*ascentW - 0.48*(1-ascentW))*(1-flipEnv) + (-1.60)*flipEnv;
    tLSX = lGndSX*(1-aw) + lAirSX*aw;
    tLSZ = lGndSZ*(1-aw) + lAirSZ*aw;
    tLEX = lGndEX*(1-aw) + lAirEX*aw;
-   tLSY = (-0.18*Math.max(0,-swL)*n)*(1-aw)*(1-idleW);
+   tLSY = (0.05*uL*n)*(1-aw)*(1-idleW);
 
-   const rIdleSX = (-0.12 - 0.06*alertShift + Math.sin(t*2.8 - 0.90)*0.075) - (tbX + tuPitch*0.6);
-   const rIdleSZ = -0.58 - 0.06*alertShift - weightShift*0.65 - landFlare;
-   const rIdleEX = -0.68 + Math.sin(t*2.8 - 1.2)*0.06;
-   const rRunSX  =  0.02 + swR*0.72 - (tbX + tuPitch*0.5)*0.65;
+   const rIdleSX = (-0.18 - 0.06*alertShift + Math.sin(t*2.5 - 0.90)*0.055) - (tbX + tuPitch*0.5);
+   const rIdleSZ = -0.52 - 0.05*alertShift - weightShift*0.60 - landFlare;
+   const rIdleEX = -1.08 + Math.sin(t*2.5 - 1.2)*0.05;
+   const rRunSX  = (-0.08 + swR*0.68 - (tbX + tuPitch*0.4)*0.42)*(1-n) + (-0.84 + uR*1.50 + uR*uR*0.58)*n;
    const rGndSX  = rRunSX*(1-idleW) + rIdleSX*idleW;
-   const rGndSZ  = rIdleSZ*idleW + (-0.48 - 0.10*n - landFlare)*(1-idleW);
-   const rGndEX  = rIdleEX*idleW + (-0.68 - Math.max(0,-swR)*0.34 - 0.16*n)*(1-idleW);
+   const rGndSZ  = rIdleSZ*idleW + (-0.64*(1-n) + (-0.24 - (1 - Math.abs(uR))*0.12)*n - landFlare)*(1-idleW);
+   const rGndEX  = rIdleEX*idleW + ((-0.76 - Math.max(0,-swR)*0.26)*(1-n) + (-1.52 + (uR > 0 ? uR*0.16 : -uR*0.04))*n)*(1-idleW);
    const rAirSX  = (-1.92*ascentW - 1.22*(1-ascentW))*(1-flipEnv) + (-1.18)*flipEnv;
    const rAirSZ  = (-0.70*ascentW - 0.80*(1-ascentW))*(1-flipEnv) + (-0.16)*flipEnv;
    const rAirEX  = (-0.42*ascentW - 0.56*(1-ascentW))*(1-flipEnv) + (-1.50)*flipEnv;
    tRSX = rGndSX*(1-aw) + rAirSX*aw;
    tRSZ = rGndSZ*(1-aw) + rAirSZ*aw;
    tREX = rGndEX*(1-aw) + rAirEX*aw;
+   tRSY = (-0.05*uR*n)*(1-aw)*(1-idleW);
 
    // --- 4. Head & Secondary Ear Bounce ---
    const alertScan = alertShift > 0 ? Math.sin(P.idleActT*3.6)*0.40*alertShift : 0;
    const idleLookY = Math.sin(t*0.62)*0.16*idleW + alertScan;
-   thX = -(tbX + tuPitch + tcPitch)*0.86 + 0.05 + (idleW ? Math.sin(t*1.25)*0.024 : 0);
-   thY = idleLookY - runTwist*0.42;
+   thX = -(tbX + tuPitch + tcPitch)*(0.90*(1-n) + 0.94*n) + 0.06*(1-n) + 0.08*n + (idleW ? Math.sin(t*1.25)*0.020 : 0);
+   thY = idleLookY - runTwist*0.18;
    thZ = -bankTurn*0.35;
-   tEarP = (-P.vel.y*0.024)*aw + (Math.sin(ph*2)*0.08*n)*(1-aw) + 0.14*alertShift - 0.18*P.landLag;
+   tEarP = (-P.vel.y*0.024)*aw + (Math.sin(ph*2)*0.12*n)*(1-aw) + 0.14*alertShift - 0.18*P.landLag;
 
-   // --- 5. SIGNATURE SLY COOPER 2 TIP-TOE STEALTH SNEAK (Shift Hold/Toggle or Slow Stick) ---
-   // Hunched 3-joint curved spine, EXAGGERATED high knee lifts with deliberate dwell, pointed tip-toe footfalls, tucked elbows!
+   // --- 5. Stealth Sneak Arms & Peering Head Overlay ---
    if(sneakW > 0.01){
-     const snMove = smoothstep(0.08, 0.55, sp);
-     // Deliberate Sly 2 tip-toe cadence: high-knee hover dwell before carefully setting the toe down!
-     const snQ_L = ph, snQ_R = ph + Math.PI;
-     const snLiftL = Math.pow(Math.max(0, Math.sin(snQ_L)), 0.70) * snMove;
-     const snLiftR = Math.pow(Math.max(0, Math.sin(snQ_R)), 0.70) * snMove;
-     const snBackL = Math.max(0, -Math.sin(snQ_L)) * snMove;
-     const snBackR = Math.max(0, -Math.sin(snQ_R)) * snMove;
-     const snSway  = Math.sin(ph) * snMove;
-     const snBob   = (Math.abs(Math.sin(ph))*0.048 - 0.015) * snMove + Math.sin(t*2.4)*0.014*(1-snMove);
+     const snArmBob = Math.cos(ph)*0.26*snMove*snDirFwd;
+     const snL_alt  = Math.max(0, Math.sin(ph + Math.PI))*snMove;
+     const snR_alt  = Math.max(0, Math.sin(ph))*snMove;
+     tLSX = tLSX*(1-sneakW) + (-0.42 - (tbX+tuPitch)*0.55 - snArmBob)*sneakW;
+     tLSZ = tLSZ*(1-sneakW) + (0.48 + 0.08*snL_alt)*sneakW;
+     tLEX = tLEX*(1-sneakW) + (-1.38 - 0.16*snL_alt)*sneakW;
 
-     const snY = 0.675 + snBob;
-     const snPelvisX = 0.44 + 0.04*snMove;
-     const snSpineX  = 0.25; // deep curved thief hunch across waist...
-     const snChestX  = 0.22; // ...and upper chest!
-     tbY     = tbY*(1-sneakW)     + snY*sneakW;
-     tbX     = tbX*(1-sneakW)     + snPelvisX*sneakW;
-     tbZ     = tbZ*(1-sneakW)     + (-snSway*0.105)*sneakW; // exaggerated deliberate weight shift over planted foot!
-     tbYRot  = tbYRot*(1-sneakW)  + (snSway*0.24)*sneakW;
-     tuPitch = tuPitch*(1-sneakW) + snSpineX*sneakW;
-     tcPitch = tcPitch*(1-sneakW) + snChestX*sneakW;
-     tuYaw   = tuYaw*(1-sneakW)   + (-snSway*0.16)*sneakW;
-     tcYaw   = tcYaw*(1-sneakW)   + (-snSway*0.14)*sneakW;
-     tuRoll  = tuRoll*(1-sneakW)  + (snSway*0.13)*sneakW;
-     tcRoll  = tcRoll*(1-sneakW)  + (snSway*0.09)*sneakW;
+     tRSX = tRSX*(1-sneakW) + (-0.22 - (tbX+tuPitch)*0.50 + snArmBob*0.75)*sneakW;
+     tRSZ = tRSZ*(1-sneakW) + (-0.54 - 0.06*snR_alt)*sneakW;
+     tREX = tREX*(1-sneakW) + (-1.18 - 0.12*snR_alt)*sneakW;
 
-     // High knee lifts + pointed tip-toe ankles reaching delicately down toward the floor!
-     const snLHX_idle = -1.18 - snPelvisX, snLKX_idle = 1.72;
-     const snRHX_idle = -0.94 - snPelvisX, snRKX_idle = 1.76;
-     const snLHX_walk = (-1.62*snLiftL - 0.42*(1-snLiftL) + 0.48*snBackL) - snPelvisX;
-     const snLKX_walk =  1.42 + 0.78*snLiftL - 0.28*snBackL;
-     const snRHX_walk = (-1.62*snLiftR - 0.42*(1-snLiftR) + 0.48*snBackR) - snPelvisX;
-     const snRKX_walk =  1.42 + 0.78*snLiftR - 0.28*snBackR;
-     const snLHX = snLHX_idle*(1-snMove) + snLHX_walk*snMove;
-     const snLKX = snLKX_idle*(1-snMove) + snLKX_walk*snMove;
-     const snRHX = snRHX_idle*(1-snMove) + snRHX_walk*snMove;
-     const snRKX = snRKX_idle*(1-snMove) + snRKX_walk*snMove;
-     // Plantarflexed tip-toe foot angle (+0.54 rad when lifted high, softly flat/toe-down on plant!)
-     const snLFX = (-(snPelvisX + snLHX + snLKX))*(1 - 0.65*snLiftL) + 0.54*snLiftL + 0.26*snBackL;
-     const snRFX = (-(snPelvisX + snRHX + snRKX))*(1 - 0.65*snLiftR) + 0.54*snLiftR + 0.26*snBackR;
-
-     tLHX = tLHX*(1-sneakW) + snLHX*sneakW;
-     tLHZ = tLHZ*(1-sneakW) + (0.14*(1-snMove) + 0.08*snMove)*sneakW;
-     tLKX = tLKX*(1-sneakW) + snLKX*sneakW;
-     tLFX = tLFX*(1-sneakW) + snLFX*sneakW;
-     tLFY = tLFY*(1-sneakW) + (0.18*(1-snMove))*sneakW;
-
-     tRHX = tRHX*(1-sneakW) + snRHX*sneakW;
-     tRHZ = tRHZ*(1-sneakW) + (-0.14*(1-snMove) - 0.08*snMove)*sneakW;
-     tRKX = tRKX*(1-sneakW) + snRKX*sneakW;
-     tRFX = tRFX*(1-sneakW) + snRFX*sneakW;
-     tRFY = tRFY*(1-sneakW) + (-0.18*(1-snMove))*sneakW;
-
-     // Elbows tucked & sharply bent for stealth balance, subtle opposite tip-toe hand bob!
-     const snArmBob = Math.sin(ph)*0.22*snMove;
-     tLSX = tLSX*(1-sneakW) + (-0.42 - (snPelvisX+snSpineX)*0.65 + snArmBob)*sneakW;
-     tLSZ = tLSZ*(1-sneakW) + (0.60 + 0.08*snLiftR)*sneakW;
-     tLEX = tLEX*(1-sneakW) + (-1.42 - 0.14*snLiftR)*sneakW;
-
-     tRSX = tRSX*(1-sneakW) + (-0.34 - (snPelvisX+snSpineX)*0.60 - snArmBob)*sneakW;
-     tRSZ = tRSZ*(1-sneakW) + (-0.62 - 0.08*snLiftL)*sneakW;
-     tREX = tREX*(1-sneakW) + (-1.30 - 0.12*snLiftL)*sneakW;
-
-     // Head tilted UP peering slyly ahead & scanning side-to-side!
-     thX  = thX*(1-sneakW)  + (-(snPelvisX + snSpineX + snChestX)*0.94 + 0.06)*sneakW;
-     thY  = thY*(1-sneakW)  + (Math.sin(t*1.35)*0.18 - snSway*0.18)*sneakW;
-     thZ  = thZ*(1-sneakW)  + (-snSway*0.12)*sneakW;
-     tEarP = tEarP*(1-sneakW) + (0.18 + Math.sin(ph*2)*0.06*snMove)*sneakW;
+     thX  = thX*(1-sneakW)  + (-(tbX + tuPitch + tcPitch)*0.94 + 0.08)*sneakW;
+     thY  = thY*(1-sneakW)  + (Math.sin(t*1.35)*0.12 - Math.cos(ph)*0.14*snMove*snDirFwd - snDirLeft*0.16*snMove)*sneakW;
+     thZ  = thZ*(1-sneakW)  + (-Math.sin(ph)*0.08*snMove)*sneakW;
+     tEarP = tEarP*(1-sneakW) + (0.16 + Math.sin(ph*2)*0.05*snMove)*sneakW;
    }
  }
 
@@ -2735,13 +2767,13 @@ function resolveWalls(){
  if(P.grounded && nav.mode==='none' && P.rollT<=0 && (P.skidT>0 || P.pivotT>0)){
    const skW = Math.min(1, Math.max(P.skidT/0.24, P.pivotT/0.22));
    const isPiv = P.pivotT > 0;
-   tbY -= 0.14*skW;
-   tbX = tbX*(1-skW) + (isPiv ? 0.32 : 0.16)*skW;
-   tuPitch -= (isPiv ? 0.12 : 0.24)*skW;
+   tbY = tbY*(1-skW) + 0.60*skW;
+   tbX = tbX*(1-skW) + (isPiv ? 0.30 : 0.22)*skW;
+   tuPitch -= (isPiv ? 0.10 : 0.20)*skW;
    tuYaw += (isPiv ? P.pivotDir*0.55 : -0.34)*skW;
-   tbZ += (isPiv ? -P.pivotDir*0.26 : 0.08)*skW;
-   tLHX = tLHX*(1-skW) + (-1.18 - tbX)*skW; tLKX = tLKX*(1-skW) + 1.02*skW; tLFX = tLFX*(1-skW) + (-0.28)*skW;
-   tRHX = tRHX*(1-skW) + (-0.52 - tbX)*skW; tRKX = tRKX*(1-skW) + 1.72*skW;
+   tbZ += (isPiv ? -P.pivotDir*0.24 : 0.07)*skW;
+   tLHX = tLHX*(1-skW) + (-1.693)*skW; tLKX = tLKX*(1-skW) + 1.603*skW; tLFX = tLFX*(1-skW) + (-0.309)*skW;
+   tRHX = tRHX*(1-skW) + (-0.736)*skW; tRKX = tRKX*(1-skW) + 1.849*skW; tRFX = tRFX*(1-skW) + (-1.332)*skW;
    tLSX = tLSX*(1-skW) + (-0.42 - tbX)*skW; tLSZ = tLSZ*(1-skW) + 0.96*skW; tLEX = tLEX*(1-skW) - 0.52*skW;
    tRSX = tRSX*(1-skW) + ( 0.18 - tbX)*skW; tRSZ = tRSZ*(1-skW) - 0.88*skW;
  }
@@ -2983,8 +3015,8 @@ function resolveWalls(){
      leg.knee.rotation.x = leg.knee.rotation.x*(1-activeW) + ikK*activeW;
      leg.foot.rotation.x = leg.foot.rotation.x*(1-activeW) + ikF*activeW;
    };
-   const stL = idleW + (1-idleW)*smoothstep(-0.15, 0.45, Math.sin(ph + 0.55))*0.75;
-   const stR = idleW + (1-idleW)*smoothstep(-0.15, 0.45, Math.sin(ph + Math.PI + 0.55))*0.75;
+   const stL = idleW + (1-idleW)*smoothstep(-0.15, 0.45, -Math.sin(ph))*0.75;
+   const stR = idleW + (1-idleW)*smoothstep(-0.15, 0.45, -Math.sin(ph + Math.PI))*0.75;
    solveLegIK(legL, _hL, _fL, J.ikOffL, stL);
    solveLegIK(legR, _hR, _fR, J.ikOffR, stR);
  } else {
@@ -3135,26 +3167,30 @@ function resolveWalls(){
      tgtY = nav.grinding ? -0.95 : (-0.88 + Math.sin(ph)*0.16*gait);
      tgtS = 0.34; tgtSl = 0.24;
    } else {
-     const swCane = Math.sin(ph + Math.PI)*k*gait;
-     const idleP = 1.24 + 0.05*alertShift, idleY = 0.12, idleS = 0.30, idleSl = 0.24;
-     const runP  = 1.28*(1-n) + 1.48*n + swCane*0.30;
-     const runY  = 0.10 + swCane*0.18;
-     const runS  = 0.26*(1-n) + 0.22*n;
+     const swCane  = Math.cos(ph)*k*gait;
+     const caneMid = (1 - Math.cos(ph)*Math.cos(ph))*k*gait;
+     // Continuous branch across Idle / Sneak / Walk / Run / Air (zero 180° flip!):
+     // Idle opens hook inward (+X); Walk/Run sweeps cane forward-right with hook arch cleanly UP & INWARD (zero floor clip!)
+     const idleP = -0.42 - 0.04*alertShift, idleY = 0.96, idleS = 0.39, idleSl = 0.16;
+     const runP  = 0.80*(1-n) + (1.00 - swCane*0.50 - caneMid*0.52)*n;
+     const runY  = -0.48*(1-n) + (-0.44 - swCane*0.12)*n;
+     const runS  = 0.62*(1-n) + (0.68 + swCane*0.10)*n;
      let gndP  = runP*(1-idleW) + idleP*idleW;
      let gndY  = runY*(1-idleW) + idleY*idleW;
      let gndS  = runS*(1-idleW) + idleS*idleW;
      if(sneakW > 0.01){
-       // Poised low-angle compact cane carry during Sly 2 tip-toe sneak!
-       gndP = gndP*(1-sneakW) + (1.36 + Math.sin(ph)*0.08)*sneakW;
-       gndY = gndY*(1-sneakW) + (-0.52)*sneakW;
-       gndS = gndS*(1-sneakW) + (0.20)*sneakW;
+       const snMoveC = smoothstep(0.08, 0.55, sp);
+       // Tucked neatly back-right behind Sly's shoulder/hip with golden hook facing inward!
+       gndP = gndP*(1-sneakW) + (-0.62 - Math.cos(ph)*0.07*snMoveC)*sneakW;
+       gndY = gndY*(1-sneakW) + (0.88)*sneakW;
+       gndS = gndS*(1-sneakW) + (0.39)*sneakW;
      }
      // Raised golden cane silhouette during "Arms-Up Y" jump takeoff, settling cleanly on descent!
-     const airP  = (0.48*ascentW + 0.96*(1-ascentW))*(1-flipEnv) + 0.90*flipEnv;
+     const airP  = (-0.46*ascentW - 0.92*(1-ascentW))*(1-flipEnv) - 0.86*flipEnv;
      tgtP  = gndP*(1-aw) + airP*aw;
-     tgtY  = gndY*(1-aw) + (-0.42*ascentW - 0.26*(1-ascentW))*aw;
-     tgtS  = gndS*(1-aw) + 0.24*aw;
-     tgtSl = (0.19*(1-idleW) + idleSl*idleW)*(1-aw) + 0.22*aw;
+     tgtY  = gndY*(1-aw) + (1.12*ascentW + 1.26*(1-ascentW))*aw;
+     tgtS  = gndS*(1-aw) + (0.39)*aw;
+     tgtSl = ((0.14*(1-n) + 0.16*n)*(1-idleW) + idleSl*idleW)*(1-aw) + 0.18*aw;
    }
 
    if(P.diving){
@@ -3267,8 +3303,11 @@ function resolveWalls(){
 
  // --- CONTINUOUS SMOOTH STRIPED TAIL PHYSICS ---
  const safeTurn = Number.isFinite(turn) ? turn : 0;
- const inY = Math.max(-0.95,Math.min(0.95,-safeTurn*0.08)) + Math.sin(t*1.9)*(0.09 + 0.14*(idleW+(onSpire||onRail?1:0))) + Math.sin(ph*0.5)*0.22*k*(1-aw) - stillSwingTorque*0.38;
- const inP = -P.vel.y*0.045 - k*0.22 + Math.sin(t*2.3)*0.045 - flipEnv*0.48 + (onSpire?0.22:0) - (onPipe||onLedge?0.55:0) + (P.gliding||onHang?0.16:0);
+ const grindStream = (onRail && nav.grinding) ? Math.min(1, sp / 20.0) : 0;
+ const crouchTailComp = (!onPipe && !onLedge && !onSpire) ? -Math.max(0, J.bX)*(0.34*(1-k) + 0.16*k) : 0;
+ const rootTailComp = (!onPipe && !onLedge && !onSpire) ? -Math.max(0, J.bX - 0.34)*0.82*Math.min(1, k + aw*0.35) : 0;
+ const inY = Math.max(-0.95,Math.min(0.95,-safeTurn*0.08)) + Math.sin(t*1.9)*(0.09 + 0.14*(idleW+(onSpire||onRail?1:0))) - Math.cos(ph*0.5)*0.20*k*(1-aw) - stillSwingTorque*0.42;
+ const inP = crouchTailComp - P.vel.y*0.045 - k*(0.20 - 0.10*n) - grindStream*0.26 + Math.sin(t*2.3)*0.045 - flipEnv*0.48 + (onSpire?0.22:0) - (onPipe||onLedge?0.55:0) + (P.gliding||onHang?0.16:0) + Math.abs(stillSwingTorque)*0.14;
  for(let i=0;i<NT;i++){
   const N=tailNodes[i];
   if(!Number.isFinite(N.u)) N.u=0;
@@ -3276,7 +3315,7 @@ function resolveWalls(){
   const py=i?tailNodes[i-1].u:inY, pp=i?tailNodes[i-1].w:inP, r=1-Math.exp(-(13.5-i*.85)*dt);
   N.u+=(py-N.u)*r; N.w+=(pp-N.w)*r;
  }
- updateTailMesh(Math.min(1, k + aw*0.45));
+ updateTailMesh(Math.min(1, k + aw*0.45), rootTailComp);
 
 
     G.frameMeta.sp = sp;
