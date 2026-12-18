@@ -21,18 +21,18 @@ function roofWithVault(rx, rz, rw, rd, top, ci, hx, hz, hw, hd, vx, vz, vw, vd, 
   const floorY = top - 5.4;
 
   const fT=0.50;
-  mesh(new T.BoxGeometry(rw, 60, fT), fm, rx, top-30.4, rz - rd/2 + fT/2);
-  mesh(new T.BoxGeometry(rw, 60, fT), fm, rx, top-30.4, rz + rd/2 - fT/2);
-  mesh(new T.BoxGeometry(fT, 60, rd-fT*2), fm, rx - rw/2 + fT/2, top-30.4, rz);
-  mesh(new T.BoxGeometry(fT, 60, rd-fT*2), fm, rx + rw/2 - fT/2, top-30.4, rz);
+  mesh(new T.BoxGeometry(rw, 60, fT), fm, rx, top-30.4, rz - rd/2 + fT/2, false);
+  mesh(new T.BoxGeometry(rw, 60, fT), fm, rx, top-30.4, rz + rd/2 - fT/2, false);
+  mesh(new T.BoxGeometry(fT, 60, rd-fT*2), fm, rx - rw/2 + fT/2, top-30.4, rz, false);
+  mesh(new T.BoxGeometry(fT, 60, rd-fT*2), fm, rx + rw/2 - fT/2, top-30.4, rz, false);
   mesh(new T.BoxGeometry(rw-0.2, 54, rd-0.2), fm, rx, floorY-27.5, rz, false);
-  [[0,rd/2+.1,rw+.5,.3],[0,-rd/2-.1,rw+.5,.3],[rw/2+.1,0,.3,rd+.5],[-rw/2-.1,0,.3,rd+.5]].forEach(a=>mesh(new T.BoxGeometry(a[2],.22,a[3]),cm,rx+a[0],top+.11,rz+a[1]));
+  [[0,rd/2+.1,rw+.5,.3],[0,-rd/2-.1,rw+.5,.3],[rw/2+.1,0,.3,rd+.5],[-rw/2-.1,0,.3,rd+.5]].forEach(a=>mesh(new T.BoxGeometry(a[2],.22,a[3]),cm,rx+a[0],top+.11,rz+a[1],false));
 
   function addDeckSlab(x0, x1, z0, z1){
     const sw=x1-x0, sd=z1-z0;
     if(sw<0.1 || sd<0.1) return null;
     const cx=(x0+x1)*0.5, cz=(z0+z1)*0.5;
-    mesh(new T.BoxGeometry(sw, 0.44, sd), makeSlateDeckMat(sw, sd), cx, top-0.22, cz);
+    mesh(new T.BoxGeometry(sw, 0.44, sd), makeSlateDeckMat(sw, sd), cx, top-0.22, cz, false);
     const sObj={x:cx, z:cz, hw:sw*0.5, hd:sd*0.5, top, bottom:top-0.75, roof:true};
     solids.push(sObj);
     return sObj;
@@ -54,10 +54,10 @@ function roofWithVault(rx, rz, rw, rd, top, ci, hx, hz, hw, hd, vx, vz, vw, vd, 
 
   const curbM=M(0x646c88,.75);
   const cT=0.22, cH=0.52;
-  mesh(new T.BoxGeometry(hw+cT*2, cH, cT), curbM, hx, top+cH/2, hMinZ-cT/2);
-  mesh(new T.BoxGeometry(hw+cT*2, cH, cT), curbM, hx, top+cH/2, hMaxZ+cT/2);
-  mesh(new T.BoxGeometry(cT, cH, hd), curbM, hMinX-cT/2, top+cH/2, hz);
-  mesh(new T.BoxGeometry(cT, cH, hd), curbM, hMaxX+cT/2, top+cH/2, hz);
+  mesh(new T.BoxGeometry(hw+cT*2, cH, cT), curbM, hx, top+cH/2, hMinZ-cT/2, false);
+  mesh(new T.BoxGeometry(hw+cT*2, cH, cT), curbM, hx, top+cH/2, hMaxZ+cT/2, false);
+  mesh(new T.BoxGeometry(cT, cH, hd), curbM, hMinX-cT/2, top+cH/2, hz, false);
+  mesh(new T.BoxGeometry(cT, cH, hd), curbM, hMaxX+cT/2, top+cH/2, hz, false);
   const glassMat=new T.MeshStandardMaterial({color:cfg.tint,emissive:cfg.em,emissiveIntensity:0.62,roughness:0.18,metalness:0.25,transparent:true,opacity:0.84});
   const glassMesh=mesh(new T.BoxGeometry(hw-0.08, 0.24, hd-0.08), glassMat, hx, top+0.44, hz, false);
   const bar1=new T.Mesh(new T.BoxGeometry(hw-0.12, 0.28, 0.08), curbM);
@@ -181,15 +181,15 @@ function roofWithVault(rx, rz, rw, rd, top, ci, hx, hz, hw, hd, vx, vz, vw, vd, 
 }
 
 roofWithVault(-46, 20, 20, 22, 4.2, 4,  -42.5, 24.5, 4.2, 3.4,  -43.5, 23.0, 11.0, 11.0, {
-  name:'Le Château Laser Vault', tint:0xdf72ff, em:0x58146e, wallCol:0x2b153d, floorCol:0x1b102c, trimCol:0xf058ff, laserCol:0xff2858,
+  name:'Le Château Laser Vault', tint:0xdf72ff, em:0x58146e, wallCol:0x2b153d, floorCol:0x1b102c, trimCol:0xf058ff, laserCol:0xff1828,
   safeX:-46.8, safeZ:19.2, laserType:'rotCross', laserSpd:1.10
 });
 roofWithVault( 45, 32, 20, 20, 6.4, 3,   40.5, 27.5, 4.2, 3.6,   42.5, 29.5, 11.0, 11.0, {
-  name:'Opera House Vault', tint:0x7ee6c4, em:0x145044, wallCol:0x163638, floorCol:0x102428, trimCol:0x58ffb8, laserCol:0xff3844,
+  name:'Opera House Vault', tint:0x7ee6c4, em:0x145044, wallCol:0x163638, floorCol:0x102428, trimCol:0x58ffb8, laserCol:0xff1c2c,
   safeX: 46.2, safeZ:33.2, laserType:'sweep'
 });
 roofWithVault(  0,-186,22, 20,29.0, 1,    0.0,-181.6, 4.0, 2.6,    0.0,-183.5, 12.0, 10.6, {
-  name:"Tour d'Or Royal Vault", tint:0xffe488, em:0x5a4010, wallCol:0x242848, floorCol:0x181c36, trimCol:0xffdc58, laserCol:0xff3048,
+  name:"Tour d'Or Royal Vault", tint:0xffe488, em:0x5a4010, wallCol:0x242848, floorCol:0x181c36, trimCol:0xffdc58, laserCol:0xff1828,
   safeX: 0.0, safeZ:-187.2, laserType:'combo', isCitadel:true
 });
 
@@ -419,8 +419,8 @@ scene.add(vaultBeam);
   // 6. 4-STAGE COOPER VAULT INTERIOR LASER GAUNTLET!
   const lasers=[];
   const emitM=M(0x22263c, .42, .62), railTrackM=M(0x3a405c, .5, .5);
-  const laserRedM  = new T.MeshBasicMaterial({color:0xff2850,transparent:true,opacity:0.90,blending:T.AdditiveBlending});
-  const laserCyanM = new T.MeshBasicMaterial({color:0x42ecff,transparent:true,opacity:0.86,blending:T.AdditiveBlending});
+  const laserRedM  = new T.MeshBasicMaterial({color:0xff1828,transparent:true,opacity:0.90,blending:T.AdditiveBlending});
+  const laserCyanM = new T.MeshBasicMaterial({color:0xff2434,transparent:true,opacity:0.88,blending:T.AdditiveBlending});
 
   const addSweepZ=(iy, minZ, maxZ, spd, ph, mat=laserRedM)=>{
     for(const sx of [inX0+0.12, inX1-0.12]){
@@ -461,7 +461,7 @@ scene.add(vaultBeam);
   };
 
   const addPulseBarrier=(px, py, pz, len, period, phase)=>{
-    const pMat = new T.MeshBasicMaterial({color:0xff2850,transparent:true,opacity:0.9,blending:T.AdditiveBlending});
+    const pMat = new T.MeshBasicMaterial({color:0xff1828,transparent:true,opacity:0.9,blending:T.AdditiveBlending});
     const grp=new T.Group(); grp.position.set(px, py, pz); cvGrp.add(grp);
     const bm=new T.Mesh(new T.CylinderGeometry(0.062,0.062,len,8), pMat); bm.rotation.z=Math.PI/2; grp.add(bm);
     for(const sd of [-1,1]){
@@ -504,7 +504,7 @@ scene.add(vaultBeam);
 
   // 7. EXTERIOR FORECOURT LASER PARKOUR APPROACH (2 Pulsing Laser Gates on Cooper Vault Forecourt Plaza!)
   const addExtPulse=(px, py, pz, len, period, phase)=>{
-    const pMat = new T.MeshBasicMaterial({color:0xff3458,transparent:true,opacity:0.9,blending:T.AdditiveBlending});
+    const pMat = new T.MeshBasicMaterial({color:0xff1828,transparent:true,opacity:0.9,blending:T.AdditiveBlending});
     const grp=new T.Group(); grp.position.set(px, py, pz); world.add(grp);
     const bm=new T.Mesh(new T.CylinderGeometry(0.068,0.068,len,8), pMat); bm.rotation.z=Math.PI/2; grp.add(bm);
     for(const sd of [-1,1]){
@@ -636,7 +636,7 @@ scene.add(vaultBeam);
 
   // 6. 2 Rhythmic Mid-Shaft Clockwork Sweeping Lasers!
   const lasers=[];
-  const emitM=M(0x22263c,.42,.62), laserMat=new T.MeshBasicMaterial({color:0xff3058,transparent:true,opacity:0.88,blending:T.AdditiveBlending});
+  const emitM=M(0x22263c,.42,.62), laserMat=new T.MeshBasicMaterial({color:0xff1828,transparent:true,opacity:0.90,blending:T.AdditiveBlending});
   for(const [iy, spd, ph] of [[0.2, 1.20, 0.0], [8.6, 1.35, 2.0]]){
     const grp=new T.Group(); grp.position.set(cx, iy, cz); cwGrp.add(grp);
     const len = 13.2;
@@ -830,7 +830,7 @@ const museumArtifacts = [];
 
   // 7. 2 Sweeping Museum Security Lasers (lower gallery & upper mezzanine)
   const lasers=[];
-  const emitM=M(0x22263c,.42,.62), laserMat=new T.MeshBasicMaterial({color:0xff2850,transparent:true,opacity:0.88,blending:T.AdditiveBlending});
+  const emitM=M(0x22263c,.42,.62), laserMat=new T.MeshBasicMaterial({color:0xff1828,transparent:true,opacity:0.90,blending:T.AdditiveBlending});
   for(const [iy, minZ, maxZ, spd, ph] of [[floorY+0.88, -32.2, -23.4, 1.15, 0.0], [mezY+0.88, -34.2, -31.6, 1.25, 1.7]]){
     const grp=new T.Group(); grp.position.set(cx, iy, (minZ+maxZ)*0.5); mGrp.add(grp);
     const len = 13.0;

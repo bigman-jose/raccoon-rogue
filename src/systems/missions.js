@@ -257,7 +257,12 @@ const _elSpdFx=$('speedFx'), _elSlyM=$('slyMeter'), _elHpArc=$('slyHpArc'), _elJ
  }
  for(const cn of cannons){
    if(cn.cd > 0) cn.cd = Math.max(0, cn.cd - dt);
-   if(cn.recoilT > 0){
+   const charging = P.nav.mode==='cannon' && P.nav.obj===cn;
+   if(charging){
+     const cu = 1 - Math.max(0, P.nav.snapT) / Math.max(1e-4, P.nav.snapDur);
+     const pulse = Math.sin(cu * Math.PI * 5) * 0.06 + cu * 0.14;
+     cn.barrelG.scale.set(1 + pulse, 1 - pulse*0.55, 1 + pulse);
+   } else if(cn.recoilT > 0){
      cn.recoilT = Math.max(0, cn.recoilT - dt);
      const rw = Math.sin((cn.recoilT/0.42)*Math.PI);
      cn.barrelG.scale.set(1 + rw*0.18, 1 - rw*0.26, 1 + rw*0.18);
@@ -440,7 +445,8 @@ const _elSpdFx=$('speedFx'), _elSlyM=$('slyMeter'), _elHpArc=$('slyHpArc'), _elJ
    const reach = 7.4;
    sl.px = sl.sx + Math.sin(yaw)*reach;
    sl.pz = sl.sz + Math.cos(yaw)*reach;
-   sl.pool.position.set(sl.px, sl.sy + 0.06, sl.pz);
+   sl.pool.position.set(sl.px, sl.sy + 0.045, sl.pz);
+   sl.pool.rotation.y = yaw;
    if(sl.alertCd > 0) sl.alertCd -= dt;
    const inBeam = !P.stealthed && !P.bino && P.invulnT<=0 && Math.abs(P.pos.y - sl.sy) < 2.2 && Math.hypot(P.pos.x - sl.px, P.pos.z - sl.pz) < 2.35;
    if(inBeam){
@@ -456,7 +462,7 @@ const _elSpdFx=$('speedFx'), _elSlyM=$('slyMeter'), _elHpArc=$('slyHpArc'), _elJ
        }
      }
    } else {
-     sl.coneM.color.setHex(0xffd86a); sl.poolM.color.setHex(0xffd86a);
+     sl.coneM.color.setHex(0xffdc6e); sl.poolM.color.setHex(0xffdc6e);
    }
  }
 
@@ -530,8 +536,8 @@ const _elSpdFx=$('speedFx'), _elSlyM=$('slyMeter'), _elHpArc=$('slyHpArc'), _elJ
          const warnBeam = cyc >= 0.25 && cyc < 0.45;
          ls.activeNow = onBeam;
          ls.mesh.children[0].visible = onBeam || warnBeam;
-         if(warnBeam){ls.mat.color.setHex(0xffb838); ls.mat.opacity = 0.22 + 0.18*Math.sin(t*36);}
-         else if(onBeam){ls.mat.color.setHex(0xff2850); ls.mat.opacity = 0.90;}
+         if(warnBeam){ls.mat.color.setHex(0xff2a38); ls.mat.opacity = 0.22 + 0.16*Math.sin(t*36);}
+         else if(onBeam){ls.mat.color.setHex(0xff1424); ls.mat.opacity = 0.92;}
          const slyTopL = P.pos.y + (P.ballRoll ? 0.86 : ((P.sneaking || P.rollT > 0) ? 1.10 : 1.55));
          if(inside && onBeam && Math.abs(P.pos.x - ls.cx) < ls.halfLen && Math.abs(P.pos.z - ls.cz) < 0.36 && P.pos.y < ls.y + 0.15 && slyTopL > ls.y - 0.15){
            hitLaser = true;
@@ -561,8 +567,8 @@ const _elSpdFx=$('speedFx'), _elSlyM=$('slyMeter'), _elHpArc=$('slyHpArc'), _elJ
    const onB = cyc >= 0.46, warnB = cyc >= 0.26 && cyc < 0.46;
    el.activeNow = onB;
    el.mesh.children[0].visible = onB || warnB;
-   if(warnB){el.mat.color.setHex(0xffbe42); el.mat.opacity = 0.24 + 0.18*Math.sin(t*36);}
-   else if(onB){el.mat.color.setHex(0xff3058); el.mat.opacity = 0.90;}
+   if(warnB){el.mat.color.setHex(0xff2a38); el.mat.opacity = 0.22 + 0.16*Math.sin(t*36);}
+   else if(onB){el.mat.color.setHex(0xff1424); el.mat.opacity = 0.92;}
    const slyTopE = P.pos.y + (P.ballRoll ? 0.86 : ((P.sneaking || P.rollT > 0) ? 1.10 : 1.55));
    if(onB && el.hitCd <= 0 && P.invulnT <= 0 && P.hurtCd <= 0 && !P.bino && Math.abs(P.pos.x - el.cx) < el.halfLen && Math.abs(P.pos.z - el.cz) < 0.38 && P.pos.y < el.y + 0.16 && slyTopE > el.y - 0.16){
      el.hitCd = 1.1;
@@ -1073,7 +1079,7 @@ const _elSpdFx=$('speedFx'), _elSlyM=$('slyMeter'), _elHpArc=$('slyHpArc'), _elJ
 
  // --- ZERO-CHURN CACHED HUD ---
  const jbLbl = onLedge ? 'MANTLE' : 'JUMP';
- if(_hudC.jb!==jbLbl){_hudC.jb=jbLbl; jb.textContent=jbLbl;}
+ if(_hudC.jb!==jbLbl){_hudC.jb=jbLbl; jb.setAttribute('aria-label', jbLbl);}
  const gTxt = '● ' + P.gold;
  if(_hudC.gold!==gTxt){_hudC.gold=gTxt; _elGold.textContent=gTxt;}
  const stRank = P.styleCombo>=22?' ★':(P.styleCombo>=16?' S':(P.styleCombo>=12?' A':(P.styleCombo>=8?' B':(P.styleCombo>=5?' C':' D'))));
@@ -1092,9 +1098,9 @@ const _elSpdFx=$('speedFx'), _elSlyM=$('slyMeter'), _elHpArc=$('slyHpArc'), _elJ
    if(_hudC.lb!==lbH){_hudC.lb=lbH; _elLure.innerHTML=lbH;}
  }
  const pipeBoostSpd = onPipe ? Math.abs(nav.climbVel) : 0;
- const navLabel = nav.mode==='wall' ? (nav.wallPeek ? 'Corner Peek' : 'Wall Sneak') : (nav.mode==='barrel' ? 'Barrel Stealth' : (canePulling ? 'Cane Hook!' : (nav.mode==='takedown' ? 'Dive Takedown!' : (onBar ? 'Pole Spin!' : (onHook ? 'Lamp Swing!' : (onSpire ? 'Spire Perch' : (onRail ? (nav.grinding?'Boot Slide':'Tightrope') : (onHang ? (Math.abs(nav.obj.dir.y)>0.04?'Cane Zipline':(Math.abs(nav.pendAng)>0.16?'Wire Swing':'Cane Hang')) : (onPipe ? (nav.climbVel < -10.5 ? 'Power Slide!' : (nav.climbVel < -0.8 ? 'Pipe Slide' : (nav.climbVel > 9.5 ? 'Pipe Boost!' : 'Climbing Pipe'))) : (onLedge ? (nav.cornerT>0?'Corner Wrap':(nav.shimmyDir?'Ledge Shimmy':'Ledge Hang')) : (onMantle ? 'Mantling' : (P.gliding ? (P.upg.glider?'Turbo Glide':'Paragliding') : ''))))))))))));
+ const navLabel = nav.mode==='cannon' ? 'Cannon Fuse' : (nav.mode==='wall' ? (nav.wallPeek ? 'Corner Peek' : 'Wall Sneak') : (nav.mode==='barrel' ? 'Barrel Stealth' : (canePulling ? 'Cane Hook!' : (nav.mode==='takedown' ? 'Dive Takedown!' : (onBar ? 'Pole Spin!' : (onHook ? 'Lamp Swing!' : (onSpire ? 'Spire Perch' : (onRail ? (nav.grinding?'Boot Slide':(G.rbHeld && sp>6.5 ? 'Wire Sprint':'Tightrope')) : (onHang ? (Math.abs(nav.obj.dir.y)>0.04?'Cane Zipline':(Math.abs(nav.pendAng)>0.16?'Wire Swing':'Cane Hang')) : (onPipe ? (nav.climbVel < -10.5 ? 'Power Slide!' : (nav.climbVel < -0.8 ? 'Pipe Slide' : (nav.climbVel > 9.5 ? 'Pipe Boost!' : 'Climbing Pipe'))) : (onLedge ? (nav.cornerT>0?'Corner Wrap':(nav.shimmyDir?'Ledge Shimmy':'Ledge Hang')) : (onMantle ? 'Mantling' : (P.gliding ? (G.rbHeld ? 'Turbo Dash' : (P.upg.glider?'Turbo Glide':'Paragliding')) : '')))))))))))));
  const atkLabel = upAtk ? 'Up-Hit' : (P.atk>0 && P.atkSpin ? 'Cane Cyclone!' : (P.atk>0 && P.atkSpike ? 'Slam Spike!' : (airAtk ? 'Air Slash' : (gndAtk ? (isFinisher ? 'Slam!' : (isBackhand ? 'Backhand' : 'Swing')) : ''))));
- const speedOp = (!P.bino && (isSlidingNow || P.gliding || P.ballRoll || (pipeBoostSpd > 10.5) || (!P.grounded && sp > 13.0))) ? Math.min(0.92, Math.max(pipeBoostSpd > 10.5 ? (pipeBoostSpd - 10.0)/13.0 : 0, (sp - 12.2)/8.5)) : 0;
+ const speedOp = (!P.bino && (isSlidingNow || P.gliding || P.ballRoll || (onRail && !nav.grinding && G.rbHeld && sp > 9.5) || (pipeBoostSpd > 10.5) || (!P.grounded && sp > 13.0))) ? Math.min(0.92, Math.max(pipeBoostSpd > 10.5 ? (pipeBoostSpd - 10.0)/13.0 : 0, (P.gliding && G.rbHeld) ? 0.52 : 0, (sp - 12.2)/8.5)) : 0;
  _elSpdFx.style.opacity = speedOp > 0.02 ? speedOp.toFixed(2) : '0';
  const snStrafing = P.sneakW > 0.45 && sp > 0.25 && ((P.vel.x*Math.sin(P.face) + P.vel.z*Math.cos(P.face))/sp) < 0.35;
  const sTxt = (P.bino ? 'Binocucom' : (P.ballRoll ? (sp>20 ? 'Turbo Ball!' : 'Ball Roll!') : (P.rollT>0 ? (P.upg.roll?'Shadow Roll!':'Dodge Roll') : (P.diving ? 'Dive-Slam!' : (atkLabel || navLabel || (P.pivotT>0 ? 'Pivot Turn!' : (P.skidT>0 ? 'Skid Stop' : (P.stealthed ? 'Smoke Stealth' : (P.shadowCover ? 'Shadow Sneak' : (!P.grounded?(P.jumps>=3?'Triple Jump!':(P.jumps===2?'Double jump':P.vel.y>0?'Jumping':'Falling')):(P.sneakW>0.45?(snStrafing?'Sneak Strafe':(sp>0.2?'Sneaking':'Sneak Crouch')):(mag?(sp>5.6?'Running':'Walking'):'Idle'))))))))))));

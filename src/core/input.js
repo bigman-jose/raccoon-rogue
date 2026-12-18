@@ -12,7 +12,7 @@ function jMove(e){const q=jEl.getBoundingClientRect();JR=q.width*.35;let dx=e.cl
 function jEnd(e){if(e.pointerId!==jPid)return;jPid=null;joy.x=joy.y=0;stick.style.transform='translate(0,0)';jEl.classList.remove('on')}
 jEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(jPid!==null)return;jPid=e.pointerId;jEl.classList.add('on');jMove(e)});
 
-const padEl=$('pad'), gb=$('glide'), swBtn=$('swing'), upBtn=$('upHit'), actBtnEl=$('act'), jb=$('jump');
+const padEl=$('pad'), gb=$('glide'), swBtn=$('swing'), upBtn=$('upHit'), rbBtn=$('rbBtn'), actBtnEl=$('act'), jb=$('jump');
 function startRollHold(){G.rollHeld=true; G.rollHoldT=0; G.pressGlide();}
 function endRollHold(){
   G.rollHeld=false; G.rollHoldT=0;
@@ -26,6 +26,8 @@ function startSwingHold(){G.swingHeld=true; G.swingHoldT=0; G.pressSwing();}
 function endSwingHold(){G.swingHeld=false; G.swingHoldT=0; swBtn.classList.remove('charging');}
 function startUseHold(){G.useHeld=true; G.interact();}
 function endUseHold(){G.useHeld=false;}
+function startRbHold(){G.rbHeld=true;}
+function endRbHold(){G.rbHeld=false; rbBtn.classList.remove('down','on');}
 
 // Bulletproof Simultaneous Multi-Touch `#pad` + Window-Tracked Releases (zero iPadOS capture conflicts, instant response, passes outer touches to camera!)
 const padBtns=[
@@ -33,7 +35,8 @@ const padBtns=[
   {el:swBtn,    down:startSwingHold,up:endSwingHold},
   {el:actBtnEl, down:startUseHold,  up:endUseHold},
   {el:gb,       down:startRollHold, up:endRollHold},
-  {el:upBtn,    down:()=>G.pressUpHit(),    up:null}
+  {el:upBtn,    down:()=>G.pressUpHit(),    up:null},
+  {el:rbBtn,    down:startRbHold,   up:endRbHold}
 ];
 const padPtrs=new Map();
 function resolvePadButton(e){
@@ -94,7 +97,7 @@ const menuBtn=$('menuBtn'), menuPop=$('menuPop');
 let menuOpen=false;
 function toggleMenu(force){
   menuOpen=(typeof force==='boolean')?force:!menuOpen;
-  if(menuOpen) endUseHold();
+  if(menuOpen){endUseHold(); endRbHold();}
   if(menuPop) menuPop.classList.toggle('open', menuOpen);
   if(menuBtn){
     menuBtn.classList.toggle('on', menuOpen);
@@ -202,6 +205,7 @@ addEventListener('keydown',e=>{
   if(P.tnOpen){if(e.code==='KeyP')G.toggleRain();return}
   if(e.code==='KeyJ'){if(!e.repeat)startSwingHold();return}
   if(e.code==='KeyK'||e.code==='KeyU'){G.pressUpHit();return}
+  if(e.code==='KeyI'){if(!e.repeat){rbBtn.classList.add('down'); startRbHold();}return}
   if(e.code==='KeyF'){if(!e.repeat)startUseHold();return}
   if(e.code==='KeyT'){G.teleportTop();return}
   if(e.code==='KeyV'){G.triggerClueSonar();return}
@@ -227,16 +231,17 @@ addEventListener('keyup',e=>{
   if(e.code==='Space'){G.releaseJump();return}
   if(e.code==='KeyF'){endUseHold();return}
   if(e.code==='KeyJ'){endSwingHold();return}
+  if(e.code==='KeyI'){endRbHold();return}
   if(e.code==='KeyC'||e.code==='ControlLeft'){endRollHold();return}
   const k=KM[e.code];if(k)K[k]=false;
 });
-addEventListener('blur',()=>{for(const k in K)K[k]=false;P.sneakHeld=false;jPid=null;joy.x=joy.y=0;stick.style.transform='translate(0,0)';jEl.classList.remove('on');G.camPid=null;for(const b of padPtrs.values())b.el.classList.remove('down');padPtrs.clear();G.releaseJump();endSwingHold();endRollHold();endUseHold()});
+addEventListener('blur',()=>{for(const k in K)K[k]=false;P.sneakHeld=false;jPid=null;joy.x=joy.y=0;stick.style.transform='translate(0,0)';jEl.classList.remove('on');G.camPid=null;for(const b of padPtrs.values())b.el.classList.remove('down');padPtrs.clear();G.releaseJump();endSwingHold();endRollHold();endUseHold();endRbHold()});
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(pxr());renderer.setSize(innerWidth,innerHeight)});
 
   Object.assign(G, {
-    K, joy, jEl, stick, padEl, gb, swBtn, upBtn, actBtnEl, jb,
-    startRollHold, endRollHold, startSwingHold, endSwingHold, startUseHold, endUseHold,
+    K, joy, jEl, stick, padEl, gb, swBtn, upBtn, rbBtn, actBtnEl, jb,
+    startRollHold, endRollHold, startSwingHold, endSwingHold, startUseHold, endUseHold, startRbHold, endRbHold,
     startCamDrag, moveCamDrag, endCamDrag,
   });
 }

@@ -767,52 +767,78 @@ const hookSaddlePt=G3(caneInner, 0, 0.76, 0.02);
 const gliderGroup=G3(chestVisuals, 0, 0, 0);
 gliderGroup.visible=false;
 const gliderCanopyMesh=(()=>{
-  // Custom painted royal-blue & golden-trimmed cloth wing with the Cooper Clan emblem across the center!
-  const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');
-  const gr=g.createLinearGradient(0,0,0,256);
-  gr.addColorStop(0,'#143ba8');gr.addColorStop(0.5,'#215be6');gr.addColorStop(1,'#163fa8');
-  g.fillStyle=gr;g.fillRect(0,0,512,256);
-  // Golden-yellow wing leading/trailing border trim & structural rib panels
-  g.fillStyle='#e8b61e';
-  g.fillRect(0,0,512,18);g.fillRect(0,238,512,18);
-  g.fillRect(0,0,18,256);g.fillRect(494,0,18,256);
-  g.strokeStyle='#122460';g.lineWidth=4;
-  for(let i=1;i<6;i++){g.beginPath();g.moveTo(i*(512/6),18);g.lineTo(i*(512/6),238);g.stroke();}
-  // Stylized Cooper Clan gold/blue/white raccoon emblem centered on the wing
-  g.save();g.translate(256,128);
-  g.fillStyle='#f0be22';g.strokeStyle='#141222';g.lineWidth=7;g.lineJoin='round';
+  // Authentic blue-and-white Sly Cooper Paraglider with raccoon emblem forming the front nose!
+  // Note: v=0 (canvas bottom y=512) is the front leading edge (+Z); v=1 (canvas top y=0) is the trailing edge (-Z).
+  const c=document.createElement('canvas'); c.width=1024; c.height=512; const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,512,0,0);
+  gr.addColorStop(0,'#f8fbff'); gr.addColorStop(0.62,'#ecf2fb'); gr.addColorStop(1,'#dbe5f4');
+  g.fillStyle=gr; g.fillRect(0,0,1024,512);
+
+  // Clean royal-blue leading-edge border + solid royal-blue nose fairing seamlessly housing the raccoon emblem
+  g.fillStyle='#1338b8';
   g.beginPath();
-  g.moveTo(-66,-68);g.lineTo(-22,-36);g.lineTo(22,-36);g.lineTo(66,-68);
-  g.lineTo(54,-4);g.lineTo(78,20);g.lineTo(42,50);g.lineTo(0,78);
-  g.lineTo(-42,50);g.lineTo(-78,20);g.lineTo(-54,-4);g.closePath();
-  g.fill();g.stroke();
-  g.fillStyle='#1d52d4';
+  g.moveTo(0, 512); g.lineTo(1024, 512);
+  g.lineTo(1024, 444); g.lineTo(660, 460);
+  g.quadraticCurveTo(512, 345, 364, 460);
+  g.lineTo(0, 444);
+  g.closePath(); g.fill();
+  g.fillStyle='#0d2682';
+  g.fillRect(0, 498, 1024, 14);
+
+  // Sleek royal-blue outer wing chevron stripes (stop cleanly clear of the nose emblem)
+  g.fillStyle='#1a44c6';
   g.beginPath();
-  g.moveTo(-50,-48);g.lineTo(-16,-24);g.lineTo(16,-24);g.lineTo(50,-48);
-  g.lineTo(42,-2);g.lineTo(60,14);g.lineTo(0,32);g.lineTo(-60,14);g.lineTo(-42,-2);g.closePath();
+  g.moveTo(0, 402); g.lineTo(355, 424); g.lineTo(355, 386); g.lineTo(0, 360);
+  g.closePath(); g.fill();
+  g.beginPath();
+  g.moveTo(1024, 402); g.lineTo(669, 424); g.lineTo(669, 386); g.lineTo(1024, 360);
+  g.closePath(); g.fill();
+
+  // Crisp thin blue trailing border
+  g.fillStyle='#1338b8';
+  g.fillRect(0, 0, 1024, 14);
+
+  // Sly Cooper Raccoon Emblem positioned squarely AS the front nose of the paraglider (aspect-corrected for 2.72m x 1.07m canopy!)
+  g.save();
+  g.translate(512, 424);
+  g.scale(1.32, -1.68);
+  g.translate(-100, -48);
+  g.lineJoin='miter'; g.lineWidth=13; g.strokeStyle='#0d1122'; g.fillStyle='#ffffff';
+  g.beginPath();
+  g.moveTo(0,0.3); g.lineTo(43,14.2); g.quadraticCurveTo(100,-8.3,157,14.2); g.lineTo(200,0.3);
+  g.lineTo(186.6,28.4); g.lineTo(199.7,38.6); g.quadraticCurveTo(163.5,81,100,95.7);
+  g.quadraticCurveTo(36.5,81,0.3,38.6); g.lineTo(13.4,28.4); g.closePath();
+  g.stroke(); g.fill();
+  g.fillStyle='#1338b8';
+  g.beginPath();
+  g.moveTo(0,0.3); g.lineTo(43,14.2); g.quadraticCurveTo(100,-8.3,157,14.2); g.lineTo(200,0.3);
+  g.lineTo(186.6,28.4); g.lineTo(199.7,38.6); g.quadraticCurveTo(165,69.5,121.5,76.4);
+  g.lineTo(100,67.6); g.lineTo(78.5,76.4); g.quadraticCurveTo(35,69.5,0.3,38.6); g.lineTo(13.4,28.4); g.closePath();
   g.fill();
   g.fillStyle='#ffffff';
-  g.beginPath();g.moveTo(-46,-8);g.lineTo(-10,8);g.lineTo(-40,14);g.closePath();g.fill();
-  g.beginPath();g.moveTo(46,-8);g.lineTo(10,8);g.lineTo(40,14);g.closePath();g.fill();
+  g.beginPath(); g.moveTo(16.1,43.2); g.lineTo(39.5,37.0); g.lineTo(77.2,68.1); g.quadraticCurveTo(44.6,61.3,16.1,43.2); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(183.9,43.2); g.lineTo(160.5,37.0); g.lineTo(122.8,68.1); g.quadraticCurveTo(155.4,61.3,183.9,43.2); g.closePath(); g.fill();
+  g.fillStyle='#1338b8';
+  g.beginPath(); g.moveTo(90.6,79.8); g.quadraticCurveTo(100,77.2,109.4,79.8); g.quadraticCurveTo(104.5,86.2,100,88.2); g.quadraticCurveTo(95.5,86.2,90.6,79.8); g.closePath(); g.fill();
   g.restore();
-  const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;
+
+  const tex=new T.CanvasTexture(c); tex.encoding=T.sRGBEncoding; tex.anisotropy=4;
   const mat=applyMoonRim(new T.MeshToonMaterial({map:tex,gradientMap:celGrad4,side:T.DoubleSide}), 0.34);
 
-  // Curved arched hang-glider wing surface (span X = ±1.36m, chord Z = -0.58..+0.60m, arched smoothly over Sly!)
-  const nx=18, nz=8;
+  // Smooth taut arched delta hang-glider wing (span X = +-1.36m, clean swept nose + smooth tail taper, zero wavy sine bumps!)
+  const nx=24, nz=10;
   const pos=[], uv=[], idx=[];
   for(let iz=0;iz<=nz;iz++){
     const v=iz/nz; // 0 = front leading edge (+Z), 1 = back trailing edge (-Z)
     for(let ix=0;ix<=nx;ix++){
       const u=ix/nx; // 0..1 left to right
       const s=(u-0.5)*2; // -1..+1
+      const a=Math.abs(s);
       const x=s*1.36;
-      // Swept-back delta wing leading edge + subtle bat-like scalloped trailing edge!
-      const leadZ = 0.62 - Math.abs(s)*0.34;
-      const trailZ = -0.52 - Math.abs(s)*0.22 + Math.sin(Math.abs(s)*Math.PI*3)*0.07;
+      const leadZ = 0.65 - Math.pow(a, 1.12)*0.37;
+      const trailZ = -0.50 - a*0.24 + Math.exp(-a*a*7.0)*0.08;
       const z = leadZ*(1-v) + trailZ*v;
-      // Graceful cathedral arch downward toward wingtips + airfoil camber
-      const archY = 1.62 - (s*s)*0.36 + Math.sin(v*Math.PI)*0.09 - v*0.08;
+      const archY = 1.62 - (s*s)*0.34 + Math.sin(v*Math.PI)*0.08 - v*0.07;
       pos.push(x, archY, z);
       uv.push(u, v);
     }
@@ -833,8 +859,8 @@ const gliderCanopyMesh=(()=>{
   canopy.castShadow=true;
   gliderGroup.add(canopy);
 
-  // Dark-iron A-frame harness struts + horizontal grip crossbar landing RIGHT in Sly's raised hands (y=0.995, z=0.196)!
-  const rodMat=M(0x222638,.45,.65);
+  // Sleek royal-blue A-frame harness struts + horizontal grip crossbar landing RIGHT in Sly's raised hands (y=0.995, z=0.196)!
+  const rodMat=M(0x1a3ea8,.40,.45);
   function addRod(ax,ay,az,bx,by,bz,r=0.017){
     const a=new T.Vector3(ax,ay,az), b=new T.Vector3(bx,by,bz);
     const d=b.clone().sub(a), len=d.length();
@@ -843,20 +869,16 @@ const gliderCanopyMesh=(()=>{
     m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0), d.normalize());
     gliderGroup.add(m);
   }
-  // Horizontal grip bar right through his raised gloves (±0.40, 0.995, 0.196)
   addRod(-0.46, 0.995, 0.196,  0.46, 0.995, 0.196, 0.020);
-  // Twin gold hand-grip sleeves
   for(const s of [-1,1]){
-    const grMesh=new T.Mesh(new T.CylinderGeometry(0.025,0.025,0.14,10),goldM);
+    const grMesh=new T.Mesh(new T.CylinderGeometry(0.025,0.025,0.14,10),blueD);
     grMesh.rotation.z=Math.PI/2;grMesh.position.set(s*0.39,0.995,0.196);gliderGroup.add(grMesh);
-    // Struts rising from crossbar up to central keel & outer wing ribs
-    addRod(s*0.42, 0.995, 0.196, s*0.04, 1.62, 0.16, 0.015);
-    addRod(s*0.42, 0.995, 0.196, s*0.86, 1.44, 0.05, 0.013);
-    // Leading edge wing spars
-    addRod(0, 1.61, 0.60, s*1.36, 1.26, 0.28, 0.016);
+    addRod(s*0.42, 0.995, 0.196, s*0.04, 1.61, 0.16, 0.015);
+    addRod(s*0.42, 0.995, 0.196, s*0.86, 1.43, 0.05, 0.013);
+    // Tucked slightly beneath canopy leading edge so zero rod pokes past fabric
+    addRod(0, 1.59, 0.60, s*1.34, 1.245, 0.27, 0.013);
   }
-  // Central keel spine
-  addRod(0, 1.62, 0.60, 0, 1.54, -0.52, 0.017);
+  addRod(0, 1.60, 0.60, 0, 1.52, -0.42, 0.015);
   return canopy;
 })();
 const wingTipL=G3(gliderGroup,  1.34, 1.26, 0.22);
@@ -965,15 +987,16 @@ function updateTailMesh(k, rootPitchComp=0){
   }
   tailGeo.attributes.position.needsUpdate=true;
   tailGeo.computeVertexNormals();
-  tailGeo.computeBoundingSphere();
   tailOutGeo.attributes.position.needsUpdate=true;
-  tailOutGeo.computeBoundingSphere();
 }
 updateTailMesh(0);
 
 // Dynamic Real-Time Sweeping Cane-Tip Ribbon Slash Trail (hugs the exact 3D arc of the golden hook!)
 const TRAIL_MAX=26;
 const trailBuf=[];
+const trailPool=[];
+for(let i=0;i<TRAIL_MAX+4;i++) trailPool.push({i:new T.Vector3(),o:new T.Vector3(),age:0});
+function allocTrailNode(){return trailPool.length?trailPool.pop():{i:new T.Vector3(),o:new T.Vector3(),age:0};}
 const trailTex=(()=>{
   const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');
   // U (x): 0 = leading cane hook edge (bright white-gold), 1 = trailing tail (smooth fade to 0)
@@ -1014,12 +1037,12 @@ trailMesh.frustumCulled=false;
 scene.add(trailMesh);
 const _tIn=new T.Vector3(), _tOut=new T.Vector3();
 
-function clearTrail(){trailBuf.length=0;trailGeo.setDrawRange(0,0);}
+function clearTrail(){while(trailBuf.length)trailPool.push(trailBuf.pop());trailGeo.setDrawRange(0,0);}
 function updateTrail(dt, emitting){
   // Age out old trail samples smoothly (0.14s lifetime)
   for(let i=trailBuf.length-1;i>=0;i--){
     trailBuf[i].age+=dt;
-    if(trailBuf[i].age>0.15) trailBuf.splice(i,1);
+    if(trailBuf[i].age>0.15){trailPool.push(trailBuf[i]); trailBuf.splice(i,1);}
   }
   if(emitting){
     caneInner.updateMatrixWorld(true);
@@ -1029,15 +1052,17 @@ function updateTrail(dt, emitting){
     if(trailBuf.length>0){
       const prev=trailBuf[0];
       if(prev.o.distanceToSquared(_tOut) > 0.08){
-        trailBuf.unshift({
-          i:prev.i.clone().lerp(_tIn,0.5),
-          o:prev.o.clone().lerp(_tOut,0.5),
-          age:dt*0.5
-        });
+        const mid=allocTrailNode();
+        mid.i.copy(prev.i).lerp(_tIn,0.5);
+        mid.o.copy(prev.o).lerp(_tOut,0.5);
+        mid.age=dt*0.5;
+        trailBuf.unshift(mid);
       }
     }
-    trailBuf.unshift({i:_tIn.clone(),o:_tOut.clone(),age:0});
-    if(trailBuf.length>TRAIL_MAX) trailBuf.length=TRAIL_MAX;
+    const hd=allocTrailNode();
+    hd.i.copy(_tIn); hd.o.copy(_tOut); hd.age=0;
+    trailBuf.unshift(hd);
+    while(trailBuf.length>TRAIL_MAX) trailPool.push(trailBuf.pop());
   }
   const n=trailBuf.length;
   if(n<2){trailGeo.setDrawRange(0,0);return;}
@@ -1249,34 +1274,17 @@ const dropRing=new T.Mesh(
 );
 dropRing.rotation.x=-Math.PI/2; dropRing.visible=false; scene.add(dropRing);
 
-// Paraglider Wingtip Air-Stream Trails (2 lightweight ribbon lines!)
-const WT_MAX=16;
+// Wingtip needle lines hidden so paraglider silhouette stays clean & authentic
 function makeWingTrail(){
-  const pos=new Float32Array(WT_MAX*3);
   const g=new T.BufferGeometry();
-  g.setAttribute('position', new T.BufferAttribute(pos,3));
+  g.setAttribute('position', new T.BufferAttribute(new Float32Array(6),3));
   g.setDrawRange(0,0);
-  const m=new T.Line(g, new T.LineBasicMaterial({color:0x9ee8ff,transparent:true,opacity:0.55,blending:T.AdditiveBlending,depthWrite:false}));
-  m.frustumCulled=false; scene.add(m);
+  const m=new T.Line(g, new T.LineBasicMaterial({color:0x9ee8ff,transparent:true,opacity:0}));
+  m.visible=false; m.frustumCulled=false;
   return {mesh:m, geo:g, pts:[]};
 }
 const wingTrailL=makeWingTrail(), wingTrailR=makeWingTrail();
-const _wtTmp=new T.Vector3();
-function updateWingTrail(tr, anchor, dt, emit){
-  for(let i=tr.pts.length-1;i>=0;i--){tr.pts[i].age+=dt; if(tr.pts[i].age>0.26) tr.pts.splice(i,1);}
-  if(emit){
-    anchor.getWorldPosition(_wtTmp);
-    tr.pts.unshift({x:_wtTmp.x, y:_wtTmp.y, z:_wtTmp.z, age:0});
-    if(tr.pts.length>WT_MAX) tr.pts.length=WT_MAX;
-  }
-  const n=tr.pts.length;
-  if(n<2){tr.geo.setDrawRange(0,0);return;}
-  const arr=tr.geo.attributes.position.array;
-  for(let i=0;i<n;i++){arr[i*3]=tr.pts[i].x; arr[i*3+1]=tr.pts[i].y; arr[i*3+2]=tr.pts[i].z;}
-  tr.geo.attributes.position.needsUpdate=true;
-  tr.geo.setDrawRange(0,n);
-  tr.mesh.material.opacity = emit ? 0.56 : Math.max(0, 0.56*(1 - tr.pts[0].age/0.26));
-}
+function updateWingTrail(){}
 
 // Binocucom Clue-Bottle Sonar Visuals (expanding emerald pulse ring + distant bottle sky-beacon!)
 const sonarRing=new T.Mesh(

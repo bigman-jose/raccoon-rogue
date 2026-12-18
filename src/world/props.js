@@ -45,9 +45,9 @@ const smokeTex=(()=>{
 const smokePuffs=[];
 function chimney(x,z,h,base,withSmoke=false){
   block(x,z,1.5,1.5,h,base,0x6e484a);
-  mesh(new T.BoxGeometry(1.72,.22,1.72),M(0x8890ad,.8),x,base+h+0.04,z);
+  mesh(new T.BoxGeometry(1.72,.22,1.72),M(0x8890ad,.8),x,base+h+0.04,z,false);
   for(const [dx,dz] of [[-.32,-.26],[.32,.26],[-.28,.30]]){
-    mesh(new T.CylinderGeometry(.14,.18,.48,8),potM,x+dx,base+h+0.34,z+dz);
+    mesh(new T.CylinderGeometry(.14,.18,.48,8),potM,x+dx,base+h+0.34,z+dz,false);
     mesh(new T.CylinderGeometry(.18,.16,.08,8),potM,x+dx,base+h+0.58,z+dz,false);
   }
   if(withSmoke){
@@ -83,36 +83,7 @@ addAwning( 34.4,3.4,32,7.0,-Math.PI/2,awnTealM);
 addAwning(-56.4,11.6,-52,6.5,Math.PI/2,awnRedM);
 addAwning(  0.0,25.6,-175.4,7.5,0,awnRedM);
 
-// 3. Festive Glowing Parisian Bistro Lantern Strings slung high over courtyards (pure atmosphere, zero clutter!)
-{
-  const bulbGeo=new T.SphereGeometry(0.16,6,6);
-  const bulbMats=[
-    new T.MeshBasicMaterial({color:0xffe07a}),
-    new T.MeshBasicMaterial({color:0xff9c66}),
-    new T.MeshBasicMaterial({color:0x8ce8ff}),
-    new T.MeshBasicMaterial({color:0xf284ff})
-  ];
-  function addLanternString(ax,ay,az,bx,by,bz,sag=1.6,n=7,colMode=0){
-    const pts=[];
-    for(let i=0;i<=n+1;i++){
-      const u=i/(n+1);
-      const px=ax+(bx-ax)*u, pz=az+(bz-az)*u;
-      const py=ay+(by-ay)*u - Math.sin(u*Math.PI)*sag;
-      pts.push(new T.Vector3(px,py,pz));
-      if(i>0 && i<=n){
-        const b=new T.Mesh(bulbGeo, bulbMats[colMode ? (2 + (i%2)) : (i%2)]);
-        b.position.set(px,py-0.16,pz); world.add(b);
-      }
-    }
-    const crv=new T.CatmullRomCurve3(pts);
-    world.add(new T.Mesh(new T.TubeGeometry(crv,14,0.022,5,false),M(0x232538,.6,.4)));
-  }
-  addLanternString(-22,7.5,14,  -37,8.2,14, 1.5, 6, 1); // StartRoof <-> Le Château Neon lanterns!
-  addLanternString( 22,7.5,24,   36,9.5,24, 1.4, 6, 0); // StartRoof <-> Opera warm café lanterns!
-  addLanternString(-12,18.5,-66,-29,17.5,-66,1.6,6, 0); // Roof4 <-> WestClock warm lanterns!
-  addLanternString( 10,29.5,-146,30,27.0,-142,1.8,6,0); // GoalRoof <-> EastSummit warm lanterns!
-  addLanternString(-26,30.0,-166,26,30.0,-166,2.8,9,0); // WestSkyBridge <-> EastSkyBridge festive sky-garland!
-}
+// (Decorative courtyard lantern bulb strings removed for visual declutter)
 
 // 4. LANDMARK A — Glowing Parisian Clocktower Dial with Moving Hands on WestClockTwr (-39, -76, top=20.8)!
 const clockHands=[];
@@ -372,8 +343,33 @@ function spawnLootCoins(x, y, z, count){
 // ---------- 6 Parisian Rooftop Searchlights & Smashable Power Relay Boxes ----------
 const searchlights=[];
 const relayBoxM=M(0x2a3148,.45,.55), relayLedOnM=new T.MeshBasicMaterial({color:0xff4438}), relayLedOffM=new T.MeshBasicMaterial({color:0x32404e});
-const slConeGeo=(()=>{const g=new T.ConeGeometry(2.65, 9.6, 18, 1, true); g.translate(0,-4.8,0); g.rotateX(-Math.PI/2); return g;})();
-const slPoolGeo=(()=>{const g=new T.CircleGeometry(2.45, 20); g.rotateX(-Math.PI/2); return g;})();
+const slConeTex=(()=>{
+  const c=document.createElement('canvas'); c.width=32; c.height=128; const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,0,128);
+  gr.addColorStop(0.00,'rgba(255,255,255,0.92)');
+  gr.addColorStop(0.28,'rgba(255,255,255,0.52)');
+  gr.addColorStop(0.72,'rgba(255,255,255,0.16)');
+  gr.addColorStop(1.00,'rgba(255,255,255,0.0)');
+  g.fillStyle=gr; g.fillRect(0,0,32,128);
+  const t=new T.CanvasTexture(c); t.encoding=T.sRGBEncoding; return t;
+})();
+const slPoolTex=(()=>{
+  const c=document.createElement('canvas'); c.width=128; c.height=128; const g=c.getContext('2d');
+  const rg=g.createRadialGradient(64,64,8,64,64,60);
+  rg.addColorStop(0.00,'rgba(255,255,255,0.88)');
+  rg.addColorStop(0.50,'rgba(255,255,255,0.56)');
+  rg.addColorStop(0.82,'rgba(255,255,255,0.18)');
+  rg.addColorStop(1.00,'rgba(255,255,255,0.0)');
+  g.fillStyle=rg; g.fillRect(0,0,128,128);
+  const t=new T.CanvasTexture(c); t.encoding=T.sRGBEncoding; return t;
+})();
+const slConeGeo=(()=>{
+  const g=new T.CylinderGeometry(0.30, 2.24, 7.36, 24, 6, true);
+  g.translate(0, -3.68, 0);
+  g.rotateX(-Math.PI/2);
+  return g;
+})();
+const slPoolGeo=(()=>{const g=new T.PlaneGeometry(5.1, 5.6); g.rotateX(-Math.PI/2); return g;})();
 const objDiaGeo=new T.OctahedronGeometry(0.42, 0);
 
 function addSearchlight(sx, sy, sz, rx, ry, rz, baseYaw, sweepAmp, sweepSpd){
@@ -383,10 +379,10 @@ function addSearchlight(sx, sy, sz, rx, ry, rz, baseYaw, sweepAmp, sweepSpd){
   const housing=new T.Mesh(new T.CylinderGeometry(0.32,0.22,0.58,10),M(0x30364c,.45,.55)); housing.rotation.x=Math.PI/2; headG.add(housing);
   const lensM=new T.MeshBasicMaterial({color:0xfff0aa});
   const lens=new T.Mesh(new T.CircleGeometry(0.30,10),lensM); lens.position.z=0.30; headG.add(lens);
-  const coneM=new T.MeshBasicMaterial({color:0xffd86a,transparent:true,opacity:0.13,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending});
-  const cone=new T.Mesh(slConeGeo, coneM); cone.position.z=0.28; cone.rotation.x=0.24; headG.add(cone);
-  const poolM=new T.MeshBasicMaterial({color:0xffd86a,transparent:true,opacity:0.20,depthWrite:false,blending:T.AdditiveBlending});
-  const pool=new T.Mesh(slPoolGeo, poolM); pool.position.set(sx, sy+0.06, sz); world.add(pool);
+  const coneM=new T.MeshBasicMaterial({map:slConeTex,color:0xffdc6e,transparent:true,opacity:0.32,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending});
+  const cone=new T.Mesh(slConeGeo, coneM); cone.position.z=0.29; cone.rotation.x=0.232; headG.add(cone);
+  const poolM=new T.MeshBasicMaterial({map:slPoolTex,color:0xffdc6e,transparent:true,opacity:0.46,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+  const pool=new T.Mesh(slPoolGeo, poolM); pool.position.set(sx, sy+0.045, sz); world.add(pool);
 
   // Linked Smashable Security Power Relay Box nearby on the same roof!
   const rg=new T.Group(); rg.position.set(rx, ry, rz); world.add(rg);

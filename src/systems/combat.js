@@ -50,7 +50,7 @@ function startDodgeRoll(){
   P.invulnT = shadow ? 0.44 : 0.28;
   P.atk = 0; P.atkUp = false; P.atkAir = false; P.atkBuf = 0; P.atkBufType = ''; clearTrail();
   P.rollDirX = Math.sin(P.face); P.rollDirZ = Math.cos(P.face);
-  const spd = shadow ? 14.8 : 12.6;
+  const spd = shadow ? 17.5 : 14.8;
   P.vel.x = P.rollDirX * spd; P.vel.z = P.rollDirZ * spd;
   triggerDust(P.pos.x, P.pos.y, P.pos.z, shadow ? 1.25 : 0.9);
   if(shadow){
@@ -504,7 +504,7 @@ function doHit(isShockwave=false){
     if(g.dead || P.hitSet.has(g)) continue;
     const dx=g.pos.x-P.pos.x, dz=g.pos.z-P.pos.z, d=Math.hypot(dx,dz);
     const yDiff=(g.pos.y+0.85)-(P.pos.y+0.85);
-    const canSpike = (!P.atkUp && !isShockwave && g.airborne && g.launchedT > 0);
+    const canSpike = (!P.atkUp && !isShockwave && g.airborne && g.launchedT > 0 && g.launchedFromStealth);
     const hitRange = Math.max(shockRad, (canSpike ? 4.35 : (P.atkUp ? 3.55 : (P.atkAir ? 3.65 : 3.45))) + (g.heavy ? 0.22 : 0));
     const rampPad = P.lastRamp ? 0.55 : 0;
     const yOk = canSpike ? (yDiff > -2.3 && yDiff < 5.0) : (P.atkUp ? (yDiff > -1.6 - rampPad && yDiff < 3.5 + rampPad) : (P.atkAir ? (yDiff > -2.9 && yDiff < 2.9) : (yDiff > -1.9 - rampPad && yDiff < 2.7 + rampPad)));
@@ -533,7 +533,8 @@ function doHit(isShockwave=false){
       // Stealth Back-Strike check (unalerted guard struck from behind -> 2x damage!)
       const gFwdX=Math.sin(g.face), gFwdZ=Math.cos(g.face);
       const behindDot = (P.pos.x - g.pos.x)*gFwdX + (P.pos.z - g.pos.z)*gFwdZ;
-      const isStealth = ((g.alertT <= 0 || P.stealthed) && !g.airborne && (behindDot < 0.15 || P.stealthed));
+      const wasUnalerted = (g.alertT <= 0 || P.stealthed);
+      const isStealth = (wasUnalerted && !g.airborne && (behindDot < 0.15 || P.stealthed));
       const interrupted = (g.heavy && g.atkState==='windup' && (P.atkUp || isSlam));
 
       let dmg = (g.heavy && (isSlam || interrupted)) ? 2 : 1;
@@ -605,7 +606,7 @@ function doHit(isShockwave=false){
         g.alertT = 6.0;
         g.hpGroup.visible = true;
         if(P.atkUp){
-          g.airborne = true; g.launchedT = 1.65; g.vy = 5.4; g.vx = fx_*2.4; g.vz = fz_*2.4; g.stunT = 1.05;
+          g.airborne = true; g.launchedT = 1.65; g.launchedFromStealth = wasUnalerted; g.vy = 5.4; g.vx = fx_*2.4; g.vz = fz_*2.4; g.stunT = 1.05;
         } else {
           g.vx = fx_*4.2; g.vz = fz_*4.2; g.stunT = 0.95;
         }
@@ -616,6 +617,7 @@ function doHit(isShockwave=false){
         // UP-HIT -> Controlled hop + knockback (keeps enemy active/threatening rather than floating defenseless!)
         g.airborne = true;
         g.launchedT = 1.55;
+        g.launchedFromStealth = wasUnalerted;
         g.atkState = 'none';
         if(g.teleRing) g.teleRing.visible = false;
         g.vy = g.heavy ? 4.4 : 5.6;
@@ -999,8 +1001,9 @@ function triggerSlamShockwave(isDive=false){
  if(P.nav.mode==='wall') P.stealthed = true;
  // Wall-Shadow Cover: crouching/creeping slowly right beside a wall, crate, chimney or skylight tightens guard detection!
  P.shadowCover = false;
- if(P.grounded && P.nav.mode==='none' && Math.hypot(P.vel.x, P.vel.z) < 2.65 && P.atk<=0){
-   for(const so of solids){
+ if(P.grounded && P.nav.mode==='none' && Math.hypot(P.vel.x, P.vel.z) < 4.8 && P.atk<=0){
+   const nearby = G.querySolidsBox(P.pos.x-1.2, P.pos.x+1.2, P.pos.z-1.2, P.pos.z+1.2, G._qCombat || (G._qCombat=[]));
+   for(const so of nearby){
      if(so.disabled || so.street || so.top <= P.pos.y + 0.55 || so.bottom >= P.pos.y + 1.55) continue;
      const cx=Math.max(so.x-so.hw, Math.min(so.x+so.hw, P.pos.x));
      const cz=Math.max(so.z-so.hd, Math.min(so.z+so.hd, P.pos.z));

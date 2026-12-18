@@ -101,11 +101,30 @@ const guardAssets=(()=>{
   gTailGeo.rotateX(-Math.PI*0.44);
   const batonGeo=new T.CylinderGeometry(0.036,0.026,0.44,8); batonGeo.rotateX(Math.PI/2); batonGeo.translate(0,0,0.16);
   const lensGeo=new T.CircleGeometry(0.038,8); lensGeo.translate(0,0,0.382);
-  // Translucent Flashlight Vision Cone (6.8m long, 2.3m radius at far end!)
-  const coneGeo=new T.ConeGeometry(2.35, 6.8, 16, 1, true);
-  coneGeo.translate(0, -3.4, 0);
-  coneGeo.rotateX(-Math.PI/2);
-  const discGeo=new T.CircleGeometry(1.75, 16); discGeo.rotateX(-Math.PI/2);
+  // Soft ground-projected flashlight spotlight fan (matches Sly 2 floor light pool with zero floating 3D air cone!)
+  const visionSpotTex=(()=>{
+    const c=document.createElement('canvas'); c.width=128; c.height=128; const ctx=c.getContext('2d');
+    ctx.clearRect(0,0,128,128);
+    // Canvas top (y=6 -> v=1 -> near guard feet) fans smoothly to wide rounded pool at bottom (y=122 -> v=0 -> +7.6m forward)
+    const grad=ctx.createRadialGradient(64, 76, 6, 64, 68, 58);
+    grad.addColorStop(0.0, 'rgba(255,255,255,0.88)');
+    grad.addColorStop(0.55,'rgba(255,255,255,0.58)');
+    grad.addColorStop(0.85,'rgba(255,255,255,0.18)');
+    grad.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+    ctx.fillStyle=grad;
+    ctx.beginPath();
+    ctx.moveTo(57, 6);
+    ctx.quadraticCurveTo(10, 70, 18, 100);
+    ctx.bezierCurveTo(28, 122, 100, 122, 110, 100);
+    ctx.quadraticCurveTo(118, 70, 71, 6);
+    ctx.closePath();
+    ctx.fill();
+    const t=new T.CanvasTexture(c); t.encoding=T.sRGBEncoding; return t;
+  })();
+  const coneGeo=null;
+  const discGeo=new T.PlaneGeometry(5.8, 7.6);
+  discGeo.rotateX(-Math.PI/2);
+  discGeo.translate(0, 0, 3.85);
   const hpPipGeo=new T.BoxGeometry(0.11,0.075,0.04);
   const hpPipSmGeo=new T.BoxGeometry(0.088,0.072,0.04);
   const armorDiaGeo=new T.OctahedronGeometry(0.085,0);
@@ -224,7 +243,7 @@ const guardAssets=(()=>{
     gRed,gRedD,gHeavyRed,gIron,gBrass,gPants,gFur,gFurL,gFlash,gLens,gShock,alertMat,
     torsoGeo,pelvisGeo,beltGeo,collarGeo,neckGeo,headGeo,maskBandGeo,capGeo,visorGeo,earGeo,
     thighGeo,calfGeo,bootGeo,sleeveGeo,forearmGeo,cuffGeo,gloveGeo,gTailGeo,batonGeo,lensGeo,
-    coneGeo,discGeo,hpPipGeo,hpPipSmGeo,armorDiaGeo,cuirassGeo,pauldronGeo,helmetGeo,crestGeo,
+    coneGeo,discGeo,visionSpotTex,hpPipGeo,hpPipSmGeo,armorDiaGeo,cuirassGeo,pauldronGeo,helmetGeo,crestGeo,
     halberdShaftGeo,halberdBladeGeo,halberdGlowGeo,teleOuterGeo,teleFillGeo,pouchGeo,pouchNeckGeo,pouchMat,
     wCoatM,wLapelM,wFurM,wCreamM,wGloveM,bFurM,bJowlM,bTuskM,bCoatM,
     wTorsoGeo,wHeadGeo,wSnoutGeo,wKepiGeo,wKepiBandGeo,wEarGeo,wTailGeo,
@@ -246,23 +265,23 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
   if(heavy){
     // Massive barrel-chested Bulldog/Boar Riot Enforcer torso + riveted iron cuirass & brass crest!
     addPart(gBody, A.bTorsoGeo, A.bCoatM, 0.0075);
-    addPart(gBody, A.beltGeo, A.gBrass, 0.005);
+    addPart(gBody, A.beltGeo, A.gBrass, 0);
     const cu=addPart(gBody, A.cuirassGeo, A.gIron, 0.007); cu.scale.set(1.22, 1.08, 1.32); cu.position.y=0.04;
-    addPart(gBody, new T.BoxGeometry(0.18, 0.14, 0.04), A.gBrass, 0.004, 0, 0.38, 0.205);
-    addPart(gBody, A.neckGeo, A.bFurM, 0.004, 0, 0.05, 0.02);
+    addPart(gBody, new T.BoxGeometry(0.18, 0.14, 0.04), A.gBrass, 0, 0, 0.38, 0.205);
+    addPart(gBody, A.neckGeo, A.bFurM, 0, 0, 0.05, 0.02);
   } else {
     // Sleek Parisian Trench-Coat Weasel Gendarme (flared coat skirt, crimson lapels, double-breasted brass buttons!)
     addPart(gBody, A.wTorsoGeo, A.wCoatM, 0.007);
-    addPart(gBody, A.beltGeo, A.wGloveM, 0.005);
-    addPart(gBody, new T.BoxGeometry(0.065, 0.055, 0.03), A.gBrass, 0.003, 0, 0.055, 0.112);
-    addPart(gBody, A.collarGeo, A.wLapelM, 0.005);
+    addPart(gBody, A.beltGeo, A.wGloveM, 0);
+    addPart(gBody, new T.BoxGeometry(0.065, 0.055, 0.03), A.gBrass, 0, 0, 0.055, 0.112);
+    addPart(gBody, A.collarGeo, A.wLapelM, 0);
     for(const by of [0.22, 0.34, 0.44]){
       for(const bx of [-0.048, 0.048]){
         const btn=new T.Mesh(new T.SphereGeometry(0.015, 6, 5), A.gBrass);
         btn.position.set(bx, by, 0.116); gBody.add(btn);
       }
     }
-    addPart(gBody, A.neckGeo, A.wFurM, 0.004);
+    addPart(gBody, A.neckGeo, A.wFurM, 0);
   }
 
   const gHead=G3(gBody, 0, heavy ? 0.78 : 0.77, heavy ? 0.04 : 0.01);
@@ -270,29 +289,29 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
   if(heavy){
     // Sculpted Bulldog/Boar Head: wide heavy jowls, scowling brow, twin ivory lower tusks, cropped ears & Riot Helmet!
     addPart(gHead, A.bHeadGeo, A.bFurM, 0.007);
-    addPart(gHead, A.bJawGeo, A.bJowlM, 0.005, 0, -0.065, 0.148);
+    addPart(gHead, A.bJawGeo, A.bJowlM, 0, 0, -0.065, 0.148);
     for(const s of [-1, 1]){
-      const tk=addPart(gHead, A.bTuskGeo, A.bTuskM, 0.003, s*0.072, -0.010, 0.215);
+      const tk=addPart(gHead, A.bTuskGeo, A.bTuskM, 0, s*0.072, -0.010, 0.215);
       tk.rotation.set(0.28, 0, -s*0.18);
-      const ear=addPart(gHead, A.bEarGeo, A.bFurM, 0.005, s*0.175, 0.048, 0.01);
+      const ear=addPart(gHead, A.bEarGeo, A.bFurM, 0, s*0.175, 0.048, 0.01);
       ear.rotation.set(0.08, s*0.55, -s*0.85);
       gEars.push({m:ear, s, baseZ:-s*0.85});
       const eye=new T.Mesh(new T.SphereGeometry(0.030, 8, 6), s>0?eyeMatL:eyeMatR);
       eye.position.set(s*0.074, 0.036, 0.165); eye.rotation.y=s*0.25; gHead.add(eye);
     }
-    addPart(gHead, new T.BoxGeometry(0.22, 0.042, 0.08), A.bFurM, 0.003, 0, 0.072, 0.168);
-    addPart(gHead, new T.BoxGeometry(0.082, 0.052, 0.052), blk, 0.003, 0, -0.012, 0.232);
+    addPart(gHead, new T.BoxGeometry(0.22, 0.042, 0.08), A.bFurM, 0, 0, 0.072, 0.168);
+    addPart(gHead, new T.BoxGeometry(0.082, 0.052, 0.052), blk, 0, 0, -0.012, 0.232);
     const hlm=addPart(gHead, A.helmetGeo, A.gIron, 0.007); hlm.scale.set(1.06, 1.0, 1.06); hlm.position.y=0.01;
-    addPart(gHead, A.crestGeo, A.gBrass, 0.005, 0, 0.24, 0.01);
-    const vis=addPart(gHead, A.visorGeo, A.gBrass, 0.005, 0, 0.098, 0.172); vis.rotation.x=0.22;
+    addPart(gHead, A.crestGeo, A.gBrass, 0, 0, 0.24, 0.01);
+    const vis=addPart(gHead, A.visorGeo, A.gBrass, 0, 0, 0.098, 0.172); vis.rotation.x=0.22;
   } else {
     // Sculpted Parisian Weasel/Hound Gendarme Head: pointed snout, cream jaw, sharp notched ears & Tall French Kepi Cap!
     addPart(gHead, A.wHeadGeo, A.wFurM, 0.007);
-    addPart(gHead, A.wSnoutGeo, A.wCreamM, 0.005, 0, -0.024, 0.135);
+    addPart(gHead, A.wSnoutGeo, A.wCreamM, 0, 0, -0.024, 0.135);
     const nose=new T.Mesh(new T.SphereGeometry(0.024, 6, 6), blk); nose.position.set(0, -0.022, 0.345); gHead.add(nose);
-    addPart(gHead, new T.BoxGeometry(0.18, 0.030, 0.06), A.wFurM, 0.003, 0, 0.062, 0.138);
+    addPart(gHead, new T.BoxGeometry(0.18, 0.030, 0.06), A.wFurM, 0, 0, 0.062, 0.138);
     for(const s of [-1, 1]){
-      const ear=addPart(gHead, A.wEarGeo, A.wFurM, 0.005, s*0.132, 0.068, -0.018);
+      const ear=addPart(gHead, A.wEarGeo, A.wFurM, 0, s*0.132, 0.068, -0.018);
       ear.rotation.set(-0.18, s*0.65, -s*0.42);
       gEars.push({m:ear, s, baseZ:-s*0.42});
       const eye=new T.Mesh(new T.SphereGeometry(0.031, 8, 6), s>0?eyeMatL:eyeMatR);
@@ -300,8 +319,8 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
     }
     addPart(gHead, A.wKepiGeo, A.wCoatM, 0.0065);
     addPart(gHead, A.wKepiBandGeo, A.wLapelM, 0);
-    const vis=addPart(gHead, A.visorGeo, A.wGloveM, 0.005, 0, 0.088, 0.155); vis.scale.set(0.88, 1, 0.92); vis.rotation.x=0.16;
-    addPart(gHead, new T.OctahedronGeometry(0.032, 0), A.gBrass, 0.002, 0, 0.158, 0.168);
+    const vis=addPart(gHead, A.visorGeo, A.wGloveM, 0, 0, 0.088, 0.155); vis.scale.set(0.88, 1, 0.92); vis.rotation.x=0.16;
+    addPart(gHead, new T.OctahedronGeometry(0.032, 0), A.gBrass, 0, 0, 0.158, 0.168);
   }
 
   // Legs
@@ -326,13 +345,13 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
       const pl=addPart(sh, A.pauldronGeo, A.gIron, 0.007, s*0.042, 0.022, 0);
       pl.scale.set(1.18, 1.12, 1.15);
       pl.rotation.z = -s*0.36;
-      addPart(sh, new T.ConeGeometry(0.032, 0.11, 5), A.gBrass, 0.003, s*0.145, 0.085, 0.0);
+      addPart(sh, new T.ConeGeometry(0.032, 0.11, 5), A.gBrass, 0, s*0.145, 0.085, 0.0);
     }
     const el=G3(sh, 0, -0.30, 0);
-    addPart(el, A.forearmGeo, heavy ? A.bFurM : A.wCoatM, 0.005);
-    addPart(el, A.cuffGeo, heavy ? A.gBrass : A.wLapelM, 0.005);
+    addPart(el, A.forearmGeo, heavy ? A.bFurM : A.wCoatM, 0);
+    addPart(el, A.cuffGeo, heavy ? A.gBrass : A.wLapelM, 0);
     const hand=G3(el, 0, -0.268, 0);
-    addPart(hand, A.gloveGeo, heavy ? A.gIron : A.wGloveM, 0.005);
+    addPart(hand, A.gloveGeo, heavy ? A.gIron : A.wGloveM, 0);
     if(s<0){
       if(heavy){
         const hs=new T.Mesh(A.halberdShaftGeo,A.gIron); hs.position.set(0,-0.055,-0.04); hand.add(hs);
@@ -346,7 +365,7 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
     } else if(!heavy){
       // Walkie-Talkie Radio Prop held in standard guard's left hand (visible during Squad Radio Alerts!)
       const radG=G3(hand, 0, -0.06, 0.04); radG.visible=false;
-      const rBody=new T.Mesh(new T.BoxGeometry(0.085, 0.16, 0.055), A.gFlash); addInkOutline(rBody,0.005); radG.add(rBody);
+      const rBody=new T.Mesh(new T.BoxGeometry(0.085, 0.16, 0.055), A.gFlash); radG.add(rBody);
       const rAnt=new T.Mesh(new T.CylinderGeometry(0.008, 0.010, 0.16, 6), A.gIron); rAnt.position.set(0.025, 0.15, 0); radG.add(rAnt);
       const rLedM=new T.MeshBasicMaterial({color:0xff3830});
       const rLed=new T.Mesh(new T.SphereGeometry(0.022, 6, 6), rLedM); rLed.position.set(0.025, 0.23, 0); radG.add(rLed);
@@ -369,18 +388,14 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
   const pGlint=new T.Sprite(new T.SpriteMaterial({map:sparkleTex,color:0xffe46e,transparent:true,opacity:0.55,blending:T.AdditiveBlending,depthWrite:false}));
   pGlint.scale.setScalar(0.32); pGlint.position.set(0,-0.05,-0.07); gPouch.add(pGlint);
 
-  // Flashlight / Searchlight Vision Cone & Ground Light Pool
-  const baseConeCol = heavy ? 0xffb848 : 0xffe066;
-  coneMat=new T.MeshBasicMaterial({color:baseConeCol,transparent:true,opacity:heavy?0.17:0.15,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending});
-  coneMesh=new T.Mesh(A.coneGeo,coneMat);
-  coneMesh.position.set(-0.24, 1.05, 0.35);
-  coneMesh.rotation.x = 0.16;
-  if(heavy) coneMesh.scale.set(1.18, 1.18, 1.24);
-  g.add(coneMesh);
-  discMat=new T.MeshBasicMaterial({color:baseConeCol,transparent:true,opacity:heavy?0.20:0.18,depthWrite:false,blending:T.AdditiveBlending});
+  // Ground-projected flashlight vision pool (zero floating 3D air cone!)
+  const baseConeCol = heavy ? 0xd9a84c : 0xdfd068;
+  coneMat = { color: new T.Color(baseConeCol) };
+  coneMesh = new T.Object3D();
+  discMat=new T.MeshBasicMaterial({map:A.visionSpotTex,color:baseConeCol,transparent:true,opacity:heavy?0.46:0.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
   discMesh=new T.Mesh(A.discGeo,discMat);
-  discMesh.position.set(-0.15, 0.05, heavy ? 5.2 : 4.4);
-  if(heavy) discMesh.scale.setScalar(1.22);
+  discMesh.position.set(-0.08, 0.045, 0.0);
+  if(heavy) discMesh.scale.set(1.16, 1.0, 1.16);
   g.add(discMesh);
 
   // Telegraphed Smash Ground Ring for Heavy Armored Brutes!
@@ -434,7 +449,7 @@ function addGuard(roofTopY, wps, bounds, heavy=false){
     pos, spawnPos:pos.clone(), baseY:roofTopY, bounds, wps, wpIdx:1%wps.length, waitT:0,
     face:face0, spawnFace:face0, hp:maxHp, maxHp, regenIdleT:0, regenTickT:0, armorBrokenT:0,
     atkState:'none', atkT:0, atkCd:0,
-    dead:false, koT:0, airborne:false, launchedT:0, spiked:false, spikeHitFloor:false,
+    dead:false, koT:0, airborne:false, launchedT:0, launchedFromStealth:false, spiked:false, spikeHitFloor:false,
     vx:0, vy:0, vz:0, stunT:0, alertT:0, radioT:0, radioCd:0, radioAlertT:0, radioTarget:null, spinA:0, walkPh:Math.random()*6.28
   });
 }
@@ -508,34 +523,38 @@ const FOX_PERCHES=[
 
 const inspector=(()=>{
   const A=guardAssets;
-  // Authentic Carmelita Montoya Fox Palette (vibrant vixen-orange fur, cream cheeks/muzzle, cropped tan Interpol jacket, deep royal-blue hair & navy-indigo pants!)
-  const fOrange  = FM(0xe46b24, .80);
-  const fOrangeD = FM(0xa84114, .82);
-  const fCream   = FM(0xf9e7cc, .84);
-  const fJacket  = FM(0xd8a848, .72, .05);
-  const fVest    = FM(0x1f5f7a, .62, .10);
-  const fNavy    = FM(0x1b2b5c, .66, .08);
-  const fHair    = FM(0x1f3eb8, .62, .08);
-  const fHairHi  = FM(0x3664df, .58, .08);
-  const fLeather = FM(0x4c2818, .66, .16);
-  const fBoot    = FM(0x1e2236, .46, .28);
-  const fGunM    = FM(0x52607c, .32, .68);
-  const fGunD    = FM(0x202738, .40, .62);
-  const fGlowM   = new T.MeshBasicMaterial({color:0x42f4ff});
+  // Authentic PS2 Carmelita Montoya Fox Palette (orange fur, cream muzzle/under-tail, cobalt-blue hair, brown jacket & boots, yellow collar/gloves, navy top/pants!)
+  const fOrange   = FM(0xde6420, .80);
+  const fOrangeD  = FM(0xa43d12, .82);
+  const fCream    = FM(0xf3d49e, .84);
+  const fUnderTail= FM(0xd8b27c, .84);
+  const fJacket   = FM(0x6b3a1c, .70, .08); // Cropped brown leather jacket & sleeves
+  const fCollarY  = FM(0xf2cc20, .55, .10); // Upturned bright yellow collar & gauntlet gloves
+  const fRedCuff  = FM(0xb82418, .62, .06); // Red inner wrist band
+  const fNavy     = FM(0x1b2b68, .64, .08); // Zipped navy halter top, choker & curvy pants
+  const fHair     = FM(0x1b3da8, .60, .10); // Cobalt-blue hair & braided ponytail
+  const fHairHi   = FM(0x2d54cc, .56, .10);
+  const fSilver   = FM(0xd8e0ee, .34, .62); // Silver zipper, sleeve stripe badge & boot toe plates
+  const fBoot     = FM(0x4e2916, .64, .14); // Brown laced boots
+  const fSole     = FM(0x2a1810, .74, .08);
+  const fGunRed   = FM(0xd01c1c, .40, .25); // Shock Pistol crimson body
+  const fGunGold  = FM(0xf2ca18, .32, .45); // Shock Pistol flared yellow muzzle horn & vents
+  const fGunDark  = FM(0x261410, .56, .20); // Pistol chamber interior & grip
+  const fGlowM    = new T.MeshBasicMaterial({color:0x42f4ff});
 
   const makeCarmEye=(sd)=>{
     const c=document.createElement('canvas'); c.width=128; c.height=128; const g2=c.getContext('2d');
-    g2.fillStyle='#f8f4ec'; g2.fillRect(0,0,128,128);
-    const cx=64 - sd*8, cy=74;
-    const ir=g2.createRadialGradient(cx,cy,6,cx,cy,38);
-    ir.addColorStop(0,'#e8c248'); ir.addColorStop(0.55,'#849830'); ir.addColorStop(0.9,'#263414'); ir.addColorStop(1,'#121018');
-    g2.fillStyle=ir; g2.beginPath(); g2.arc(cx,cy,37,0,Math.PI*2); g2.fill();
-    g2.fillStyle='#0d0b14'; g2.beginPath(); g2.arc(cx,cy,17,0,Math.PI*2); g2.fill();
-    g2.fillStyle='#ffffff'; g2.beginPath(); g2.arc(cx-9,cy-10,8,0,Math.PI*2); g2.fill();
-    g2.beginPath(); g2.arc(cx+11,cy+9,3.5,0,Math.PI*2); g2.fill();
-    g2.fillStyle='#141220';
-    g2.beginPath(); g2.moveTo(0,0); g2.lineTo(128,0); g2.lineTo(128,sd>0?40:58);
-    g2.quadraticCurveTo(64,34, 0,sd>0?58:40); g2.closePath(); g2.fill();
+    g2.fillStyle='#fbf6ec'; g2.fillRect(0,0,128,128);
+    const cx=64 - sd*8, cy=72;
+    const ir=g2.createRadialGradient(cx,cy,5,cx,cy,39);
+    ir.addColorStop(0,'#9e5a24'); ir.addColorStop(0.55,'#5e2c10'); ir.addColorStop(0.9,'#261006'); ir.addColorStop(1,'#100808');
+    g2.fillStyle=ir; g2.beginPath(); g2.arc(cx,cy,38,0,Math.PI*2); g2.fill();
+    g2.fillStyle='#0c0708'; g2.beginPath(); g2.arc(cx,cy,17,0,Math.PI*2); g2.fill();
+    g2.fillStyle='#ffffff'; g2.beginPath(); g2.arc(cx-10,cy-11,8.5,0,Math.PI*2); g2.fill();
+    g2.beginPath(); g2.arc(cx+11,cy+10,3.5,0,Math.PI*2); g2.fill();
+    g2.fillStyle='#140d14';
+    g2.beginPath(); g2.moveTo(0,0); g2.lineTo(128,0); g2.lineTo(128,sd>0?38:54);
+    g2.quadraticCurveTo(64,30, 0,sd>0?54:38); g2.closePath(); g2.fill();
     g2.fillRect(0,114,128,14);
     const tx=new T.CanvasTexture(c); tx.encoding=T.sRGBEncoding;
     return new T.MeshStandardMaterial({map:tx,roughness:.22,metalness:.02});
@@ -549,47 +568,114 @@ const inspector=(()=>{
   world.add(g);
 
   const fBody=G3(g, 0, 0.96, 0);
-  const cTorsoGeo=toFaceted(buildLoft([
-    {y:0.02, rx:0.098, rz:0.080},
-    {y:0.12, rx:0.094, rz:0.078},
-    {y:0.24, rx:0.132, rz:0.098, oz:0.010},
-    {y:0.36, rx:0.172, rz:0.114, oz:0.014},
-    {y:0.46, rx:0.184, rz:0.106, oz:0.006},
-    {y:0.53, rx:0.146, rz:0.090},
-    {y:0.58, rx:0.068, rz:0.066}
-  ], 14, true, true));
-  addPart(fBody, cTorsoGeo, fVest, 0.007);
-  const cJackGeo=toFaceted(buildLoft([
-    {y:0.20, rx:0.136, rz:0.098, oz:-0.010},
-    {y:0.34, rx:0.178, rz:0.114, oz:-0.006},
-    {y:0.47, rx:0.194, rz:0.112, oz:-0.002},
-    {y:0.54, rx:0.156, rz:0.096}
-  ], 12, false, true));
-  addPart(fBody, cJackGeo, fJacket, 0.0065);
-  addPart(fBody, toFaceted(buildLoft([
-    {y:0.525, rx:0.102, rz:0.090},{y:0.568, rx:0.112, rz:0.096},{y:0.595, rx:0.082, rz:0.074}
-  ], 10, true, true)), fJacket, 0.005);
-  addPart(fBody, new T.OctahedronGeometry(0.056, 0), goldM, 0.003, 0.088, 0.39, 0.122);
-  addPart(fBody, toFaceted(buildLoft([{y:0.57,rx:0.048,rz:0.048},{y:0.71,rx:0.044,rz:0.046}],8,false,true)), fOrange, 0.004);
-  const cPelvisGeo=toFaceted(buildLoft([
-    {y:-0.105, rx:0.148, rz:0.116},
-    {y:-0.025, rx:0.158, rz:0.122},
-    {y: 0.045, rx:0.116, rz:0.094}
-  ], 14, true, true));
-  addPart(fBody, cPelvisGeo, fNavy, 0.0065);
-  addPart(fBody, toFaceted(buildLoft([{y:0.018,rx:0.126,rz:0.100},{y:0.068,rx:0.128,rz:0.102}],12,true,true)), fLeather, 0.0055);
-  addPart(fBody, new T.BoxGeometry(0.068, 0.056, 0.028), goldM, 0.003, 0, 0.043, 0.106);
-  const holst=addPart(fBody, new T.BoxGeometry(0.075, 0.16, 0.095), fLeather, 0.004, -0.152, -0.055, 0.025);
-  holst.rotation.z = -0.18;
 
+  // 1. Bare Orange Fox Midriff Waist + Curvy Navy Hips/Pelvis + Upper Hip Fur Side-Peeks
+  const cMidriffGeo=toFaceted(buildLoft([
+    {y:0.01, rx:0.118, rz:0.092},
+    {y:0.09, rx:0.088, rz:0.072},
+    {y:0.17, rx:0.102, rz:0.082},
+    {y:0.24, rx:0.126, rz:0.094}
+  ], 12, true, true));
+  addPart(fBody, cMidriffGeo, fOrange, 0.006);
+
+  // Navy Zipped Halter Top (y=0.19..0.46) with silver front zipper
+  const cHalterGeo=toFaceted(buildLoft([
+    {y:0.185, rx:0.116, rz:0.088, oz:0.008},
+    {y:0.275, rx:0.150, rz:0.108, oz:0.018},
+    {y:0.365, rx:0.168, rz:0.114, oz:0.020},
+    {y:0.435, rx:0.138, rz:0.096, oz:0.008},
+    {y:0.480, rx:0.088, rz:0.074, oz:0.002}
+  ], 12, true, true));
+  addPart(fBody, cHalterGeo, fNavy, 0.0065);
+  // Sculpted silver halter zipper strip down center chest
+  addPart(fBody, new T.BoxGeometry(0.036, 0.23, 0.024), fSilver, 0, 0, 0.305, 0.126);
+  for(let zi=0;zi<4;zi++){
+    addPart(fBody, new T.BoxGeometry(0.050, 0.012, 0.028), fGunDark, 0, 0, 0.22 + zi*0.055, 0.127);
+  }
+  addPart(fBody, new T.BoxGeometry(0.024, 0.040, 0.026), fSilver, 0, 0, 0.425, 0.126);
+
+  // Cropped Open-Front Brown Leather Jacket (hugs torso cleanly with zero floating outline cage!)
+  const jShape=new T.Shape();
+  jShape.moveTo(-0.082, 0.095);
+  jShape.quadraticCurveTo(-0.176, 0.052, -0.180, -0.018);
+  jShape.quadraticCurveTo(-0.158, -0.110, 0, -0.118);
+  jShape.quadraticCurveTo(0.158, -0.110, 0.180, -0.018);
+  jShape.quadraticCurveTo(0.176, 0.052, 0.082, 0.095);
+  jShape.lineTo(0.064, 0.064);
+  jShape.quadraticCurveTo(0.126, 0.028, 0.130, -0.018);
+  jShape.quadraticCurveTo(0.110, -0.074, 0, -0.078);
+  jShape.quadraticCurveTo(-0.110, -0.074, -0.130, -0.018);
+  jShape.quadraticCurveTo(-0.126, 0.028, -0.064, 0.064);
+  jShape.closePath();
+  const cJackGeo=new T.ExtrudeGeometry(jShape, {depth:0.265, bevelEnabled:true, bevelSegments:2, steps:2, bevelSize:0.009, bevelThickness:0.009});
+  cJackGeo.rotateX(-Math.PI/2);
+  cJackGeo.translate(0, 0.224, 0);
+  {
+    const jp=cJackGeo.attributes.position;
+    for(let i=0;i<jp.count;i++){
+      const jy=jp.getY(i), jx=jp.getX(i), jz=jp.getZ(i);
+      const tH=Math.max(0, Math.min(1, (jy-0.224)/0.265));
+      const flare=0.86 + 0.18*Math.sin(tH*Math.PI*0.72);
+      jp.setXYZ(i, jx*flare, jy, jz*flare);
+    }
+    jp.needsUpdate=true;
+  }
+  addPart(fBody, toFaceted(cJackGeo), fJacket, 0);
+  // Jacket shoulder yoke cap bridging upper back & shoulders smoothly
+  addPart(fBody, toFaceted(buildLoft([
+    {y:0.445, rx:0.176, rz:0.104, oz:-0.014},
+    {y:0.512, rx:0.152, rz:0.092, oz:-0.010},
+    {y:0.555, rx:0.086, rz:0.076, oz:-0.004}
+  ], 10, true, true)), fJacket, 0.0045);
+
+  // Single Continuous Upturned Bright-Yellow V-Collar wrapping neck & lapels seamlessly!
+  {
+    const cSh=new T.Shape();
+    cSh.moveTo(-0.078, 0.062);
+    cSh.quadraticCurveTo(-0.125, -0.010, -0.105, -0.088);
+    cSh.quadraticCurveTo(0, -0.122, 0.105, -0.088);
+    cSh.quadraticCurveTo(0.125, -0.010, 0.078, 0.062);
+    cSh.lineTo(0.058, 0.046);
+    cSh.quadraticCurveTo(0.092, -0.010, 0.076, -0.068);
+    cSh.quadraticCurveTo(0, -0.092, -0.076, -0.068);
+    cSh.quadraticCurveTo(-0.092, -0.010, -0.058, 0.046);
+    cSh.closePath();
+    const colGeo=new T.ExtrudeGeometry(cSh, {depth:0.125, bevelEnabled:true, bevelSegments:1, steps:2, bevelSize:0.006, bevelThickness:0.006});
+    colGeo.rotateX(-Math.PI/2);
+    colGeo.translate(0, 0.505, -0.012);
+    const cp=colGeo.attributes.position;
+    for(let i=0;i<cp.count;i++){
+      const cy=cp.getY(i), cx=cp.getX(i), cz=cp.getZ(i);
+      const tC=Math.max(0, Math.min(1, (cy-0.505)/0.125));
+      const flare=0.92 + 0.34*tC;
+      cp.setXYZ(i, cx*flare, cy, cz*flare - 0.015*tC);
+    }
+    cp.needsUpdate=true;
+    addPart(fBody, toFaceted(colGeo), fCollarY, 0.004);
+  }
+
+  // Slender Fox Neck + Navy Choker + Gold Medallion Tag
+  addPart(fBody, toFaceted(buildLoft([{y:0.53,rx:0.050,rz:0.050},{y:0.71,rx:0.044,rz:0.046}],8,false,true)), fOrange, 0.004);
+  addPart(fBody, toFaceted(buildLoft([{y:0.605,rx:0.054,rz:0.054},{y:0.638,rx:0.054,rz:0.054}],8,true,true)), fNavy, 0);
+  addPart(fBody, new T.OctahedronGeometry(0.028, 0), goldM, 0, 0, 0.592, 0.054);
+
+  // Curvy Navy Pants Pelvis meeting the orange midriff cleanly (no poking hip cones!)
+  const cPelvisGeo=toFaceted(buildLoft([
+    {y:-0.105, rx:0.164, rz:0.122},
+    {y:-0.035, rx:0.174, rz:0.126},
+    {y: 0.036, rx:0.124, rz:0.094}
+  ], 14, true, true));
+  addPart(fBody, cPelvisGeo, fNavy, 0.006);
+
+  // 2. Sculpted Head, Warm Brown Cartoon Eyes, Cream Muzzle, Tall Ears + Gold Earring + Zigzag Blue Hair!
   const fHead=G3(fBody, 0, 0.77, 0.01);
   const cHeadGeo=(()=>{
-    const hg=new T.SphereGeometry(0.155, 12, 10);
+    const hg=new T.SphereGeometry(0.156, 12, 10);
     const hp=hg.attributes.position;
     for(let i=0;i<hp.count;i++){
       let x=hp.getX(i), y=hp.getY(i), z=hp.getZ(i);
-      if(z>0.03 && y<0.02 && y>-0.10){z*=1.55; x*=0.72;}
-      if(Math.abs(x)>0.085 && y<-0.015 && y>-0.085){x*=1.48; z+=0.015;}
+      if(z>0.03 && y<0.02 && y>-0.10){z*=1.56; x*=0.72;}
+      if(Math.abs(x)>0.085 && y<-0.015 && y>-0.085){x*=1.48; z+=0.014;}
       hp.setXYZ(i, x*0.95, y*0.96, z);
     }
     hp.needsUpdate=true;
@@ -597,106 +683,208 @@ const inspector=(()=>{
   })();
   addPart(fHead, cHeadGeo, fOrange, 0.007);
   const cSnoutGeo=toFaceted(buildLoft([
-    {y:0.00, rx:0.064, rz:0.048},{y:0.09, rx:0.042, rz:0.036},{y:0.17, rx:0.018, rz:0.018}
+    {y:0.00, rx:0.068, rz:0.050},{y:0.09, rx:0.042, rz:0.036},{y:0.17, rx:0.018, rz:0.018}
   ], 8, true, true));
   cSnoutGeo.rotateX(Math.PI*0.52);
-  addPart(fHead, cSnoutGeo, fCream, 0.0045, 0, -0.036, 0.115);
+  addPart(fHead, cSnoutGeo, fCream, 0.0045, 0, -0.038, 0.114);
   for(const s of [-1, 1]){
-    const cheek=addPart(fHead, toFaceted(new T.ConeGeometry(0.044, 0.115, 5)), fCream, 0.003, s*0.172, -0.048, 0.032);
+    const cheek=addPart(fHead, toFaceted(new T.ConeGeometry(0.048, 0.125, 5)), fCream, 0, s*0.172, -0.048, 0.032);
     cheek.rotation.set(0.10, s*0.20, -s*1.22);
     const eyeGeoC=new T.SphereGeometry(1, 14, 10, Math.PI*0.18, Math.PI*0.64, Math.PI*0.18, Math.PI*0.64);
-    eyeGeoC.scale(0.052, 0.044, 0.022);
+    eyeGeoC.scale(0.062, 0.050, 0.025);
     const eye=new T.Mesh(eyeGeoC, s>0 ? cEyeL : cEyeR);
-    eye.position.set(s*0.072, 0.032, 0.132); eye.rotation.set(-0.10, s*0.42, -s*0.06); fHead.add(eye);
-    const brw=addPart(fHead, new T.BoxGeometry(0.064, 0.014, 0.018), fOrangeD, 0.002, s*0.074, 0.072, 0.144);
-    brw.rotation.set(-0.14, s*0.40, -s*0.18);
-    const earG=G3(fHead, s*0.112, 0.118, -0.012);
-    earG.rotation.set(-0.08, s*0.55, -s*0.22);
+    eye.position.set(s*0.068, 0.032, 0.136); eye.rotation.set(-0.08, s*0.32, -s*0.04); fHead.add(eye);
+    const brw=addPart(fHead, new T.BoxGeometry(0.072, 0.017, 0.020), fOrangeD, 0, s*0.070, 0.075, 0.146);
+    brw.rotation.set(-0.12, s*0.32, -s*0.16);
+
+    const earG=G3(fHead, s*0.116, 0.128, -0.010);
+    earG.rotation.set(-0.08, s*0.45, -s*0.22);
     addPart(earG, toFaceted(buildLoft([
-      {y:-0.02, rx:0.048, rz:0.026},{y:0.09, rx:0.038, rz:0.020},{y:0.20, rx:0.016, rz:0.010},{y:0.26, rx:0.004, rz:0.004}
+      {y:-0.02, rx:0.050, rz:0.026},{y:0.10, rx:0.040, rz:0.020},{y:0.21, rx:0.016, rz:0.010},{y:0.27, rx:0.004, rz:0.004}
     ], 7, true, true)), fOrange, 0.0055);
     addPart(earG, toFaceted(buildLoft([
-      {y:0.17, rx:0.022, rz:0.014},{y:0.265, rx:0.005, rz:0.005}
+      {y:0.18, rx:0.022, rz:0.014},{y:0.275, rx:0.005, rz:0.005}
     ], 6, false, true)), blk, 0);
     const inEar=new T.Mesh(toFaceted(buildLoft([
-      {y:0.02, rx:0.028, rz:0.008},{y:0.14, rx:0.016, rz:0.006},{y:0.21, rx:0.004, rz:0.004}
+      {y:0.02, rx:0.028, rz:0.008},{y:0.15, rx:0.016, rz:0.006},{y:0.22, rx:0.004, rz:0.004}
     ], 5, true, true)), fCream);
     inEar.position.z = 0.016; earG.add(inEar);
+    // Chunky gold hoop earring on RIGHT ear (s < 0)
+    if(s < 0){
+      const earRing=addPart(earG, new T.TorusGeometry(0.040, 0.012, 6, 12), goldM, 0, -0.032, 0.038, 0.006);
+      earRing.rotation.set(0.18, 0.85, 0);
+    }
   }
-  const nose=new T.Mesh(new T.SphereGeometry(0.022, 7, 6), blk); nose.position.set(0, -0.022, 0.285); fHead.add(nose);
+  const nose=new T.Mesh(new T.SphereGeometry(0.023, 7, 6), FM(0x521814, .4)); nose.position.set(0, -0.022, 0.285); fHead.add(nose);
 
+  // Full Cobalt-Blue Hair Crown + Swept Forehead Pompadour Bangs + Jagged Side/Nape Spikes!
   addPart(fHead, toFaceted(buildLoft([
-    {y:0.048, rx:0.158, rz:0.168, oz:-0.016},
-    {y:0.115, rx:0.170, rz:0.180, oz:-0.014},
-    {y:0.176, rx:0.136, rz:0.144, oz:-0.016},
-    {y:0.204, rx:0.056, rz:0.060, oz:-0.018}
+    {y:0.044, rx:0.164, rz:0.174, oz:-0.018},
+    {y:0.118, rx:0.176, rz:0.186, oz:-0.016},
+    {y:0.184, rx:0.142, rz:0.150, oz:-0.018},
+    {y:0.218, rx:0.064, rz:0.068, oz:-0.020}
   ], 12, true, true)), fHair, 0.0065);
-  const bang1=addPart(fHead, toFaceted(buildLoft([
-    {y:0.00, rx:0.038, rz:0.018},{y:-0.08, rx:0.026, rz:0.014},{y:-0.14, rx:0.007, rz:0.007}
-  ], 6, true, true)), fHairHi, 0.004, 0.042, 0.146, 0.136);
-  bang1.rotation.set(-0.22, 0.18, 0.36);
-  const bang2=addPart(fHead, toFaceted(buildLoft([
-    {y:0.00, rx:0.032, rz:0.016},{y:-0.07, rx:0.022, rz:0.012},{y:-0.12, rx:0.006, rz:0.006}
-  ], 6, true, true)), fHair, 0.004, -0.046, 0.142, 0.132);
-  bang2.rotation.set(-0.20, -0.18, -0.40);
+  // Swept cobalt pompadour bangs framing left/center brow
+  const pomp=addPart(fHead, toFaceted(buildLoft([
+    {y:-0.02, rx:0.065, rz:0.055},{y:0.05, rx:0.095, rz:0.072},{y:0.11, rx:0.060, rz:0.046}
+  ], 7, true, true)), fHairHi, 0.0045, 0.046, 0.148, 0.128);
+  pomp.rotation.set(-0.34, 0.22, 0.42);
+  const bangTip=addPart(fHead, toFaceted(new T.ConeGeometry(0.055, 0.16, 5)), fHair, 0.004, -0.075, 0.125, 0.122);
+  bangTip.rotation.set(0.45, -0.25, 2.35);
   for(const s of [-1, 1]){
     const sideLock=addPart(fHead, toFaceted(buildLoft([
-      {y:0.00, rx:0.026, rz:0.020},{y:-0.13, rx:0.022, rz:0.016},{y:-0.24, rx:0.007, rz:0.007}
-    ], 6, true, true)), fHair, 0.004, s*0.144, 0.056, 0.042);
-    sideLock.rotation.set(-0.08, 0, s*0.12);
+      {y:0.00, rx:0.036, rz:0.028},{y:-0.12, rx:0.032, rz:0.024},{y:-0.22, rx:0.008, rz:0.008}
+    ], 6, true, true)), fHair, 0.0045, s*0.148, 0.064, 0.032);
+    sideLock.rotation.set(-0.14, 0, s*0.24);
+    const napeSpike=addPart(fHead, toFaceted(new T.ConeGeometry(0.052, 0.18, 5)), fHair, 0.004, s*0.115, 0.00, -0.145);
+    napeSpike.rotation.set(-2.35, 0, s*0.52);
   }
-  addPart(fHead, new T.TorusGeometry(0.054, 0.016, 6, 12), goldM, 0.003, 0, 0.095, -0.158);
-  const ponytail=G3(fHead, 0, 0.095, -0.162);
-  addPart(ponytail, toFaceted(buildLoft([
-    {y:0.00, rx:0.050, rz:0.050},{y:-0.16, rx:0.088, rz:0.078, oz:-0.05},{y:-0.34, rx:0.078, rz:0.068, oz:-0.09}
-  ], 9, true, true)), fHair, 0.006);
-  const ponytailTip=G3(ponytail, 0, -0.34, -0.09);
-  addPart(ponytailTip, toFaceted(buildLoft([
-    {y:0.00, rx:0.074, rz:0.064},{y:-0.18, rx:0.052, rz:0.044, oz:-0.04},{y:-0.34, rx:0.012, rz:0.012, oz:-0.06}
-  ], 8, true, true)), fHairHi, 0.0055);
 
+  // Continuous Sculpted Zigzag Blue Braided Ponytail + Orange Hair Tie + Tapered Pointed Tip!
+  const ponytail=G3(fHead, -0.02, 0.090, -0.156);
+  const braidGeo=toFaceted(buildLoft([
+    {y: 0.00, rx:0.072, rz:0.056, ox: 0.000, oz: 0.000},
+    {y:-0.08, rx:0.070, rz:0.054, ox: 0.022, oz:-0.032},
+    {y:-0.16, rx:0.054, rz:0.042, ox:-0.016, oz:-0.062},
+    {y:-0.23, rx:0.066, rz:0.050, ox:-0.032, oz:-0.086},
+    {y:-0.30, rx:0.048, rz:0.038, ox: 0.014, oz:-0.106},
+    {y:-0.37, rx:0.056, rz:0.044, ox: 0.024, oz:-0.122},
+    {y:-0.44, rx:0.038, rz:0.032, ox:-0.012, oz:-0.138}
+  ], 8, true, true));
+  addPart(ponytail, braidGeo, fHair, 0.005);
+  const ponytailTip=G3(ponytail, -0.012, -0.44, -0.138);
+  const hairTie=addPart(ponytailTip, new T.TorusGeometry(0.038, 0.014, 6, 10), fOrange, 0, 0, 0.006, 0);
+  hairTie.rotation.x = Math.PI/2;
+  const tailEnd=addPart(ponytailTip, toFaceted(new T.ConeGeometry(0.050, 0.19, 6)), fHairHi, 0.004, 0, -0.095, -0.022);
+  tailEnd.rotation.set(-2.86, 0, -0.14);
+
+  // 3. Curvy Navy Pants Thighs & Contoured High-Heeled Laced Boots with Sleek Silver Toe Armor!
   const cThighGeo=toFaceted(buildLoft([
-    {y:-0.44, rx:0.082, rz:0.084},{y:-0.26, rx:0.106, rz:0.104},{y:-0.10, rx:0.118, rz:0.112},{y:0.01, rx:0.066, rz:0.066}
+    {y:-0.44, rx:0.076, rz:0.078},{y:-0.28, rx:0.108, rz:0.104},{y:-0.12, rx:0.130, rz:0.118},{y:0.01, rx:0.070, rz:0.070}
   ], 10, true, true));
   const cCalfGeo=toFaceted(buildLoft([
-    {y:-0.45, rx:0.036, rz:0.040},{y:-0.24, rx:0.052, rz:0.054},{y:-0.05, rx:0.068, rz:0.068},{y:0.01, rx:0.074, rz:0.074}
+    {y:-0.45, rx:0.042, rz:0.046},{y:-0.24, rx:0.062, rz:0.064},{y:-0.04, rx:0.076, rz:0.076},{y:0.02, rx:0.082, rz:0.082}
   ], 10, true, true));
+  const cBootFootGeo=(()=>{
+    const bs=new T.Shape();
+    bs.moveTo(-0.058, -0.072);
+    bs.lineTo(-0.018, -0.072);
+    bs.lineTo(-0.014, -0.036);
+    bs.quadraticCurveTo(0.055, -0.054, 0.168, -0.064);
+    bs.quadraticCurveTo(0.184, -0.040, 0.156, -0.016);
+    bs.quadraticCurveTo(0.085, 0.006, 0.045, 0.038);
+    bs.lineTo(-0.052, 0.034);
+    bs.closePath();
+    const gB=new T.ExtrudeGeometry(bs, {depth:0.082, bevelEnabled:true, bevelSegments:1, steps:1, bevelSize:0.005, bevelThickness:0.005});
+    gB.translate(0, 0, -0.041);
+    gB.rotateY(-Math.PI/2);
+    return toFaceted(gB);
+  })();
+  const cBootSoleGeo=(()=>{
+    const ss=new T.Shape();
+    ss.moveTo(-0.060, -0.076);
+    ss.lineTo(-0.016, -0.076);
+    ss.lineTo(-0.012, -0.048);
+    ss.quadraticCurveTo(0.065, -0.066, 0.172, -0.072);
+    ss.lineTo(0.176, -0.060);
+    ss.quadraticCurveTo(0.060, -0.052, -0.014, -0.034);
+    ss.lineTo(-0.058, -0.034);
+    ss.closePath();
+    const gS=new T.ExtrudeGeometry(ss, {depth:0.086, bevelEnabled:false});
+    gS.translate(0, 0, -0.043);
+    gS.rotateY(-Math.PI/2);
+    return toFaceted(gS);
+  })();
   const fLegs=[];
   for(const s of [-1,1]){
-    const hip=G3(fBody, s*0.090, -0.040, 0);
+    const hip=G3(fBody, s*0.094, -0.040, 0);
     addPart(hip, cThighGeo, fNavy, 0.0065);
-    if(s<0) addPart(hip, toFaceted(buildLoft([{y:-0.22,rx:0.112,rz:0.108},{y:-0.17,rx:0.114,rz:0.110}],10,false,false)), fLeather, 0.004);
     const knee=G3(hip, 0, -0.44, 0);
     addPart(knee, cCalfGeo, fBoot, 0.006);
-    addPart(knee, toFaceted(buildLoft([{y:-0.04,rx:0.076,rz:0.076},{y:0.02,rx:0.078,rz:0.078}],10,false,false)), fLeather, 0.004);
+    // Gold crisscross laces up the front of each brown boot shaft!
+    for(let li=0;li<3;li++){
+      const ly=-0.10 - li*0.09;
+      const lace1=addPart(knee, new T.BoxGeometry(0.065, 0.011, 0.012), goldM, 0, 0, ly, 0.066); lace1.rotation.z =  0.42;
+      const lace2=addPart(knee, new T.BoxGeometry(0.065, 0.011, 0.012), goldM, 0, 0, ly, 0.066); lace2.rotation.z = -0.42;
+    }
     const foot=G3(knee, 0, -0.45, 0);
-    addPart(foot, A.bootGeo, fBoot, 0.006);
+    addPart(foot, cBootFootGeo, fBoot, 0.0045);
+    addPart(foot, cBootSoleGeo, fSole, 0);
+    const toePlate=addPart(foot, toFaceted(new T.BoxGeometry(0.074, 0.016, 0.086)), fSilver, 0, 0, -0.024, 0.118);
+    toePlate.rotation.x = 0.28;
+    const toeStar=addPart(foot, new T.OctahedronGeometry(0.018, 0), goldM, 0, 0, -0.014, 0.122);
+    toeStar.scale.set(1.0, 0.35, 1.0); toeStar.rotation.x = 0.28;
     fLegs.push({hip,knee,foot,s});
   }
 
-  const cSleeveGeo=toFaceted(buildLoft([
-    {y:-0.24, rx:0.048, rz:0.046},{y:-0.10, rx:0.054, rz:0.052},{y:0.02, rx:0.062, rz:0.060},{y:0.055, rx:0.030, rz:0.030}
+  // 4. Gapless Jacket Sleeves, Silver Forearm Stripes, Red Wristbands, Yellow Gauntlets & Red-and-Gold Shock Pistol!
+  const cSleeveUpper=toFaceted(buildLoft([
+    {y:-0.26, rx:0.048, rz:0.046},{y:-0.12, rx:0.056, rz:0.054},{y:0.02, rx:0.066, rz:0.062},{y:0.055, rx:0.032, rz:0.032}
   ], 10, true, true));
+  const cSleeveFore=toFaceted(buildLoft([
+    {y:-0.252, rx:0.048, rz:0.046},{y:-0.12, rx:0.052, rz:0.050},{y:0.036, rx:0.046, rz:0.044}
+  ], 10, true, true));
+  const cElbowCapGeo=toFaceted(new T.SphereGeometry(0.049, 8, 6));
   const fArms=[];
   let muzzlePt=null;
   for(const s of [-1,1]){
     const sh=G3(fBody, s*0.188, 0.45, 0);
-    addPart(sh, cSleeveGeo, fJacket, 0.006);
+    addPart(sh, cSleeveUpper, fJacket, 0.0055);
     const el=G3(sh, 0, -0.29, 0);
-    addPart(el, A.forearmGeo, fOrange, 0.005);
-    addPart(el, A.cuffGeo, fLeather, 0.005);
+    addPart(el, cElbowCapGeo, fJacket, 0);
+    addPart(el, cSleeveFore, fJacket, 0.005);
+    // Silver ribbed stripe badge on outer forearm + bright red wristband!
+    addPart(el, new T.BoxGeometry(0.020, 0.095, 0.046), fSilver, 0, s*0.046, -0.145, 0);
+    for(let si=-1;si<=1;si++){
+      addPart(el, new T.BoxGeometry(0.023, 0.010, 0.040), fSole, 0, s*0.047, -0.145 + si*0.026, 0);
+    }
+    addPart(el, toFaceted(buildLoft([{y:-0.265,rx:0.046,rz:0.044},{y:-0.228,rx:0.050,rz:0.048}],8,true,true)), fRedCuff, 0);
+
     const hand=G3(el, 0, -0.264, 0);
-    addPart(hand, A.gloveGeo, fLeather, 0.005);
+    // Flared yellow gauntlet glove cuff + yellow hand & thumb
+    addPart(hand, toFaceted(buildLoft([{y:-0.028,rx:0.054,rz:0.048},{y:0.026,rx:0.068,rz:0.056}],8,true,true)), fCollarY, 0.004);
+    addPart(hand, A.gloveGeo, fCollarY, 0.0045);
+    const thumbG=addPart(hand, toFaceted(new T.BoxGeometry(0.026, 0.055, 0.024)), fCollarY, 0, -s*0.046, -0.045, 0.020);
+    thumbG.rotation.z = s*0.42;
+
     if(s<0){
-      const grip=new T.Mesh(new T.BoxGeometry(0.058, 0.165, 0.092), fGunD); grip.position.set(0,-0.07,0.02); grip.rotation.x=0.18; addInkOutline(grip,0.005); hand.add(grip);
-      const bodyG=new T.Mesh(new T.BoxGeometry(0.092, 0.115, 0.34), fGunM); bodyG.position.set(0,-0.015,0.16); addInkOutline(bodyG,0.006); hand.add(bodyG);
-      const barrel=new T.Mesh(new T.CylinderGeometry(0.044, 0.054, 0.38, 8), fGunM); barrel.rotation.x=Math.PI/2; barrel.position.set(0,-0.015,0.34); addInkOutline(barrel,0.005); hand.add(barrel);
-      const core=new T.Mesh(new T.BoxGeometry(0.098, 0.042, 0.18), fGlowM); core.position.set(0, 0.018, 0.20); hand.add(core);
-      for(const cz of [0.34, 0.44]){
-        const coil=new T.Mesh(new T.TorusGeometry(0.060, 0.016, 6, 12), fGlowM); coil.position.set(0,-0.015,cz); hand.add(coil);
+      // Authentic PS2 Cartoon Shock Pistol nestled cleanly inside Carmelita's right glove!
+      const gunGrp=G3(hand, 0, -0.016, 0.022);
+      const grip=new T.Mesh(new T.BoxGeometry(0.046, 0.118, 0.070), fGunDark);
+      grip.position.set(0, -0.032, -0.008); grip.rotation.x = 0.20; gunGrp.add(grip);
+      // Crimson flared cone housing (narrower at rear -Z, wide at front +Z)
+      const gCone=new T.CylinderGeometry(0.118, 0.042, 0.34, 8);
+      gCone.rotateX(Math.PI/2);
+      gCone.scale(0.76, 1.08, 1.0);
+      const gBody=new T.Mesh(toFaceted(gCone), fGunRed);
+      gBody.position.set(0, 0.018, 0.17); addInkOutline(gBody, 0.006); gunGrp.add(gBody);
+      // Huge flared bright-yellow octagonal muzzle bell!
+      const mBell=new T.CylinderGeometry(0.156, 0.118, 0.105, 8);
+      mBell.rotateX(Math.PI/2);
+      mBell.scale(0.78, 1.08, 1.0);
+      const mBellM=new T.Mesh(toFaceted(mBell), fGunGold);
+      mBellM.position.set(0, 0.018, 0.385); addInkOutline(mBellM, 0.006); gunGrp.add(mBellM);
+      // Recessed dark muzzle chamber + shock emitter tip inside!
+      const mHole=new T.CylinderGeometry(0.105, 0.055, 0.09, 8);
+      mHole.rotateX(Math.PI/2); mHole.scale(0.76, 1.06, 1.0);
+      const mHoleM=new T.Mesh(mHole, fGunDark);
+      mHoleM.position.set(0, 0.018, 0.405); gunGrp.add(mHoleM);
+      // Yellow side vents & rear diamond fin
+      for(const gs of [-1,1]){
+        for(let vi=0;vi<3;vi++){
+          const vent=new T.Mesh(new T.BoxGeometry(0.022, 0.075 - vi*0.015, 0.026), fGunGold);
+          vent.position.set(gs*0.074, -0.005 + vi*0.006, 0.27 - vi*0.055);
+          vent.rotation.x = 0.22;
+          gunGrp.add(vent);
+        }
       }
-      const tip=new T.Mesh(new T.SphereGeometry(0.058, 8, 6), fGlowM); tip.position.set(0,-0.015,0.54); hand.add(tip);
-      muzzlePt=G3(hand, 0, -0.015, 0.56);
+      const rearStem=new T.Mesh(new T.CylinderGeometry(0.018, 0.024, 0.10, 6), fGunGold);
+      rearStem.rotation.x = Math.PI/2; rearStem.position.set(0, 0.018, -0.035); gunGrp.add(rearStem);
+      const rearDia=new T.Mesh(new T.OctahedronGeometry(0.052, 0), fGunGold);
+      rearDia.scale.set(0.55, 0.95, 1.0); rearDia.position.set(0, 0.018, -0.095); gunGrp.add(rearDia);
+
+      const tip=new T.Mesh(new T.SphereGeometry(0.050, 8, 6), fGlowM); tip.position.set(0, 0.018, 0.40); gunGrp.add(tip);
+      muzzlePt=G3(gunGrp, 0, 0.018, 0.45);
       muzzlePt.userData.tip = tip;
       const fFlash=new T.Sprite(new T.SpriteMaterial({map:sparkleTex,color:0x76f8ff,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));
       fFlash.scale.setScalar(0.1); muzzlePt.add(fFlash); muzzlePt.userData.flash = fFlash;
@@ -704,21 +892,25 @@ const inspector=(()=>{
     fArms.push({sh,el,hand,s});
   }
 
+  // 5. Large Leaf-Shaped Two-Tone Fox Tail (Vibrant Orange Top + Warm Tan/Cream Underside!)
   const fTail=G3(fBody, 0, -0.03, -0.125);
-  const cTailGeo=toFaceted(buildLoft([
-    {y:0.00, rx:0.055, rz:0.055},
-    {y:0.26, rx:0.145, rz:0.145, oz:0.04},
-    {y:0.62, rx:0.205, rz:0.195, oz:0.06},
-    {y:0.96, rx:0.148, rz:0.142, oz:0.02},
-    {y:1.18, rx:0.055, rz:0.055}
-  ], 10, true, true));
-  cTailGeo.rotateX(-Math.PI*0.44);
-  addPart(fTail, cTailGeo, fOrange, 0.0065);
-  const tTip=addPart(fTail, toFaceted(new T.ConeGeometry(0.145, 0.44, 9)), fCream, 0.005, 0, 0.22, -1.16);
-  tTip.rotation.x = -Math.PI*0.44;
+  const leafTailProf=[
+    {y:0.00, rx:0.065, rz:0.048},
+    {y:0.28, rx:0.215, rz:0.092, oz:0.02},
+    {y:0.56, rx:0.295, rz:0.108, oz:0.03},
+    {y:0.86, rx:0.220, rz:0.082, oz:0.01},
+    {y:1.18, rx:0.075, rz:0.034},
+    {y:1.34, rx:0.006, rz:0.006}
+  ];
+  const topTailGeo=toFaceted(buildLoft(leafTailProf.map(r=>({...r, mod:(a,rx,rz,y)=>[rx, Math.sin(a)>=0 ? rz : rz*0.04, y]})), 12, true, true));
+  topTailGeo.rotateX(-Math.PI*0.44);
+  addPart(fTail, topTailGeo, fOrange, 0.006);
+  const botTailGeo=toFaceted(buildLoft(leafTailProf.map(r=>({...r, mod:(a,rx,rz,y)=>[rx*0.98, Math.sin(a)<=0 ? rz : rz*0.04, y]})), 12, true, true));
+  botTailGeo.rotateX(-Math.PI*0.44);
+  addPart(fTail, botTailGeo, fUnderTail, 0);
 
   const laserGeo=new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3(0,0,1)]);
-  const laserLine=new T.Line(laserGeo, new T.LineBasicMaterial({color:0x42f4ff,transparent:true,opacity:0.85,blending:T.AdditiveBlending,depthWrite:false}));
+  const laserLine=new T.Line(laserGeo, new T.LineBasicMaterial({color:0xff2030,transparent:true,opacity:0.85,blending:T.AdditiveBlending,depthWrite:false}));
   laserLine.visible=false; laserLine.frustumCulled=false; scene.add(laserLine);
 
   const auraRing=new T.Mesh(new T.RingGeometry(0.55,0.72,24), new T.MeshBasicMaterial({color:0xff4488,transparent:true,opacity:0.42,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));
@@ -922,7 +1114,7 @@ function updateInspector(dt, t){
     lp[0]=F.muzzleW.x; lp[1]=F.muzzleW.y; lp[2]=F.muzzleW.z;
     lp[3]=F.aimPt.x;   lp[4]=F.aimPt.y;   lp[5]=F.aimPt.z;
     F.laserGeo.attributes.position.needsUpdate = true;
-    F.laserLine.material.color.setHex(F.stateT < 0.22 ? 0xff428a : 0x42f4ff);
+    F.laserLine.material.color.setHex(F.stateT < 0.22 ? 0xff1020 : 0xff2838);
     if(F.stateT <= 0){
       // Fire glowing Shock-Blaster Bolt!
       F.laserLine.visible = false;
@@ -1040,7 +1232,7 @@ const crowAssets=(()=>{
   const cBeret   = FM(0xb82238, .68, .04);
   const cBeak    = FM(0xe8b228, .42, .22);
   const cIron    = FM(0x22283a, .40, .62);
-  const cLens    = new T.MeshBasicMaterial({color:0x42f4ff});
+  const cLens    = new T.MeshBasicMaterial({color:0xff2434});
   const bodyG = toFaceted(buildLoft([
     {y:0.00,rx:0.12,rz:0.11},{y:0.22,rx:0.17,rz:0.14},{y:0.46,rx:0.15,rz:0.13},{y:0.56,rx:0.09,rz:0.09}
   ],10,true,true));
@@ -1090,15 +1282,15 @@ function addCrowSniper(x, y, z, baseYaw, sweepAmp, name){
   const gunG=G3(cBody, -0.14, 0.44, 0.10);
   addPart(gunG, C.rifleG, C.cIron, 0.0055);
   addPart(gunG, C.scopeG, C.cBeak, 0.004);
-  const lensM=new T.MeshBasicMaterial({color:0x42f4ff});
+  const lensM=new T.MeshBasicMaterial({color:0xff2434});
   const lens=new T.Mesh(new T.SphereGeometry(0.045,8,6), lensM); lens.position.set(0, 0.02, 1.24); gunG.add(lens);
   const muzzlePt=G3(gunG, 0, 0.02, 1.28);
   const sFlash=new T.Sprite(new T.SpriteMaterial({map:sparkleTex,color:0xff7a58,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));
   sFlash.scale.setScalar(0.1); muzzlePt.add(sFlash);
 
-  // Sweeping / Lock-On Laser Sight Line
+  // Sweeping / Lock-On Red Laser Sight Line
   const laserGeo=new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3(0,0,1)]);
-  const laserMat=new T.LineBasicMaterial({color:0x42e8ff,transparent:true,opacity:0.65,blending:T.AdditiveBlending,depthWrite:false});
+  const laserMat=new T.LineBasicMaterial({color:0xff2030,transparent:true,opacity:0.65,blending:T.AdditiveBlending,depthWrite:false});
   const laserLine=new T.Line(laserGeo, laserMat);
   laserLine.frustumCulled=false; scene.add(laserLine);
 
@@ -1229,9 +1421,9 @@ function updateSnipers(dt, t, activeVault){
       lp[3]=sn.aimPt.x;   lp[4]=sn.aimPt.y;   lp[5]=sn.aimPt.z;
       sn.laserGeo.attributes.position.needsUpdate = true;
       const urgent = sn.lockT < 0.32;
-      sn.laserMat.color.setHex(urgent ? 0xff2c48 : 0xffb838);
-      sn.laserMat.opacity = urgent ? (0.65 + 0.35*Math.sin(t*42)) : 0.85;
-      sn.lensM.color.setHex(urgent ? 0xff3048 : 0xffcc42);
+      sn.laserMat.color.setHex(urgent ? 0xff1020 : 0xff2838);
+      sn.laserMat.opacity = urgent ? (0.68 + 0.32*Math.sin(t*42)) : 0.85;
+      sn.lensM.color.setHex(urgent ? 0xff1424 : 0xff3040);
       if(sn.lockT <= 0){
         sn.state = 'sweep'; sn.shotCd = 3.1;
         const bx=sn.aimPt.x-sn.muzzleW.x, by=sn.aimPt.y-sn.muzzleW.y, bz=sn.aimPt.z-sn.muzzleW.z;
@@ -1243,7 +1435,7 @@ function updateSnipers(dt, t, activeVault){
         sn.flashT = 0.14; SFX.sniperShot();
       }
     } else {
-      // Slow sweeping cyan laser sight scanning rooftop lanes
+      // Slow sweeping red laser sight scanning rooftop lanes
       const sweepYaw = sn.baseYaw + Math.sin(t*0.58 + sn.ph)*sn.sweepAmp;
       sn.face += G.wrap(sweepYaw - sn.face)*(1 - Math.exp(-5*dt));
       sn.gunG.rotation.x = 0.26;
@@ -1260,8 +1452,8 @@ function updateSnipers(dt, t, activeVault){
         lp[0]=sn.muzzleW.x; lp[1]=sn.muzzleW.y; lp[2]=sn.muzzleW.z;
         lp[3]=sx;           lp[4]=sy;           lp[5]=sz;
         sn.laserGeo.attributes.position.needsUpdate = true;
-        sn.laserMat.color.setHex(0x42e8ff); sn.laserMat.opacity = 0.42;
-        sn.lensM.color.setHex(0x42f4ff);
+        sn.laserMat.color.setHex(0xff2030); sn.laserMat.opacity = 0.45;
+        sn.lensM.color.setHex(0xff2838);
       }
       if(canSee && sn.shotCd <= 0){
         const fDot = hDistP > 0.1 ? (dxP*Math.sin(sn.face) + dzP*Math.cos(sn.face))/hDistP : 1;
@@ -1293,8 +1485,10 @@ function updateSnipers(dt, t, activeVault){
 }
 
 
+const _qGuardObs=[];
 function clampGuardObstacles(g){
-  for(const so of solids){
+  const nearS = G.querySolidsBox ? G.querySolidsBox(g.pos.x - 1.2, g.pos.x + 1.2, g.pos.z - 1.2, g.pos.z + 1.2, _qGuardObs) : solids;
+  for(const so of nearS){
     if(so.disabled || so.street) continue;
     if(so.roof && Math.abs(so.top - g.baseY) < 0.25) continue;
     if(so.top <= g.baseY + 0.15 || so.bottom >= g.baseY + 1.8) continue;
@@ -1403,7 +1597,7 @@ function clampGuardObstacles(g){
   function updateGuards(dt, t) {
     const p = G.P.pos;
     const nav = G.P.nav;
-    const cullR = G.isLowGfx() ? 66 : 118, cullR2 = cullR * cullR;
+    const cullR = G.isLowGfx() ? 52 : 95, cullR2 = cullR * cullR;
  // --- UPDATE ALL 20 PATROLLING GUARDS (14 Standard 5-HP Crimson + 6 Heavy 9-HP Armored Brutes!) ---
  let anyGuardAlert = false;
  for(const g of guards){
@@ -1476,7 +1670,7 @@ function clampGuardObstacles(g){
      const onHomeRoof = (g.pos.x >= minX-0.9 && g.pos.x <= maxX+0.9 && g.pos.z >= minZ-0.9 && g.pos.z <= maxZ+0.9);
      if(onHomeRoof && g.vy <= 0 && g.pos.y <= g.baseY){
        g.pos.y = g.baseY; g.vy = 0; g.vx *= 0.3; g.vz *= 0.3;
-       g.airborne = false; g.launchedT = 0; g.spinA = 0; g.stunT = Math.max(g.stunT, 0.38);
+       g.airborne = false; g.launchedT = 0; g.launchedFromStealth = false; g.spinA = 0; g.stunT = Math.max(g.stunT, 0.38);
        G.triggerDust(g.pos.x, g.baseY, g.pos.z, g.heavy ? 1.25 : 0.85);
      } else if(g.pos.y < g.baseY - 12){
        // Knocked completely off the rooftop -> ring-out KO!

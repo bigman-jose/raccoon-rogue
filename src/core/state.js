@@ -120,9 +120,10 @@ function applyGraphics(lvl, silent=false){
   const low = isLowGfx();
   renderer.setPixelRatio(pxr());
   renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = !low;
-  sun.castShadow = !low;
-  renderer.shadowMap.needsUpdate = !low;
+  const useShadows = !low && !G.isSoftwareGl;
+  renderer.shadowMap.enabled = useShadows;
+  sun.castShadow = useShadows;
+  renderer.shadowMap.needsUpdate = useShadows;
   scene.fog.near = low ? 56 : 74;
   scene.fog.far  = low ? 195 : 275;
   camera.far     = low ? 340 : 520;

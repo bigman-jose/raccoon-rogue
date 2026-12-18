@@ -91,31 +91,7 @@ export function buildTraversal(G) {
 addSkyGondola(-28.0, -16.8,  30.0, -16.8,  6.4, 0.28, 0.4, 'Boulevard Express');
 addSkyGondola(-20.0,-157.0,  52.0,-157.0, 27.6, 0.24, 2.2, 'Citadel Sky-Gondola');
 
-// --- Spawn 8 Spinning Golden Skyline Boost-Rings (Free-Roam Aerial Flow & Speed Bursts!) ---
-{
-  const brGeo = new T.TorusGeometry(1.55, 0.14, 10, 24);
-  const brInGeo = new T.TorusGeometry(1.22, 0.055, 6, 20);
-  const brSpecs = [
-    [  0.0,  5.6, -11.5, 0.0   ], // StartRoof North Launch -> Roof 1
-    [ 28.5,  5.6,   4.5, Math.PI/2 ], // StartRoof East Launch -> East Terrace
-    [-31.5,  9.2,  14.0, Math.PI/2 ], // Le Château East Launch -> StartRoof
-    [-68.5, 20.5, -34.0, 0.0   ], // Montmartre Windmill South Launch
-    [ 62.0, 14.2,  25.0, Math.PI/2 ], // Opera East -> Seine Observatory
-    [ 76.0, 23.8, -10.5, 0.0   ], // Grand Promenade South Chute -> Observatory
-    [ 62.0, 39.2,-130.0, 0.45  ], // Cooper Vault Roof SW Escape Ramp
-    [  0.0, 33.8,-166.5, 0.0   ]  // Tour d'Or Summit South Leap -> Goal Roof
-  ];
-  for(let i=0;i<brSpecs.length;i++){
-    const [bx, by, bz, ry] = brSpecs[i];
-    const g = new T.Group(); g.position.set(bx, by, bz); g.rotation.y = ry; world.add(g);
-    const outM = new T.MeshBasicMaterial({color:0xffdf4a, transparent:true, opacity:0.92});
-    const inM  = new T.MeshBasicMaterial({color:0x62f2ff, transparent:true, opacity:0.75});
-    const mOut = new T.Mesh(brGeo, outM);
-    const mIn  = new T.Mesh(brInGeo, inM);
-    g.add(mOut, mIn);
-    boostRings.push({g, mOut, mIn, outM, inM, x:bx, y:by, z:bz, cd:0, ph:i*0.9});
-  }
-}
+// (Floating skyline boost rings removed for visual declutter)
 
 
 // ---------- 3 INTERACTIVE "BENTLEY PNEUMATIC LAUNCH CANNONS" (Press USE [F] -> BLAST Across Paris!) ----------
@@ -136,9 +112,9 @@ addSkyGondola(-20.0,-157.0,  52.0,-157.0, 27.6, 0.24, 2.2, 'Citadel Sky-Gondola'
     cannons.push({id, g, barrelG, x, y, z, vx, vy, vz, yaw, label, recoilT:0, cd:0});
     sparkleAnims.push({type:'spireOrb', pos:new T.Vector3(x, y+1.55, z), ang:0, ph:cannons.length*1.6});
   }
-  addLaunchCannon(-11.5, -9.6, -24.0,  16.5, 25.5, -3.5, 'Boulevard Sky-Cannon');
-  addLaunchCannon( 49.5,  3.8,   0.5,  14.5, 24.5, -13.5,'East Terrace Cannon');
-  addLaunchCannon(-62.0,  9.4, -12.0,  -2.0, 23.5, -17.5,'Château Windmill Cannon');
+  addLaunchCannon(-11.5, -9.6, -24.0,  22.5, 32.5, -5.0, 'Boulevard Sky-Cannon');
+  addLaunchCannon( 49.5,  3.8,   0.5,  20.0, 31.5, -18.5,'East Terrace Cannon');
+  addLaunchCannon(-62.0,  9.4, -12.0,  -3.0, 30.5, -24.0,'Château Windmill Cannon');
 }
 
 // 6 Bouncy Parisian Striped Bistro Spring Canopies (taut canvas launchers beside tall towers!)
@@ -395,83 +371,8 @@ const hkLanG=new T.CylinderGeometry(0.28,0.22,0.48,6);
 const hkBaseG=new T.CylinderGeometry(0.20,0.08,0.16,6);
 const hkRingG=new T.TorusGeometry(0.25,0.052,8,18);
 const hkRingM=M(0xf0be2e,.30,.68);
-const hkShortChainG = new T.CylinderGeometry(0.032, 0.032, 2.35, 6);
-const fpFinG = new T.SphereGeometry(0.115, 8, 6);
-const fpGoldM = M(0xf0be2e, .32, .65);
-function addHookSuspension(hx, hy, hz){
-  const topY = hy + 3.05;
-  // 1. Check if directly over a solid rooftop -> erect a graceful Parisian wrought-iron courtyard arch rooted into the roof!
-  let underRoof = null;
-  for(const so of solids){
-    if(!so.roof || so.disabled) continue;
-    if(Math.abs(hx - so.x) <= so.hw - 0.5 && Math.abs(hz - so.z) <= so.hd - 0.5 && so.top < hy - 0.5){
-      if(!underRoof || so.top > underRoof.top) underRoof = so;
-    }
-  }
-  const addWire=(ax,ay,az,bx,by,bz)=>{
-    const a=new T.Vector3(ax,ay,az), b=new T.Vector3(bx,by,bz);
-    const d=b.clone().sub(a), len=d.length();
-    if(len < 0.2) return;
-    const m=new T.Mesh(_rlCableG, cableM);
-    m.position.copy(a).add(b).multiplyScalar(0.5); m.scale.y=len;
-    m.quaternion.setFromUnitVectors(_upY, d.divideScalar(len));
-    world.add(freezeObj(m));
-  };
-  const addMast=(mx, botY, topMastY, mz)=>{
-    const h = Math.max(0.5, Math.min(12.0, topMastY - botY));
-    const p = new T.Mesh(_rlPostG, ironM);
-    p.position.set(mx, botY + h*0.5, mz); p.scale.set(0.82, h, 0.82);
-    world.add(freezeObj(p));
-    const fin = new T.Mesh(fpFinG, fpGoldM); fin.position.set(mx, botY + h + 0.06, mz); world.add(freezeObj(fin));
-  };
-  if(underRoof){
-    const rY = underRoof.top;
-    const span = Math.min(4.0, Math.max(2.4, Math.min(underRoof.hw, underRoof.hd) - 1.2));
-    const useX = underRoof.hw >= underRoof.hd;
-    const p1x = hx - (useX?span:0), p1z = hz - (useX?0:span);
-    const p2x = hx + (useX?span:0), p2z = hz + (useX?0:span);
-    addMast(p1x, rY, topY + 0.35, p1z);
-    addMast(p2x, rY, topY + 0.35, p2z);
-    addWire(p1x, topY + 0.28, p1z, hx, topY, hz);
-    addWire(p2x, topY + 0.28, p2z, hx, topY, hz);
-    return;
-  }
-  // 2. Over a Parisian alley/boulevard -> find flanking roofs along X or Z and string a real overhead catenary cable between them!
-  const findPair=(axisX)=>{
-    let nNeg=null, nPos=null, dNeg=1e9, dPos=1e9;
-    for(const so of solids){
-      if(!so.roof || so.disabled) continue;
-      if(axisX){
-        if(Math.abs(hz - so.z) > so.hd + 3.5) continue;
-        const eR = so.x + so.hw, eL = so.x - so.hw;
-        if(eR <= hx + 0.4 && (hx - eR) < dNeg){dNeg = hx - eR; nNeg = {so, ax:eR - 0.15, az:Math.max(so.z-so.hd+0.5, Math.min(so.z+so.hd-0.5, hz))};}
-        if(eL >= hx - 0.4 && (eL - hx) < dPos){dPos = eL - hx; nPos = {so, ax:eL + 0.15, az:Math.max(so.z-so.hd+0.5, Math.min(so.z+so.hd-0.5, hz))};}
-      } else {
-        if(Math.abs(hx - so.x) > so.hw + 3.5) continue;
-        const eF = so.z + so.hd, eB = so.z - so.hd;
-        if(eF <= hz + 0.4 && (hz - eF) < dNeg){dNeg = hz - eF; nNeg = {so, ax:Math.max(so.x-so.hw+0.5, Math.min(so.x+so.hw-0.5, hx)), az:eF - 0.15};}
-        if(eB >= hz - 0.4 && (eB - hz) < dPos){dPos = eB - hz; nPos = {so, ax:Math.max(so.x-so.hw+0.5, Math.min(so.x+so.hw-0.5, hx)), az:eB + 0.15};}
-      }
-    }
-    if(nNeg && nPos && dNeg < 24 && dPos < 24) return {a:nNeg, b:nPos, score:dNeg + dPos};
-    return null;
-  };
-  const px = findPair(true), pz = findPair(false);
-  const pair = (px && pz) ? (px.score <= pz.score ? px : pz) : (px || pz);
-  if(pair){
-    for(const end of [pair.a, pair.b]){
-      const ancY = Math.max(topY + 0.75, end.so.top + 0.9);
-      if(ancY > end.so.top + 0.25) addMast(end.ax, end.so.top, ancY, end.az);
-      addWire(end.ax, ancY - 0.08, end.az, hx, topY, hz);
-    }
-    return;
-  }
-  // 3. Fallback: tall street-level Parisian gooseneck mast rooted cleanly into cobblestone floor (`STREET_Y`)!
-  addMast(hx + 2.4, STREET_Y, topY + 0.85, hz);
-  addWire(hx + 2.4, topY + 0.75, hz, hx, topY, hz);
-  const arm = new T.Mesh(new T.BoxGeometry(2.5, 0.10, 0.10), ironM);
-  arm.position.set(hx + 1.2, topY + 0.12, hz); world.add(arm);
-}
+const hkSkyLineG = new T.CylinderGeometry(0.022, 0.022, 32.0, 5);
+function addHookSuspension(){}
 function addLampHook(x, y, z, interiorCeilY=null){
   const g=new T.Group(); g.position.set(x, y, z); world.add(g);
   if(interiorCeilY !== null){
@@ -479,14 +380,14 @@ function addLampHook(x, y, z, interiorCeilY=null){
     const chain=new T.Mesh(new T.CylinderGeometry(0.036, 0.036, cLen, 6), ironM);
     chain.position.y = 0.72 + cLen*0.5; g.add(chain);
   } else {
-    const chain=new T.Mesh(hkShortChainG,ironM); chain.position.y=1.90; g.add(chain);
+    // Thin vertical line going straight up above each hook into the sky (no horizontal wires or poles)
+    const skyLine=new T.Mesh(hkSkyLineG, cableM); skyLine.position.y = 0.72 + 16.0; g.add(skyLine);
   }
   const cap=new T.Mesh(hkCapG,ironM); cap.position.y=0.72; g.add(cap);
   const lantern=new T.Mesh(hkLanG,lampGlobeM); lantern.position.y=0.38; g.add(lantern);
   const halo=new T.Sprite(lampHaloM); halo.position.y=0.36; halo.scale.setScalar(1.95); g.add(halo);
   const base=new T.Mesh(hkBaseG,ironM); base.position.y=0.08; g.add(base);
   const ring=new T.Mesh(hkRingG,hkRingM); ring.position.y=-0.22; g.add(ring);
-  if(interiorCeilY === null) addHookSuspension(x, y, z);
   const ringPos=new T.Vector3(x, y-0.22, z);
   const id='hook_'+hooks.length;
   hooks.push({id, pos:ringPos, g, ring, ph:hooks.length*0.95});
@@ -541,6 +442,8 @@ const fpFlagMats = [
 ];
 const fpBraceG = new T.CylinderGeometry(0.032, 0.036, 0.86, 6);
 const fpBaseG  = new T.BoxGeometry(0.28, 0.20, 0.28);
+const fpFinG   = new T.SphereGeometry(0.115, 8, 6);
+const fpGoldM  = M(0xf0be2e, .32, .65);
 function addFlagpole(x, y, z, nx, nz, ci=0, baseY=null){
   const g=new T.Group(); g.position.set(x, y, z);
   g.rotation.y = Math.atan2(-nz, nx);

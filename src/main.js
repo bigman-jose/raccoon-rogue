@@ -2,9 +2,10 @@
 import { $, say, SFX, BGM } from './audio.js';
 import { initMaterials } from './materials.js';
 import { buildCity } from './world/city.js';
-import { initMovers, buildTraversal } from './world/traversal.js';
 import { buildInteriors } from './world/interiors.js';
 import { buildProps } from './world/props.js';
+import { initMovers, buildTraversal } from './world/traversal.js';
+import { batchStaticWorld } from './world/batch.js';
 import { buildSly } from './entities/sly.js';
 import { buildEnemies } from './entities/enemies.js';
 import { initState } from './core/state.js';
@@ -80,6 +81,7 @@ export function main() {
     swingHeld: false,
     swingHoldT: 0,
     useHeld: false,
+    rbHeld: false,
     camYaw: 0,
     camPitch: 0.36,
     camPid: null,
@@ -111,12 +113,26 @@ export function main() {
 
 // ---------- Renderer / Scene & Live Graphics Quality Engine (Low / High) ----------
 const isLowGfx = () => G.gfxLevel === 'low';
-const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-const pxr=()=>isLowGfx()
-  ? Math.min(window.devicePixelRatio||1, 1.0)
-  : Math.min(window.devicePixelRatio||1, 1.5, Math.sqrt(2.2e6/(innerWidth*innerHeight)));
+let isSoftwareGl = false;
+{
+  const testCanvas = document.createElement('canvas');
+  const testGl = testCanvas.getContext('webgl2') || testCanvas.getContext('webgl');
+  if (testGl) {
+    const dbg = testGl.getExtension('WEBGL_debug_renderer_info');
+    if (dbg) {
+      const ren = String(testGl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
+      isSoftwareGl = /SwiftShader|llvmpipe|Software Rasterizer|WARP/i.test(ren);
+    }
+  }
+}
+const renderer=new T.WebGLRenderer({antialias:!isSoftwareGl,powerPreference:'high-performance'});
+const pxr=()=>isSoftwareGl
+  ? Math.min(window.devicePixelRatio||1, 0.85)
+  : (isLowGfx()
+    ? Math.min(window.devicePixelRatio||1, 1.0)
+    : Math.min(window.devicePixelRatio||1, 1.35, Math.sqrt(1.25e6/(innerWidth*innerHeight))));
 renderer.setPixelRatio(pxr());renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.outputEncoding=T.sRGBEncoding;
+renderer.shadowMap.enabled=!isSoftwareGl;renderer.shadowMap.type=T.PCFShadowMap;renderer.outputEncoding=T.sRGBEncoding;
 $('game').prepend(renderer.domElement);
 const scene=new T.Scene();
 // Authentic Sly 2 Midnight Paris Twilight Sky (deep nocturnal indigo -> muted plum -> soft dusk horizon!)
@@ -127,11 +143,11 @@ scene.fog=new T.Fog(0x211a40, 74, 275);
 const camera=new T.PerspectiveCamera(52,innerWidth/innerHeight,.1,520);
 // Balanced Nocturnal Lighting (zero white blowout on rooftops; Sly, gold & blue sparkles pop with razor contrast!)
 scene.add(new T.HemisphereLight(0x8894d6, 0x201836, 0.54));
-const sun=new T.DirectionalLight(0xffc292, 0.82);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+const sun=new T.DirectionalLight(0xffc292, 0.82);sun.castShadow=!isSoftwareGl;sun.shadow.mapSize.set(768,768);
 Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,near:1,far:68});sun.shadow.bias=-.0007;scene.add(sun,sun.target);
 const moonLight=new T.DirectionalLight(0x6ea6ff, 0.38);moonLight.position.set(18,26,-32);scene.add(moonLight);
 
-  Object.assign(G, { isLowGfx, renderer, pxr, scene, camera, sun, moonLight });
+  Object.assign(G, { isLowGfx, isSoftwareGl, renderer, pxr, scene, camera, sun, moonLight });
 
   // Deterministic DAG module initialization (zero circular dependencies)
   initMaterials(G);
@@ -142,11 +158,13 @@ const moonLight=new T.DirectionalLight(0x6ea6ff, 0.38);moonLight.position.set(18
   buildTraversal(G);
   buildSly(G);
   buildEnemies(G);
+  batchStaticWorld(G);
   initState(G);
   initInput(G);
   initCombat(G);
   initPhysics(G);
   initMissions(G);
+  if (!isSoftwareGl) renderer.compile(scene, camera);
 
   const {
     P, J, _hudC, solids, barrels, smokeClouds, lureCoins, tagMarkers, healthCharms, ballAura,
@@ -157,7 +175,7 @@ const moonLight=new T.DirectionalLight(0x6ea6ff, 0.38);moonLight.position.set(18
     toggleBinocucom, toggleThiefNet, toggleJobBoard,
     showToast, triggerSnapBurst,
     hitSpark, slamRing, smearMesh, dustRing, sonarRing, sonarBeacon, smokeRing, lureRing, wingTrailL, wingTrailR,
-    vanBeacon, dashRingMesh, gb, swBtn,
+    vanBeacon, dashRingMesh, gb, swBtn, rbBtn,
   } = G;
 
 function respawn(full){
@@ -177,17 +195,18 @@ function respawn(full){
   G.clearImpactSparks();
   wingTrailL.pts.length=0; wingTrailR.pts.length=0; wingTrailL.geo.setDrawRange(0,0); wingTrailR.geo.setDrawRange(0,0);
   P.idleT=0;P.idleAct=0;P.nav.useBuf=0;P.nav.ledgeCd=0;P.last=s;
-  G.useHeld=false; G.camFlowBoost=0; G.camLeadX=0; G.camLeadZ=0;
+  G.useHeld=false; G.rbHeld=false; if(rbBtn) rbBtn.classList.remove('down','on'); G.rig.visible=!P.bino; G.camFlowBoost=0; G.camLeadX=0; G.camLeadZ=0;
   P.cPitch=-0.42;P.cYaw=0.96;P.cSpin=0.39;P.cSlide=0.16;
   P.atkUp=false; P.atkSpike=false; P.atkSpin=false; P.spinCd=0; P.hitSet.clear(); P.hurtCd=0; P.tripleSpin=0; P.tripleFx=0; $('hurtFlash').classList.remove('on');
   if(full){
-    P.face=0;G.camYaw=0;P.t0=0;P.won=false;P.coins=0;P.koCount=0;P.tripleUnlocked=false;G.vaultOpen=0;P.vaultGateWasOpen=false;P.relicFound=false;
-    $('coins').classList.remove('done');
-    for(const vm of vaultGlowMeshes){
-      vm.color.setHex(0xffd870);
-      if(vm.emissive){vm.emissive.setHex(0x604200); vm.emissiveIntensity=0.55;}
+    P.face=0;G.camYaw=0;P.t0=0;P.won=false;P.koCount=0;G.vaultOpen=P.tripleUnlocked?1:0;P.vaultGateWasOpen=false;P.relicFound=false;
+    if(!P.tripleUnlocked){
+      $('coins').classList.remove('done');
+      for(const vm of vaultGlowMeshes){
+        vm.color.setHex(0xffd870);
+        if(vm.emissive){vm.emissive.setHex(0x604200); vm.emissiveIntensity=0.55;}
+      }
     }
-    for(const bt of bottles){bt.got=false;bt.g.visible=true;}
     for(let i=shards.length-1;i>=0;i--){shards[i].m.material.dispose();scene.remove(shards[i].m);shards.splice(i,1);}
     // Restore all 20 Patrolling Guards (14 Standard + 6 Heavy Brutes) cleanly on full Reset!
     P.sonarT=0; P.sonarRingT=0; sonarBeacon.visible=false;
@@ -216,7 +235,7 @@ function respawn(full){
     for(let i=tagMarkers.length-1;i>=0;i--){tagMarkers[i].m.material.dispose(); scene.remove(tagMarkers[i].m); tagMarkers.splice(i,1);}
     for(const g of guards){
       g.hp=g.maxHp; g.regenIdleT=0; g.regenTickT=0; g.armorBrokenT=0; g.atkState='none'; g.atkT=0; g.atkCd=0; g.hitRecoilT=0; g.swungHit=false;
-      g.dead=false; g.koT=0; g.airborne=false; g.launchedT=0; g.spiked=false; g.spikeHitFloor=false; g.vx=g.vy=g.vz=0;
+      g.dead=false; g.koT=0; g.airborne=false; g.launchedT=0; g.launchedFromStealth=false; g.spiked=false; g.spikeHitFloor=false; g.vx=g.vy=g.vz=0;
       g.stunT=0; g.alertT=0; g.waitT=0; g.spinA=0; g.wpIdx=1%g.wps.length;
       g.pos.copy(g.spawnPos); g.face=g.spawnFace;
       g.g.position.copy(g.pos); g.g.rotation.set(0,g.face,0); g.g.scale.set(g.sx, g.sy, g.sz); g.g.visible=true;

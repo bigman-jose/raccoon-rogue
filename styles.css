@@ -50,7 +50,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #joy{position:absolute;left:calc(var(--joy-x) + env(safe-area-inset-left));bottom:calc(var(--joy-y) + env(safe-area-inset-bottom));width:var(--joy-sz);height:var(--joy-sz);border-radius:50%;border:1.5px solid rgba(255,255,255,.30);background:rgba(255,255,255,.035);box-shadow:inset 0 0 12px rgba(255,255,255,.04);touch-action:none;transition:border-color .12s,box-shadow .12s,background .12s}
 #stick{position:absolute;left:50%;top:50%;width:var(--stick-sz);height:var(--stick-sz);margin-left:calc(var(--stick-sz) * -0.5);margin-top:calc(var(--stick-sz) * -0.5);border-radius:50%;background:radial-gradient(circle at 38% 32%,rgba(255,255,255,.24),rgba(255,255,255,.08));border:1.5px solid rgba(255,255,255,.50);box-shadow:0 2px 10px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.26);pointer-events:none}
 #pad{position:absolute;right:calc(var(--pad-x) + env(safe-area-inset-right));bottom:calc(var(--pad-y) + env(safe-area-inset-bottom));width:var(--pad-sz);height:var(--pad-sz);border-radius:50%;pointer-events:auto;touch-action:none}
-#pad button{position:absolute;width:var(--btn-sz);height:var(--btn-sz);padding:0;border-radius:50%;border:1.5px solid rgba(255,255,255,.34);background:rgba(255,255,255,.045);font-weight:700;font-size:var(--btn-fs);letter-spacing:.35px;color:rgba(255,255,255,.88);text-shadow:0 1px 4px rgba(0,0,0,.88),0 0 8px rgba(0,0,0,.45);box-shadow:0 2px 10px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.16);touch-action:none;pointer-events:auto;transition:transform .05s,filter .05s,box-shadow .10s,background .10s,border-color .10s}
+#pad button{position:absolute;width:var(--btn-sz);height:var(--btn-sz);padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1.5px solid rgba(255,255,255,.34);background:rgba(255,255,255,.045);font-weight:700;font-size:var(--btn-fs);letter-spacing:.35px;color:rgba(255,255,255,.88);text-shadow:0 1px 4px rgba(0,0,0,.88),0 0 8px rgba(0,0,0,.45);box-shadow:0 2px 10px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.16);touch-action:none;pointer-events:auto;transition:transform .05s,filter .05s,box-shadow .10s,background .10s,border-color .10s}
+#pad .pad-ico{width:46%;height:46%;display:block;pointer-events:none;filter:drop-shadow(0 1px 4px rgba(0,0,0,.85))}
 #pad button:active,#pad button.down{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.84);color:#fff;transform:scale(0.92)!important}
 #jump{left:var(--pad-step);top:calc(var(--pad-step) * 2);font-size:var(--jump-fs)}
 #swing{left:0;top:var(--pad-step)}
@@ -60,8 +61,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #glide{left:var(--pad-step);top:0}
 #glide.ready{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.68);box-shadow:0 0 12px rgba(255,255,255,.18),inset 0 1px 0 rgba(255,255,255,.24)}
 #glide.on{background:rgba(255,255,255,.22);color:#fff;border-color:rgba(255,255,255,.90);box-shadow:0 0 16px rgba(255,255,255,.30),inset 0 1px 0 rgba(255,255,255,.36);transform:scale(1.04)}
-#pad #upHit{left:var(--up-off);top:var(--up-off);width:var(--up-sz)!important;height:var(--up-sz)!important;background:rgba(255,255,255,.045);border-width:1.5px!important;font-size:var(--up-fs)!important;line-height:1.1;box-shadow:0 2px 10px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.16)}
-#pad #upHit:active,#pad #upHit.down{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.84);transform:scale(0.92)!important}
+#pad #upHit,#pad #rbBtn{top:var(--up-off);width:var(--up-sz)!important;height:var(--up-sz)!important;background:rgba(255,255,255,.045);border-width:1.5px!important;font-size:var(--up-fs)!important;line-height:1;letter-spacing:.5px;box-shadow:0 2px 10px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.16)}
+#pad #upHit{left:var(--up-off)}
+#pad #rbBtn{right:var(--up-off)}
+#pad #rbBtn.on{background:rgba(255,255,255,.22);color:#fff;border-color:rgba(255,255,255,.90);box-shadow:0 0 16px rgba(255,255,255,.28),inset 0 1px 0 rgba(255,255,255,.36);transform:scale(1.04)}
+#pad #upHit:active,#pad #upHit.down,#pad #rbBtn:active,#pad #rbBtn.down{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.84);transform:scale(0.92)!important}
 .clue-badge.done{color:#ffe978;text-shadow:0 0 10px #52ff92aa}
 .guard-badge{display:inline-flex;align-items:center;gap:3px;margin-left:8px;color:#ff8b8b;font-weight:700}
 .gold-badge{display:inline-flex;align-items:center;gap:3px;margin-left:8px;color:#ffd85a;font-weight:700;pointer-events:auto;cursor:pointer;padding:1px 6px;border-radius:7px;transition:background .15s}

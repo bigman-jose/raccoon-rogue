@@ -33,7 +33,7 @@ function buildTunnelArch(x, z, w, d, top, ci, tun){
 
   // 1. Upper building volume strictly ABOVE the tunnel ceiling (`bottom = ceilY`) — `solids[0]` stays StartRoof!
   const upH = Math.max(1.0, (top - 0.4) - ceilY);
-  mesh(new T.BoxGeometry(w, upH, d), fMat, x, ceilY + upH*0.5, z);
+  mesh(new T.BoxGeometry(w, upH, d), fMat, x, ceilY + upH*0.5, z, false);
   addRoofTrim(x, z, w, d, top);
   solids.push({x, z, hw:w/2+.25, hd:d/2+.25, top, bottom:ceilY, roof:true});
 
@@ -50,12 +50,12 @@ function buildTunnelArch(x, z, w, d, top, ci, tun){
     const nDepth = tZ0 - zMin, sDepth = zMax - tZ1;
     if(nDepth > 0.2){
       const cz = zMin + nDepth*0.5;
-      mesh(new T.BoxGeometry(w, fH, nDepth), lowMat, x, fBot + fH*0.5, cz);
+      mesh(new T.BoxGeometry(w, fH, nDepth), lowMat, x, fBot + fH*0.5, cz, false);
       solids.push({x, z:cz, hw:w/2+0.25, hd:nDepth*0.5, top:ceilY, bottom:fBot, tunnelWall:true});
     }
     if(sDepth > 0.2){
       const cz = tZ1 + sDepth*0.5;
-      mesh(new T.BoxGeometry(w, fH, sDepth), lowMat, x, fBot + fH*0.5, cz);
+      mesh(new T.BoxGeometry(w, fH, sDepth), lowMat, x, fBot + fH*0.5, cz, false);
       solids.push({x, z:cz, hw:w/2+0.25, hd:sDepth*0.5, top:ceilY, bottom:fBot, tunnelWall:true});
     }
     const ceilSlab = new T.Mesh(new T.BoxGeometry(w+0.3, 0.36, halfW*2+0.4), tunnelWallM);
@@ -93,12 +93,12 @@ function buildTunnelArch(x, z, w, d, top, ci, tun){
     const wWidth = tX0 - xMin, eWidth = xMax - tX1;
     if(wWidth > 0.2){
       const cx = xMin + wWidth*0.5;
-      mesh(new T.BoxGeometry(wWidth, fH, d), lowMat, cx, fBot + fH*0.5, z);
+      mesh(new T.BoxGeometry(wWidth, fH, d), lowMat, cx, fBot + fH*0.5, z, false);
       solids.push({x:cx, z, hw:wWidth*0.5, hd:d/2+0.25, top:ceilY, bottom:fBot, tunnelWall:true});
     }
     if(eWidth > 0.2){
       const cx = tX1 + eWidth*0.5;
-      mesh(new T.BoxGeometry(eWidth, fH, d), lowMat, cx, fBot + fH*0.5, z);
+      mesh(new T.BoxGeometry(eWidth, fH, d), lowMat, cx, fBot + fH*0.5, z, false);
       solids.push({x:cx, z, hw:eWidth*0.5, hd:d/2+0.25, top:ceilY, bottom:fBot, tunnelWall:true});
     }
     const ceilSlab = new T.Mesh(new T.BoxGeometry(halfW*2+0.4, 0.36, d+0.3), tunnelWallM);
@@ -223,8 +223,8 @@ const rampDeckTex=(()=>{
     g.fillRect(0, r*32, 128, 30);
     g.strokeStyle='rgba(20,18,36,0.45)'; g.lineWidth=2; g.strokeRect(0, r*32, 128, 32);
   }
-  // Subtle golden Parisian directional chevrons signaling a Ball-Roll speed slope / launch ramp!
-  g.strokeStyle='rgba(255,214,88,0.68)'; g.lineWidth=7; g.lineCap='round'; g.lineJoin='round';
+  // Dark charcoal-black directional chevrons on slate ramp deck (zero yellow)
+  g.strokeStyle='rgba(12,13,20,0.82)'; g.lineWidth=7; g.lineCap='round'; g.lineJoin='round';
   for(const cy of [34, 86]){
     g.beginPath(); g.moveTo(30, cy+16); g.lineTo(64, cy-12); g.lineTo(98, cy+16); g.stroke();
   }
@@ -233,7 +233,7 @@ const rampDeckTex=(()=>{
 })();
 const rampTopMat  = applyMoonRim(new T.MeshToonMaterial({map:rampDeckTex, gradientMap:celGrad4}), 0.22);
 const rampSideMat = M(0x525672, .80);
-const rampTrimMat = M(0xe8b62c, .38, .55);
+const rampTrimMat = M(0x141620, .62, .35);
 
 // dir = 'N'|'S'|'E'|'W' points toward the HIGH edge of the ramp!
 function addRamp(x, z, w, d, lowY, highY, dir='N', isLaunch=true){
@@ -468,16 +468,16 @@ const thermals=[];
   const thMatCol=new T.MeshBasicMaterial({color:0x52c8ff,transparent:true,opacity:0.065,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending});
   const thBaseM=new T.MeshBasicMaterial({color:0x8cf2ff,transparent:true,opacity:0.24,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending});
   for(const [tx,ty,tz,th,tr] of [
-    [-6.5,  0.0,   2.5, 25.5, 2.9], // Start Roof Thermal -> soars above West Penthouse, Spine & Nightclub
-    [-15.5,-9.6, -13.5, 36.0, 3.0], // Grand Boulevard Street Thermal -> lifts from street right up to rooftops!
-    [10.5, -9.6, -42.0, 44.0, 3.1], // Central Avenue Street Thermal -> lifts from street all the way to Clocktower & Roof 4!
-    [-16.0,14.0,-138.0, 38.5, 3.1], // Northern Citadel Thermal -> soars above Goal Lookout, Sky-Bridges & Tour d'Or
-    [ 61.5, -9.6,  24.0, 38.0, 3.2], // Grand Sky-Run South Thermal -> lifts Opera Ball-Roll launch right up to Seine Observatory!
-    [ 62.5, -9.6, -24.0, 44.0, 3.2], // Grand Sky-Run Mid Thermal -> bridges East Belfry & Grand Promenade Pavilion!
-    [ 60.5, -9.6, -96.0, 48.0, 3.3], // Grand Sky-Run North Thermal -> links East High Loft & Sky-Run Beacon!
-    [ 76.0, 28.6,-179.5, 16.5, 2.7], // Cooper Vault Sanctum Escape Thermal -> soars straight out Skylight Dome!
-    [-54.0, -9.6,-142.0, 42.0, 3.2], // Northwest Canyon Street Thermal -> lifts street explorers straight to NW Bastion & Observatory!
-    [-54.0, -9.6, -14.0, 32.0, 3.0]  // Southwest Château Street Thermal -> links Château & Bistro Terrace!
+    [-6.5,  0.0,   2.5, 51.0, 2.9], // Start Roof Thermal -> soars above West Penthouse, Spine & Nightclub
+    [-15.5,-9.6, -13.5, 72.0, 3.0], // Grand Boulevard Street Thermal -> lifts from street right up to rooftops!
+    [10.5, -9.6, -42.0, 88.0, 3.1], // Central Avenue Street Thermal -> lifts from street all the way to Clocktower & Roof 4!
+    [-16.0,14.0,-138.0, 77.0, 3.1], // Northern Citadel Thermal -> soars above Goal Lookout, Sky-Bridges & Tour d'Or
+    [ 61.5, -9.6,  24.0, 76.0, 3.2], // Grand Sky-Run South Thermal -> lifts Opera Ball-Roll launch right up to Seine Observatory!
+    [ 62.5, -9.6, -24.0, 88.0, 3.2], // Grand Sky-Run Mid Thermal -> bridges East Belfry & Grand Promenade Pavilion!
+    [ 60.5, -9.6, -96.0, 96.0, 3.3], // Grand Sky-Run North Thermal -> links East High Loft & Sky-Run Beacon!
+    [ 76.0, 28.6,-179.5, 33.0, 2.7], // Cooper Vault Sanctum Escape Thermal -> soars straight out Skylight Dome!
+    [-54.0, -9.6,-142.0, 84.0, 3.2], // Northwest Canyon Street Thermal -> lifts street explorers straight to NW Bastion & Observatory!
+    [-54.0, -9.6, -14.0, 64.0, 3.0]  // Southwest Château Street Thermal -> links Château & Bistro Terrace!
   ]){
     const grp=new T.Group(); grp.position.set(tx,ty,tz); world.add(grp);
     const col=new T.Mesh(new T.CylinderGeometry(tr*0.76, tr*0.92, th, 14, 1, true), thMatCol);
@@ -485,11 +485,11 @@ const thermals=[];
     const baseR=new T.Mesh(new T.RingGeometry(tr*0.58, tr*0.86, 24), thBaseM);
     baseR.rotation.x=-Math.PI/2; baseR.position.y=0.08; grp.add(baseR);
     const rings=[];
-    for(let ri=0;ri<6;ri++){
+    for(let ri=0;ri<9;ri++){
       const rg=new T.Mesh(new T.TorusGeometry(tr*(0.55+(ri%4)*0.07), 0.045, 6, 20), thMatRing.clone());
       rg.rotation.x=Math.PI/2;
       grp.add(rg);
-      rings.push({m:rg, ph:ri/6});
+      rings.push({m:rg, ph:ri/9});
     }
     thermals.push({x:tx, y:ty, z:tz, h:th, r:tr, grp, rings});
   }
@@ -753,22 +753,7 @@ const pigeons=[];
     for(const lx of [-0.78, 0.78]){const lg=new T.Mesh(new T.BoxGeometry(0.08, 0.46, 0.48), cafIronM); lg.position.set(lx, 0.23, 0); bg.add(lg);}
   });
 
-  const archBulbG = new T.SphereGeometry(0.14, 6, 6);
-  const archCols  = [new T.MeshBasicMaterial({color:0xffe27a}), new T.MeshBasicMaterial({color:0xff9c66}), new T.MeshBasicMaterial({color:0x7eeeff})];
-  for(const [ax,az,bx,bz,yH] of [
-    [-24.2, 6.0, -35.8, 6.0, -3.4], [ 24.2, 24.0, 34.8, 24.0, -3.2],
-    [ -7.2,-13.5, 7.2,-13.5, -3.0], [-25.8,-38.0,-16.5,-38.0, -3.2],
-    [ 27.2,-28.0, 38.8,-28.0, -2.8]
-  ]){
-    const pts=[];
-    for(let i=0;i<=6;i++){
-      const u=i/6;
-      const px=ax+(bx-ax)*u, pz=az+(bz-az)*u, py=yH - Math.sin(u*Math.PI)*0.85;
-      pts.push(new T.Vector3(px,py,pz));
-      if(i>0 && i<6){const bb=new T.Mesh(archBulbG, archCols[i%3]); bb.position.set(px,py-0.15,pz); world.add(bb);}
-    }
-    world.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 10, 0.02, 5, false), cafIronM));
-  }
+  // (Decorative street bulb strings removed for visual declutter)
 
   // Clean Peripheral Parisian Backdrop Buildings strictly OUTSIDE the quay walls (zero street interference!)
   const periphBuildings=[

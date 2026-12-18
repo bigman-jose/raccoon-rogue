@@ -12,7 +12,7 @@ export function initPhysics(G) {
     P, J, K, joy,
     R, HGT, STEP, GRAV, JV, JV2, JV3, MAXRUN,
     ATK_DUR, ATK_FIN_DUR, ATK_AIR_DUR, ATK_UP_DUR,
-    actBtn, gb, swBtn,
+    actBtn, gb, swBtn, rbBtn,
     smoothstep, evalCurve, setCaneBack, triggerDust,
     isTouch, saveProgress, showToast, spawnPopup, addStyle, hurtPlayer,
     _tmpV1, _tmpV2, wrap,
@@ -30,11 +30,55 @@ export function initPhysics(G) {
     lockHalo, snapBurst, zipSpark, bootSpark, tripleRing,
   } = G;
 
+// 16m Spatial Hash Grid for O(1) zero-GC solid collision, ledge, ray & camera lookups
+const GRID_CELL = 16;
+const solidGrid = new Map();
+const dynamicSolids = [];
+let _qStamp = 1;
+for(let i=0;i<solids.length;i++){
+  const s = solids[i];
+  s._qStamp = 0;
+  if(s.mover){ dynamicSolids.push(s); continue; }
+  const rx = (s.isCircle ? (s.rad||s.hw) : (s.hw||0)) + 0.5;
+  const rz = (s.isCircle ? (s.rad||s.hd) : (s.hd||0)) + 0.5;
+  const x0 = Math.floor((s.x - rx) / GRID_CELL), x1 = Math.floor((s.x + rx) / GRID_CELL);
+  const z0 = Math.floor((s.z - rz) / GRID_CELL), z1 = Math.floor((s.z + rz) / GRID_CELL);
+  for(let cx=x0; cx<=x1; cx++){
+    for(let cz=z0; cz<=z1; cz++){
+      const k = ((cx + 512) << 12) | (cz + 512);
+      let cell = solidGrid.get(k);
+      if(!cell){ cell = []; solidGrid.set(k, cell); }
+      cell.push(s);
+    }
+  }
+}
+function querySolidsBox(minX, maxX, minZ, maxZ, out){
+  out.length = 0;
+  const st = ++_qStamp;
+  const x0 = Math.floor(minX / GRID_CELL), x1 = Math.floor(maxX / GRID_CELL);
+  const z0 = Math.floor(minZ / GRID_CELL), z1 = Math.floor(maxZ / GRID_CELL);
+  for(let cx=x0; cx<=x1; cx++){
+    for(let cz=z0; cz<=z1; cz++){
+      const cell = solidGrid.get(((cx + 512) << 12) | (cz + 512));
+      if(!cell) continue;
+      for(let i=0; i<cell.length; i++){
+        const s = cell[i];
+        if(s._qStamp !== st){ s._qStamp = st; out.push(s); }
+      }
+    }
+  }
+  for(let i=0; i<dynamicSolids.length; i++) out.push(dynamicSolids[i]);
+  return out;
+}
+G.querySolidsBox = querySolidsBox;
+const _qGround = [], _qWall = [], _qRay = [], _qLedge = [], _qLedgeBlk = [], _qCam = [];
+
 // Airborne Wall-Kick Detection off Tall Facades & Towers
 function findWallKick(){
   if(P.grounded || P.gliding || P.nav.mode!=='none' || P.wallKickCd>0) return null;
   const p=P.pos;
-  for(const so of solids){
+  const nearW = querySolidsBox(p.x-1.2, p.x+1.2, p.z-1.2, p.z+1.2, _qWall);
+  for(const so of nearW){
     if(so.disabled || so.interior || so.top <= p.y + 0.95 || so.bottom >= p.y + 0.50) continue;
     const dx=p.x - so.x, dz=p.z - so.z;
     const faces=[
@@ -83,13 +127,50 @@ function setGlide(on){
 
 function pressGlide(){
   if(P.bino || P.tnOpen) return;
+  // While hanging or sliding underneath a wire, △ lifts Sly smoothly onto walking ON TOP of that wire!
+  if(P.nav.mode==='hang' && P.nav.obj){
+    const rl=P.nav.obj;
+    const isSloped=Math.abs(rl.dir.y) > 0.04;
+    const curT=Math.max(0.03, Math.min(0.97, P.nav.t || 0.5));
+    const wx_=rl.a.x + rl.dir.x*curT*rl.len, wy_=rl.a.y + rl.dir.y*curT*rl.len, wz_=rl.a.z + rl.dir.z*curT*rl.len;
+    P.nav.mode='rail';
+    P.nav.t=curT;
+    P.nav.grinding=false;
+    P.nav.from.copy(P.pos);
+    P.nav.to.set(wx_, wy_, wz_);
+    P.nav.snapDur=0.16;
+    P.nav.snapT=0.16;
+    P.nav.snapArc=0.22;
+    P.nav.canePull=0;
+    P.nav.latchSpin=0;
+    P.nav.pendAng=0;
+    P.nav.pendVel=0;
+    P.nav.hangSwing=0;
+    if(isSloped){
+      const downSgn = rl.dir.y < 0 ? 1 : -1;
+      P.face = Math.atan2(rl.dir.x*downSgn, rl.dir.z*downSgn);
+      P.nav.railSpd = 0;
+    } else {
+      const fx_=Math.sin(P.face), fz_=Math.cos(P.face);
+      const sgn = (fx_*rl.dir.x + fz_*rl.dir.z) >= 0 ? 1 : -1;
+      P.face = Math.atan2(rl.dir.x*sgn, rl.dir.z*sgn);
+      P.nav.railSpd *= 0.6;
+    }
+    zipSpark.material.opacity=0;
+    bootSpark.material.opacity=0;
+    SFX.setZip(0);
+    setCaneBack(false);
+    triggerSnapBurst(P.nav.to);
+    SFX.mantle();
+    return;
+  }
   // While on an inclined wire, GLIDE button toggles Boot-Slide (rail-grind) downhill!
   if(P.nav.mode==='rail' && P.nav.obj && Math.abs(P.nav.obj.dir.y) > 0.04){
     P.nav.grinding = !P.nav.grinding;
     if(P.nav.grinding){
       const rl=P.nav.obj, downSgn=rl.dir.y < 0 ? 1 : -1;
       const curDown = P.nav.railSpd * downSgn;
-      P.nav.railSpd = downSgn * Math.max(8.4, curDown);
+      P.nav.railSpd = downSgn * Math.max(10.8, curDown);
       P.face = Math.atan2(rl.dir.x*downSgn, rl.dir.z*downSgn);
       SFX.grindStart();
     } else {
@@ -109,7 +190,8 @@ function pressGlide(){
 
 // Strict Sly 2/3 Blue-Sparkle Detection (Button-Only! Inverted Overhead Cone above Wires & Spires, No Side Drift!)
 function solidBlocksBetween(ax, ay, az, bx, by, bz){
-  for(const so of solids){
+  const nearR = querySolidsBox(Math.min(ax,bx)-0.2, Math.max(ax,bx)+0.2, Math.min(az,bz)-0.2, Math.max(az,bz)+0.2, _qRay);
+  for(const so of nearR){
     if(so.disabled) continue;
     const minY = Math.min(ay, by) + 0.15, maxY = Math.max(ay, by) - 0.15;
     if(so.top <= minY || so.bottom >= maxY) continue;
@@ -323,7 +405,8 @@ function findNearestBlueSparkle(){
   }
 
   if(airborne && P.nav.ledgeCd<=0 && !P.gliding){
-    for(const so of solids){
+    const nearL = querySolidsBox(p.x-3.0, p.x+3.0, p.z-3.0, p.z+3.0, _qLedge);
+    for(const so of nearL){
       if(so.disabled || (so.interior && !so.vaultLedge) || so.street) continue;
       if(!so.roof && !so.vaultLedge && (so.top - so.bottom < 3.6)) continue;
       const dy = so.top - p.y;
@@ -342,7 +425,8 @@ function findNearestBlueSparkle(){
           if(faceDot > 0.30){
             const landX = f[5] - nx*0.58, landZ = f[6] - nz*0.58;
             let blocked=false;
-            for(const o of solids){
+            const blkNear = querySolidsBox(landX-0.4, landX+0.4, landZ-0.4, landZ+0.4, _qLedgeBlk);
+            for(const o of blkNear){
               if(o===so)continue;
               if(o.bottom < so.top+1.6 && o.top > so.top+0.25 && Math.abs(landX-o.x)<o.hw+0.25 && Math.abs(landZ-o.z)<o.hd+0.25){blocked=true;break;}
             }
@@ -368,7 +452,8 @@ function findNearestBlueSparkle(){
   }
   // Wall-Sneak & Corner-Peek (only offered on ground when no Loot/Barrel/Shop/Pipe/Hang matched!)
   if(!found && !airborne && !P.ballRoll && P.atk<=0 && P.rollT<=0){
-    for(const so of solids){
+    const nearW = querySolidsBox(p.x-1.5, p.x+1.5, p.z-1.5, p.z+1.5, _qWall);
+    for(const so of nearW){
       if(so.disabled || so.street || so.top <= p.y + 1.25 || so.bottom >= p.y + 0.50) continue;
       const dx = p.x - so.x, dz = p.z - so.z;
       const wFaces = [
@@ -400,7 +485,8 @@ function findLedgeGrab(){
   const dyMin = P.gliding ? 0.42 : (1.35 - chPad*0.5), dyMax = P.gliding ? 2.42 : (2.12 + chPad);
   const outMin = P.gliding ? 0.02 : 0.05, outMax = P.gliding ? 0.92 : (0.68 + chPad*0.7);
   const minDot = P.gliding ? 0.22 : 0.45;
-  for(const so of solids){
+  const nearL = querySolidsBox(p.x-1.2, p.x+1.2, p.z-1.2, p.z+1.2, _qLedge);
+  for(const so of nearL){
     if(so.disabled || (so.interior && !so.vaultLedge) || so.street) continue;
     if(!so.roof && !so.vaultLedge && (so.top - so.bottom < 3.6)) continue;
     const dy = so.top - p.y;
@@ -424,7 +510,8 @@ function findLedgeGrab(){
         if(faceDot > minDot){
           const landX = f[5] - nx*0.58, landZ = f[6] - nz*0.58;
           let blocked=false;
-          for(const o of solids){
+          const blkNear = querySolidsBox(landX-0.4, landX+0.4, landZ-0.4, landZ+0.4, _qLedgeBlk);
+          for(const o of blkNear){
             if(o===so)continue;
             if(o.bottom < so.top+1.6 && o.top > so.top+0.25 && Math.abs(landX-o.x)<o.hw+0.25 && Math.abs(landZ-o.z)<o.hd+0.25){blocked=true;break;}
           }
@@ -463,7 +550,8 @@ function startLedgeGrab(lg){
 }
 
 function ledgeLandBlocked(so, lx, lz){
-  for(const o of solids){
+  const blkNear = querySolidsBox(lx-0.4, lx+0.4, lz-0.4, lz+0.4, _qLedgeBlk);
+  for(const o of blkNear){
     if(o===so || o.disabled || o.interior) continue;
     if(o.bottom < so.top+1.6 && o.top > so.top+0.25 && Math.abs(lx-o.x)<o.hw+0.28 && Math.abs(lz-o.z)<o.hd+0.28) return true;
   }
@@ -488,19 +576,22 @@ function attachToNav(cand){
   if(cand.type==='cannon'){
     const cn = cand.obj;
     if(P.gliding) setGlide(false);
-    P.diving=false; P.rollT=0; P.ballRoll=false; P.atk=0; clearTrail();
-    P.pos.set(cn.x, cn.y + 1.25, cn.z);
-    P.vel.set(cn.vx, cn.vy, cn.vz);
-    P.face = cn.yaw;
-    P.grounded = false; P.coyote = 0; P.jumps = 1; P.flip = 1.65; P.sq = -0.34;
-    cn.recoilT = 0.42; cn.cd = 0.85;
-    P.chain++; P.chainT = 4.0; addStyle(2);
-    triggerSnapBurst(_tmpV1.set(cn.x, cn.y+1.3, cn.z));
-    triggerDust(cn.x, cn.y, cn.z, 2.1);
-    P.camShake = Math.max(P.camShake, 0.28);
-    SFX.cannonBoom();
-    showToast(cn.label.toUpperCase()+' · BLAST OFF!', 'cy', 1.6);
-    spawnPopup(_tmpV1.set(cn.x, cn.y+2.2, cn.z), 'BOOM!', 'gd');
+    P.diving=false; P.rollT=0; if(P.ballRoll){P.ballRoll=false; gb.classList.remove('ball');}
+    P.atk=0; clearTrail();
+    P.nav.mode='cannon';
+    P.nav.obj=cn;
+    P.nav.snapDur=0.50;
+    P.nav.snapT=0.50;
+    P.nav.from.copy(P.pos);
+    P.nav.to.set(cn.x, cn.y + 0.92, cn.z);
+    P.pos.set(cn.x, cn.y + 0.92, cn.z);
+    P.vel.set(0,0,0);
+    P.grounded=false; P.jumps=0; P.flip=0;
+    P.face=cn.yaw;
+    rig.visible=false;
+    slyBarrel.visible=false;
+    triggerSnapBurst(_tmpV1.set(cn.x, cn.y+1.25, cn.z));
+    SFX.spinCharge();
     return;
   }
   if(cand.type==='artifact'){
@@ -626,7 +717,7 @@ function attachToNav(cand){
       // Always face downhill along angled zipline wires & carry entry momentum!
       const downSgn = rl.dir.y < 0 ? 1 : -1;
       const entryAlong = Math.max(0, (prevVx*rl.dir.x + prevVz*rl.dir.z)*downSgn);
-      P.nav.railSpd = downSgn * Math.max(7.4, entryAlong);
+      P.nav.railSpd = downSgn * Math.max(9.6, entryAlong);
       P.face = Math.atan2(rl.dir.x*downSgn, rl.dir.z*downSgn);
       // Carry subtle lateral entry swing into the zipline sway!
       const entryLat = (prevVx*ppx + prevVz*ppz) * (downSgn);
@@ -703,6 +794,9 @@ function attachToNav(cand){
 function detachNav(cdTime=0.24){
   if(P.nav.mode==='none')return;
   if(P.nav.mode==='ledge'||P.nav.mode==='mantle') P.nav.ledgeCd = Math.max(P.nav.ledgeCd, 0.36);
+  if(P.nav.mode==='cannon'){
+    if(!P.bino) rig.visible=true;
+  }
   if(P.nav.mode==='barrel'){
     const br=P.nav.obj;
     if(br){br.x=P.pos.x; br.y=P.pos.y; br.z=P.pos.z; br.g.position.set(br.x, br.y, br.z); br.g.visible=true;}
@@ -763,7 +857,7 @@ function pressJump(){
   P.idleT=0; P.idleAct=0;
 
   if(P.nav.mode==='ledge'){P.nav.useBuf=0; startMantle();return;}
-  if(P.nav.mode==='mantle' || P.nav.mode==='takedown')return;
+  if(P.nav.mode==='mantle' || P.nav.mode==='takedown' || P.nav.mode==='cannon')return;
 
   if(P.nav.mode!=='none'){
     P.nav.useBuf=0;
@@ -798,13 +892,25 @@ function pressJump(){
       const ppx = obj.dir.z/wdL, ppz = -obj.dir.x/wdL;
       boostParkourCamera(1.0);
       if(!isSloped && (Math.abs(pAng) > 0.14 || Math.abs(pVel) > 0.45)){
-        // True Pendulum Peak Launch! Converts tangential swing velocity + arc height into big forward leap!
-        const tangH = pVel * 2.35 * Math.cos(pAng) * 1.52 + Math.sin(pAng) * 4.4;
-        const lvX = obj.dir.x*rSpd*0.72 + ppx*tangH;
-        const lvZ = obj.dir.z*rSpd*0.72 + ppz*tangH;
-        const lvY = JV * 1.05 + Math.abs(Math.sin(pAng)) * 2.4;
-        P.vel.set(lvX, lvY, lvZ);
-        if(Math.hypot(lvX, lvZ) > 1.2) P.face = Math.atan2(lvX, lvZ);
+        // Hook-Style Wide-Arc Pendulum Launch at any angle along the wire swing!
+        const L_p = 2.55;
+        const mi = getCurrentMoveInput();
+        const sgn = Math.abs(pVel) > 0.45 ? Math.sign(pVel) : Math.sign(pAng || 1);
+        const swFx = ppx * sgn, swFz = ppz * sgn;
+        let aimX = swFx, aimZ = swFz;
+        if(mi.mag > 0.22){
+          aimX = swFx*0.45 + mi.wx*0.55;
+          aimZ = swFz*0.45 + mi.wz*0.55;
+          const al = Math.hypot(aimX, aimZ) || 1; aimX /= al; aimZ /= al;
+        }
+        const arcFrac = Math.min(1, Math.abs(pAng) / (Math.PI * 0.78));
+        const tangSpd = Math.abs(pVel) * L_p;
+        const highSweet = arcFrac >= 0.45 && (pAng * pVel >= -0.35);
+        const launchH = Math.min(19.0, Math.max(9.2, tangSpd * 0.96 + (highSweet ? 6.0 : 4.8) + arcFrac * 4.0));
+        const lvY = (highSweet ? 13.4 : 12.2) + arcFrac * 3.4 + Math.min(2.0, tangSpd * 0.12);
+        P.vel.set(obj.dir.x*rSpd*0.65 + aimX*launchH, lvY, obj.dir.z*rSpd*0.65 + aimZ*launchH);
+        if(Math.hypot(P.vel.x, P.vel.z) > 1.2) P.face = Math.atan2(P.vel.x, P.vel.z);
+        if(arcFrac > 0.50) addStyle(1);
       } else {
         // Athletic upward vault UP & OVER the wire (preserves full zipline momentum + directional carry!)
         const mi=getCurrentMoveInput();
@@ -948,7 +1054,7 @@ function releaseJump(){if(!G.jumpHeld)return;G.jumpHeld=false;if(P.jumps===1&&P.
 
 function interact(){
   if(P.bino){G.tagBinocucomTarget(); return;}
-  if(P.nav.mode==='mantle' || P.nav.mode==='takedown') return;
+  if(P.nav.mode==='mantle' || P.nav.mode==='takedown' || P.nav.mode==='cannon') return;
   if((P.nav.mode==='spire' || P.nav.mode==='rail') && P.nav.snapT<=0){
     const td = G.findTakedownTarget();
     if(td){G.startDiveTakedown(td); return;}
@@ -979,7 +1085,8 @@ function solidTopAt(s, x, z){
 function groundAt(x,z,maxY){
   let b=null, bestY=-1e9;
   const rr=R*.6;
-  for(const s of solids){
+  const nearG = querySolidsBox(x-rr-0.2, x+rr+0.2, z-rr-0.2, z+rr+0.2, _qGround);
+  for(const s of nearG){
     if(s.disabled) continue;
     if(s.isCircle){
       const dx=x-s.x, dz=z-s.z, mr=s.rad+rr;
@@ -996,8 +1103,9 @@ function groundAt(x,z,maxY){
 // Eliminates the IEEE-754 1-ULP axis-split wall teleport bug permanently & slides smoothly around all corners!
 function resolveWalls(){
   const p=P.pos, EPS=1e-4;
+  const nearW = querySolidsBox(p.x-R-0.6, p.x+R+0.6, p.z-R-0.6, p.z+R+0.6, _qWall);
   for(let iter=0;iter<2;iter++){
-    for(const s of solids){
+    for(const s of nearW){
       if(s.disabled || s.bottom >= p.y + HGT) continue;
       if(Math.abs(p.x - s.x) >= s.hw + R || Math.abs(p.z - s.z) >= s.hd + R) continue;
       const sTopAt = s.ramp ? solidTopAt(s, p.x, p.z) : s.top;
@@ -1202,6 +1310,29 @@ function resolveWalls(){
        else P.vel.set(0,0,0);
        P.landW=0.45;
      }
+   } else if(nav.mode==='cannon'){
+     const cn = nav.obj;
+     nav.snapT = Math.max(0, nav.snapT - dt);
+     p.set(cn.x, cn.y + 0.92, cn.z);
+     P.vel.set(0,0,0);
+     P.face = cn.yaw;
+     rig.visible = false;
+     if(nav.snapT <= 0){
+       detachNav(0.25);
+       P.pos.set(cn.x, cn.y + 1.32, cn.z);
+       P.vel.set(cn.vx, cn.vy, cn.vz);
+       P.face = cn.yaw;
+       P.grounded = false; P.coyote = 0; P.jumps = 1; P.flip = 1.75; P.sq = -0.36;
+       cn.recoilT = 0.42; cn.cd = 0.90;
+       P.chain++; P.chainT = 4.2; addStyle(2);
+       boostParkourCamera(1.25);
+       triggerSnapBurst(_tmpV1.set(cn.x, cn.y+1.35, cn.z));
+       triggerDust(cn.x, cn.y, cn.z, 2.3);
+       P.camShake = Math.max(P.camShake, 0.32);
+       SFX.cannonBoom();
+       showToast(cn.label.toUpperCase()+' · BLAST OFF!', 'cy', 1.6);
+       spawnPopup(_tmpV1.set(cn.x, cn.y+2.2, cn.z), 'BOOM!', 'gd');
+     }
    } else if(nav.snapT>0){
      nav.snapT=Math.max(0, nav.snapT-dt);
      const u=1 - nav.snapT/nav.snapDur;
@@ -1289,7 +1420,8 @@ function resolveWalls(){
              const newNx = isXWall ? 0 : endSgn, newNz = isXWall ? endSgn : 0;
              const lipH = so.roof ? 0.22 : 0.0;
              let continuedSlab = null;
-             for(const o of solids){
+             const nearSlab = querySolidsBox(nextX-0.5, nextX+0.5, nextZ-0.5, nextZ+0.5, _qLedge);
+             for(const o of nearSlab){
                if(o===so || o.disabled || o.interior || !o.roof || Math.abs(o.top - so.top) > 0.08) continue;
                const edgeMatch = isXWall ? Math.abs((o.x + nx*o.hw) - (so.x + nx*so.hw)) < 0.15 : Math.abs((o.z + nz*o.hd) - (so.z + nz*so.hd)) < 0.15;
                const insideSpan = isXWall ? (Math.abs(nextZ - o.z) < o.hd - 0.12) : (Math.abs(nextX - o.x) < o.hw - 0.12);
@@ -1385,18 +1517,18 @@ function resolveWalls(){
      const isSloped = Math.abs(rl.dir.y) > 0.04;
      const proj = mag>0 ? (wx*rl.dir.x + wz*rl.dir.z)*mag : 0;
      if(nav.grinding && isSloped){
-       // BOOT-SLIDE (Rail Grind) on inclined wire: true gravity acceleration the longer you stay on!
+       // BOOT-SLIDE (Rail Grind) on inclined wire: boosted gravity acceleration & top speed!
        const downSgn = rl.dir.y < 0 ? 1 : -1;
        const slopeSin = Math.abs(rl.dir.y);
        const modIn = proj * downSgn; // lean forward to tuck & go faster, pull back to gently edge-brake
-       let curSpd = Math.max(5.5, nav.railSpd * downSgn);
-       const acc = 19.0 * slopeSin + 4.8 + modIn * 6.2 - 0.011 * curSpd * curSpd;
-       curSpd = Math.max(5.5, Math.min(25.0, curSpd + acc * dt));
+       let curSpd = Math.max(7.2, nav.railSpd * downSgn);
+       const acc = 24.5 * slopeSin + 6.5 + modIn * 7.8 - 0.0085 * curSpd * curSpd;
+       curSpd = Math.max(7.2, Math.min(31.0, curSpd + acc * dt));
        nav.railSpd = downSgn * curSpd;
        P.face += wrap(Math.atan2(rl.dir.x*downSgn, rl.dir.z*downSgn)-P.face)*(1-Math.exp(-18*dt));
      } else {
        nav.grinding = false;
-       const tgtSpd = proj * 10.4;
+       const tgtSpd = proj * (G.rbHeld ? 16.5 : 10.4);
        nav.railSpd += (tgtSpd - nav.railSpd)*(1-Math.exp(-14*dt));
        if(Math.abs(nav.railSpd)>0.25){
          const sgn = nav.railSpd>=0 ? 1 : -1;
@@ -1414,7 +1546,7 @@ function resolveWalls(){
        boostParkourCamera(0.95);
        if(wasGrind){
          // AUTO-JUMP off the end of a boot-slide with thrilling carried momentum!
-         const launchSpd = Math.min(20.0, Math.max(9.2, sp * 0.96));
+         const launchSpd = Math.min(25.0, Math.max(10.5, sp * 0.98));
          P.vel.set(rl.dir.x*endSgn*launchSpd, JV * 0.98, rl.dir.z*endSgn*launchSpd);
          P.jumps = 1; P.flip = 0.88; P.sq = -0.20;
          triggerSnapBurst(p);
@@ -1447,13 +1579,13 @@ function resolveWalls(){
      const perpIn  = mag>0 ? (wx*ppx + wz*ppz)*mag : 0;
 
      if(isSloped){
-       // CANE-SLIDE (Zipline) on angled wire: true gravity acceleration + responsive side-to-side lateral sway!
+       // CANE-SLIDE (Zipline) on angled wire: faster gravity acceleration + responsive lateral sway!
        const downSgn = rl.dir.y < 0 ? 1 : -1;
        const slopeSin = Math.abs(rl.dir.y);
        const modIn = alongIn * downSgn; // +1 leaning downhill, -1 slight air brake
-       let curSpd = Math.max(6.0, nav.railSpd * downSgn);
-       const acc = 20.5 * slopeSin + 4.8 + modIn * 6.2 - 0.010 * curSpd * curSpd;
-       curSpd = Math.max(6.0, Math.min(26.0, curSpd + acc * dt));
+       let curSpd = Math.max(8.0, nav.railSpd * downSgn);
+       const acc = 26.5 * slopeSin + 6.8 + modIn * 8.0 - 0.0080 * curSpd * curSpd;
+       curSpd = Math.max(8.0, Math.min(32.5, curSpd + acc * dt));
        nav.railSpd = downSgn * curSpd;
        P.face += wrap(Math.atan2(rl.dir.x*downSgn, rl.dir.z*downSgn) - P.face)*(1 - Math.exp(-16*dt));
 
@@ -1463,70 +1595,100 @@ function resolveWalls(){
        nav.pendVel += swayAcc * dt;
        nav.pendAng = Math.max(-0.46, Math.min(0.46, nav.pendAng + nav.pendVel * dt));
      } else {
-       // FLAT OVERHEAD WIRE: True harmonic Pendulum Swing (pump with perpendicular stick) + optional shimmy along wire!
-       const L_p = 2.35, g_p = 19.0;
-       const pendAcc = -(g_p / L_p) * Math.sin(nav.pendAng) - 0.65 * nav.pendVel + perpIn * 7.4 * Math.cos(nav.pendAng * 0.7);
-       nav.pendVel += pendAcc * dt;
+       // FLAT OVERHEAD WIRE: Hook-Style Wide-Arc Pendulum (swings freely past 90° and past +45° above horizontal!)
+       const L_p = 2.55, g_p = 16.4;
+       const RELEASE_ANG_H = Math.PI * 0.78;
+       const pumpGainH = (perpIn * nav.pendVel >= -0.25) ? 12.0 : 9.4;
+       const pendAcc = -(g_p / L_p) * Math.sin(nav.pendAng) - 0.30 * nav.pendVel + perpIn * pumpGainH;
+       const prevFlatAng = nav.pendAng;
+       nav.pendVel = Math.max(-6.8, Math.min(6.8, nav.pendVel + pendAcc * dt));
        nav.pendAng += nav.pendVel * dt;
-       if(nav.pendAng >  1.05){nav.pendAng =  1.05; if(nav.pendVel > 0) nav.pendVel *= -0.25;}
-       if(nav.pendAng < -1.05){nav.pendAng = -1.05; if(nav.pendVel < 0) nav.pendVel *= -0.25;}
+       if((prevFlatAng <= 0 && nav.pendAng > 0) || (prevFlatAng >= 0 && nav.pendAng < 0)){
+         if(Math.abs(nav.pendVel) > 1.8) SFX.hookWhoosh(Math.abs(nav.pendVel)/6.0);
+       }
 
        // Smooth shimmy along flat wire when pushing parallel to cable
-       const tgtSpd = alongIn * 4.6;
+       const tgtSpd = alongIn * 5.2;
        nav.railSpd += (tgtSpd - nav.railSpd)*(1 - Math.exp(-10*dt));
-       if(Math.abs(nav.railSpd) > 0.65 && Math.abs(nav.pendAng) < 0.25){
+       if(Math.abs(nav.railSpd) > 0.65 && Math.abs(nav.pendAng) < 0.32){
          const sgn = nav.railSpd >= 0 ? 1 : -1;
          P.face += wrap(Math.atan2(wdx*sgn, wdz*sgn) - P.face)*(1 - Math.exp(-10*dt));
-       } else if(Math.abs(perpIn) > 0.35 && Math.abs(nav.railSpd) < 0.8){
-         // Keep Sly naturally facing into his pendulum swing plane!
+       } else if(Math.abs(perpIn) > 0.25 && Math.abs(nav.railSpd) < 0.9){
          const pSgn = (Math.sin(P.face)*ppx + Math.cos(P.face)*ppz) >= 0 ? 1 : -1;
          P.face += wrap(Math.atan2(ppx*pSgn, ppz*pSgn) - P.face)*(1 - Math.exp(-8*dt));
        }
+
+       // Auto-launch cleanly once flat-wire swing climbs past +45° above horizontal!
+       if(Math.abs(nav.pendAng) >= RELEASE_ANG_H && nav.pendAng * nav.pendVel > 0){
+         const sgn = Math.sign(nav.pendAng);
+         const swFx = ppx * sgn, swFz = ppz * sgn;
+         let dirX = swFx, dirZ = swFz;
+         if(mag > 0.22){
+           dirX = swFx*0.55 + wx*0.45; dirZ = swFz*0.55 + wz*0.45;
+           const dlH = Math.hypot(dirX, dirZ) || 1; dirX /= dlH; dirZ /= dlH;
+         }
+         const swingSpd = Math.abs(nav.pendVel) * L_p;
+         const launchH = Math.min(19.0, Math.max(12.2, swingSpd * 1.05 + 4.5));
+         const rHor = Math.sin(nav.pendAng) * L_p, rY = -Math.cos(nav.pendAng) * L_p;
+         p.set(nav.wirePt.x + ppx * rHor, nav.wirePt.y + rY - 0.35, nav.wirePt.z + ppz * rHor);
+         detachNav(0.30);
+         refreshChain(3.5);
+         boostParkourCamera(1.1);
+         P.grounded = false; P.coyote = 0; P.jumps = 1; P.flip = 1.15; P.sq = -0.26;
+         P.vel.set(dirX * launchH, 14.8, dirZ * launchH);
+         P.face = Math.atan2(dirX, dirZ);
+         triggerSnapBurst(p);
+         SFX.flip();
+         addStyle(1);
+         nav.railSpd = 0;
+       }
      }
-     nav.t += (nav.railSpd * dt) / rl.len;
-     sp = Math.abs(nav.railSpd);
-     nav.hangSwing += ((isSloped ? -Math.min(0.42, sp*0.026) : -nav.railSpd*0.03) - nav.hangSwing)*(1 - Math.exp(-8*dt));
+     if(nav.mode==='hang'){
+       nav.t += (nav.railSpd * dt) / rl.len;
+       sp = Math.abs(nav.railSpd);
+       nav.hangSwing += ((isSloped ? -Math.min(0.42, sp*0.024) : Math.max(-0.45, Math.min(0.45, -nav.pendVel*0.085))) - nav.hangSwing)*(1 - Math.exp(-9*dt));
 
-     const wxp = rl.a.x + rl.dir.x*nav.t*rl.len;
-     const wyp = rl.a.y + rl.dir.y*nav.t*rl.len;
-     const wzp = rl.a.z + rl.dir.z*nav.t*rl.len;
-     nav.wirePt.set(wxp, wyp, wzp);
+       const wxp = rl.a.x + rl.dir.x*nav.t*rl.len;
+       const wyp = rl.a.y + rl.dir.y*nav.t*rl.len;
+       const wzp = rl.a.z + rl.dir.z*nav.t*rl.len;
+       nav.wirePt.set(wxp, wyp, wzp);
 
-     // Rough foot check for roof clearance near bottom of sloped ziplines (exact rig position is welded by hookSaddlePt below!)
-     const approxFootY = wyp - 2.95;
-     const belowG = groundAt(wxp, wzp, approxFootY + 0.30);
-     if(nav.t <= 0.015 || nav.t >= 0.985){
-       const endSgn = nav.t >= 0.985 ? 1 : -1;
-       const launchSpd = isSloped ? Math.min(20.5, Math.max(9.2, sp * 0.96)) : Math.max(5.8, sp * 0.96);
-       detachNav(0.28);
-       refreshChain(3.4);
-       boostParkourCamera(0.95);
-       // AUTO-JUMP at the end of every cane-slide!
-       P.vel.set(rl.dir.x*endSgn*launchSpd, isSloped ? JV * 0.98 : JV * 0.85, rl.dir.z*endSgn*launchSpd);
-       P.jumps = 1; P.flip = isSloped ? 0.90 : 0.65; P.sq = -0.22;
-       triggerSnapBurst(nav.wirePt);
-       SFX.flip();
-     } else if(belowG && approxFootY <= belowG.top + 0.04 && isSloped && (nav.t < 0.14 || nav.t > 0.86)){
-       // Approaching lower roof deck at end of zipline -> crisp auto-vault jump onto the roof with momentum!
-       const endSgn = rl.dir.y < 0 ? 1 : -1;
-       const launchSpd = Math.min(18.5, Math.max(8.6, sp * 0.92));
-       p.set(wxp, Math.max(belowG.top + 0.05, approxFootY), wzp);
-       detachNav(0.30);
-       refreshChain(3.4);
-       boostParkourCamera(0.95);
-       P.vel.set(rl.dir.x*endSgn*launchSpd, JV * 0.88, rl.dir.z*endSgn*launchSpd);
-       P.jumps = 1; P.flip = 0.80; P.sq = -0.18;
-       triggerDust(p.x, belowG.top, p.z, 0.95);
-       SFX.flip();
-     } else {
-       if(isSloped && sp > 2.2){
-         zipSpark.position.set(wxp, wyp - 0.02, wzp);
-         zipSpark.scale.setScalar(0.40 + Math.random()*0.40);
-         zipSpark.material.opacity = 0.58 + Math.random()*0.40;
-         SFX.setZip(Math.min(1, sp/14));
+       // Rough foot check for roof clearance near bottom of sloped ziplines (exact rig position is welded by hookSaddlePt below!)
+       const approxFootY = wyp - 2.95;
+       const belowG = groundAt(wxp, wzp, approxFootY + 0.30);
+       if(nav.t <= 0.015 || nav.t >= 0.985){
+         const endSgn = nav.t >= 0.985 ? 1 : -1;
+         const launchSpd = isSloped ? Math.min(25.0, Math.max(10.5, sp * 0.98)) : Math.max(5.8, sp * 0.96);
+         detachNav(0.28);
+         refreshChain(3.4);
+         boostParkourCamera(0.95);
+         // AUTO-JUMP at the end of every cane-slide!
+         P.vel.set(rl.dir.x*endSgn*launchSpd, isSloped ? JV * 0.98 : JV * 0.85, rl.dir.z*endSgn*launchSpd);
+         P.jumps = 1; P.flip = isSloped ? 0.90 : 0.65; P.sq = -0.22;
+         triggerSnapBurst(nav.wirePt);
+         SFX.flip();
+       } else if(belowG && approxFootY <= belowG.top + 0.04 && isSloped && (nav.t < 0.14 || nav.t > 0.86)){
+         // Approaching lower roof deck at end of zipline -> crisp auto-vault jump onto the roof with momentum!
+         const endSgn = rl.dir.y < 0 ? 1 : -1;
+         const launchSpd = Math.min(23.0, Math.max(9.8, sp * 0.95));
+         p.set(wxp, Math.max(belowG.top + 0.05, approxFootY), wzp);
+         detachNav(0.30);
+         refreshChain(3.4);
+         boostParkourCamera(0.95);
+         P.vel.set(rl.dir.x*endSgn*launchSpd, JV * 0.88, rl.dir.z*endSgn*launchSpd);
+         P.jumps = 1; P.flip = 0.80; P.sq = -0.18;
+         triggerDust(p.x, belowG.top, p.z, 0.95);
+         SFX.flip();
        } else {
-         zipSpark.material.opacity = 0;
-         SFX.setZip(0);
+         if(isSloped && sp > 2.2){
+           zipSpark.position.set(wxp, wyp - 0.02, wzp);
+           zipSpark.scale.setScalar(0.40 + Math.random()*0.40);
+           zipSpark.material.opacity = 0.58 + Math.random()*0.40;
+           SFX.setZip(Math.min(1, sp/14));
+         } else {
+           zipSpark.material.opacity = 0;
+           SFX.setZip(0);
+         }
        }
      }
    } else if(nav.mode==='bar'){
@@ -1617,7 +1779,7 @@ function resolveWalls(){
      } else {
        SFX.setZip(0);
      }
-     p.set(pp.x + pp.nx*0.36, nav.y, pp.z + pp.nz*0.36);
+     p.set(pp.x + pp.nx*0.32, nav.y, pp.z + pp.nz*0.32);
      P.face += wrap(Math.atan2(-pp.nx, -pp.nz)-P.face)*(1-Math.exp(-18*dt));
      if(G.cooperVault && !G.cooperVault.broken && Math.hypot(pp.x - 72.7, pp.z - (-179.0)) < 1.2 && nav.y > G.cooperVault.roofTop - 2.2){
        G.cooperVault.broken = true; G.cooperVault.glassMesh.visible = false; G.cooperVault.lidSolid.disabled = true; G.cooperVault.shaftBeam.material.opacity = 0.18;
@@ -1643,9 +1805,10 @@ function resolveWalls(){
  } else {
    const g=P.grounded;
    if(P.gliding){
-     // Authentic Sly 2/3 Paraglider (+24% speed & 28% gentler sink with Turbo Glider!)
+     // Authentic Sly 2/3 Paraglider (+ Turbo Glider + Hold RB for Turbo Dash!)
      const fwdAlign = mag>0.1 ? (wx*Math.sin(P.face) + wz*Math.cos(P.face)) : 0;
-     const glideSpd = (P.upg.glider ? 12.0 : 9.6) + mag*(P.upg.glider ? 3.4 : 2.8);
+     const rbBoost = G.rbHeld ? 1.48 : 1.0;
+     const glideSpd = ((P.upg.glider ? 12.0 : 9.6) + mag*(P.upg.glider ? 3.4 : 2.8)) * rbBoost;
      const fxG = mag>0.1 ? wx : Math.sin(P.face);
      const fzG = mag>0.1 ? wz : Math.cos(P.face);
      const tx = fxG * glideSpd, tz = fzG * glideSpd;
@@ -1659,12 +1822,12 @@ function resolveWalls(){
          inThermal = true; break;
        }
      }
-     if(!inThermal && window._windmillToy && window._windmillToy.t > 0 && p.y >= 13.5 && p.y <= 49.0 && Math.hypot(p.x - (-66.5), p.z - (-46.0)) < 5.5){
+     if(!inThermal && window._windmillToy && window._windmillToy.t > 0 && p.y >= 13.5 && p.y <= 78.0 && Math.hypot(p.x - (-66.5), p.z - (-46.0)) < 5.5){
        inThermal = true;
      }
      if(P.thermalCd > 0) P.thermalCd -= dt;
      if(inThermal){
-       P.vel.y += (14.4 - P.vel.y)*(1 - Math.exp(-7.5*dt));
+       P.vel.y += (17.5 - P.vel.y)*(1 - Math.exp(-7.5*dt));
        P.glidePitch += ((0.10 + mag*0.12) - P.glidePitch)*(1 - Math.exp(-8*dt));
        SFX.setWind(1.0);
        if(P.thermalCd <= 0){P.thermalCd = 1.8; SFX.thermal();}
@@ -1673,8 +1836,8 @@ function resolveWalls(){
        const baseSink = P.upg.glider ? -2.25 : -3.15;
        const tgtSink = baseSink - Math.max(0, fwdAlign)*mag*0.45 + Math.max(0, -fwdAlign)*mag*0.25;
        P.vel.y += (tgtSink - P.vel.y)*(1 - Math.exp(-8.5*dt));
-       P.glidePitch += ((0.30 + mag*0.18) - P.glidePitch)*(1 - Math.exp(-8*dt));
-       SFX.setWind(0.68 + mag*0.32);
+       P.glidePitch += ((0.30 + mag*0.18 + (G.rbHeld ? 0.10 : 0)) - P.glidePitch)*(1 - Math.exp(-8*dt));
+       SFX.setWind(G.rbHeld ? 1.0 : 0.68 + mag*0.32);
      }
    } else if(P.ballRoll){
      // TRUE BALL-ROLL PHYSICS (Base Movement): continuously builds rolling momentum up to 28 m/s, carves smoothly, slope-ready!
@@ -1733,23 +1896,32 @@ function resolveWalls(){
          if(gB.dead || gB.stunT > 0.35) continue;
          if(Math.hypot(gB.pos.x - p.x, gB.pos.z - p.z) < 1.38 && Math.abs(gB.pos.y - p.y) < 1.6){
            const bDirX = P.vel.x/rollSpNow, bDirZ = P.vel.z/rollSpNow;
-           const bDmg = gB.heavy ? 1 : (rollSpNow > 20 ? 3 : 2);
+           const highBall = rollSpNow >= 19.5;
+           const bDmg = highBall ? (gB.heavy ? Math.ceil(gB.maxHp * 0.5) : gB.maxHp) : (gB.heavy ? 1 : 2);
            gB.hp -= bDmg; gB.regenIdleT = 0; gB.hitRecoilT = 0.30; gB.alertT = 5.5;
-           gB.vx = bDirX * Math.min(12, rollSpNow*0.55); gB.vz = bDirZ * Math.min(12, rollSpNow*0.55);
-           gB.airborne = true; gB.vy = gB.heavy ? 3.2 : 6.2; gB.stunT = 0.95; gB.atkState = 'none';
+           gB.vx = bDirX * Math.min(14, rollSpNow*0.58); gB.vz = bDirZ * Math.min(14, rollSpNow*0.58);
+           gB.airborne = true; gB.vy = gB.heavy ? 3.8 : 6.8; gB.stunT = 0.95; gB.atkState = 'none';
            if(gB.teleRing) gB.teleRing.visible = false;
-           P.camShake = Math.max(P.camShake, 0.22);
-           hitSpark.position.set(gB.pos.x, gB.pos.y+1.0, gB.pos.z); P.hitSparkT = 0.20;
-           SFX.ballBowl(); addStyle(2);
+           P.camShake = Math.max(P.camShake, highBall ? 0.30 : 0.22);
+           hitSpark.position.set(gB.pos.x, gB.pos.y+1.0, gB.pos.z); P.hitSparkT = 0.22;
+           SFX.ballBowl(); addStyle(highBall ? 3 : 2);
            if(gB.hp <= 0){
              gB.hp=0; gB.dead=true; gB.koT=0.48; gB.coneMesh.visible=false; gB.discMesh.visible=false; gB.alertIcon.visible=false; gB.hpGroup.visible=false;
              P.koCount++;
              if(gB.hasLoot){gB.hasLoot=false; if(gB.pouch) gB.pouch.visible=false; spawnLootCoins(gB.pos.x, gB.pos.y, gB.pos.z, gB.heavy?6:3);}
-             showToast('STRIKE! BALL BOWL K.O.!', 'cy', 1.4);
-             spawnPopup(_tmpV1.set(gB.pos.x, gB.pos.y+2.0, gB.pos.z), 'BOWL K.O.!', 'cy');
+             showToast(highBall ? 'SONIC BALL K.O.!' : 'STRIKE! BALL BOWL K.O.!', 'cy', 1.4);
+             spawnPopup(_tmpV1.set(gB.pos.x, gB.pos.y+2.0, gB.pos.z), highBall ? 'SONIC K.O.!' : 'BOWL K.O.!', 'cy');
            } else {
              gB.hpGroup.visible = true;
-             spawnPopup(_tmpV1.set(gB.pos.x, gB.pos.y+2.0, gB.pos.z), 'BOWLED -'+bDmg, 'cy');
+             spawnPopup(_tmpV1.set(gB.pos.x, gB.pos.y+2.0, gB.pos.z), (highBall && gB.heavy ? 'BRUTE HALVED -' : 'BOWLED -')+bDmg, 'cy');
+           }
+         }
+       }
+       if(rollSpNow >= 19.5){
+         for(const sn of snipers){
+           if(sn.dead) continue;
+           if(Math.hypot(sn.pos.x - p.x, sn.pos.z - p.z) < 1.38 && Math.abs(sn.pos.y - p.y) < 1.6){
+             koCrowSniper(sn, P.vel.x/rollSpNow, P.vel.z/rollSpNow, false, false);
            }
          }
        }
@@ -1757,7 +1929,7 @@ function resolveWalls(){
    } else if(P.rollT > 0){
      P.rollT = Math.max(0, P.rollT - dt);
      const uR = 1 - P.rollT/P.rollDur;
-     const baseSp = P.upg.roll ? 14.8 : 12.4;
+     const baseSp = P.upg.roll ? 17.5 : 14.8;
      const rSp = baseSp * (1 - 0.35*uR);
      P.vel.x = P.rollDirX * rSp; P.vel.z = P.rollDirZ * rSp;
      P.vel.y -= (P.vel.y<0?GRAV*1.25:GRAV)*dt; if(P.vel.y<-30)P.vel.y=-30;
@@ -1767,7 +1939,7 @@ function resolveWalls(){
      const explicitSneak = !!(P.sneakHeld || P.sneakToggle);
      const wantSneak = g && (explicitSneak || (mag > 0.08 && mag < 0.40 && isTouch));
      P.sneaking = wantSneak;
-     const baseCap = wantSneak ? 2.65 : (P.surgeT > 0 ? MAXRUN*1.22 : MAXRUN);
+     const baseCap = wantSneak ? 4.65 : (P.surgeT > 0 ? MAXRUN*1.22 : MAXRUN);
      const runCap = (!g && curSpAir > MAXRUN + 0.5) ? Math.min(34.0, curSpAir) : baseCap;
      const effMag = wantSneak ? (explicitSneak ? mag : (mag > 0.08 ? Math.max(0.55, mag) : 0)) : mag;
      const tx=effMag?wx*effMag*runCap:0, tz=effMag?wz*effMag*runCap:0;
@@ -1972,7 +2144,7 @@ function resolveWalls(){
    lockHalo.rotation.y=t*5.4;
    lockHalo.scale.setScalar(1.18 + Math.sin(t*12)*0.14);
    actBtn.classList.add('ready'); actBtn.classList.remove('stealth');
-   if(_hudC.act!=='TAKEDOWN'){_hudC.act='TAKEDOWN'; actBtn.textContent='TAKEDOWN';}
+   if(_hudC.act!=='TAKEDOWN'){_hudC.act='TAKEDOWN'; actBtn.setAttribute('aria-label', 'TAKEDOWN');}
  } else if(P.near && nav.mode==='none'){
    const isStealthAct = (P.near.type==='barrel' || P.near.type==='loot' || P.near.type==='shop' || P.near.type==='wall' || P.near.type==='artifact');
    lockHalo.visible=true;
@@ -1986,21 +2158,23 @@ function resolveWalls(){
    actBtn.classList.toggle('stealth', isStealthAct);
    const isZip = P.near.type==='hang' && Math.abs(P.near.obj.dir.y) > 0.04;
    const aLbl = P.near.type==='cannon'?'BLAST':(P.near.type==='artifact'?'STEAL':(P.near.type==='wall'?'PEEK':(P.near.type==='barrel'?'HIDE':(P.near.type==='loot'?'LOOT':(P.near.type==='shop'?'SHOP':(P.near.type==='bar'?'BAR':(P.near.type==='hook'?'SWING':(P.near.type==='spire'?'SPIRE':(P.near.type==='rail'?'WIRE':(P.near.type==='hang'?(isZip?'ZIP':'HANG'):(P.near.type==='ledge'?'HOOK':'PIPE'))))))))))); 
-   if(_hudC.act!==aLbl){_hudC.act=aLbl; actBtn.textContent=aLbl;}
+   if(_hudC.act!==aLbl){_hudC.act=aLbl; actBtn.setAttribute('aria-label', aLbl);}
  } else {
    lockHalo.visible=false;
    actBtn.classList.remove('ready','stealth');
    const aLbl = nav.mode!=='none' ? 'DROP' : 'USE';
-   if(_hudC.act!==aLbl){_hudC.act=aLbl; actBtn.textContent=aLbl;}
+   if(_hudC.act!==aLbl){_hudC.act=aLbl; actBtn.setAttribute('aria-label', aLbl);}
  }
  const canBootSlide = (nav.mode==='rail' && nav.obj && Math.abs(nav.obj.dir.y) > 0.04);
+ const canLiftHang = (nav.mode==='hang');
  const onPipeMode = (nav.mode==='pipe');
  const pipeBoosting = onPipeMode && !!(G.rollHeld || P.sneakHeld);
  gb.classList.toggle('on', P.gliding || P.rollT>0 || P.ballRoll || (canBootSlide && nav.grinding) || pipeBoosting);
  gb.classList.toggle('ball', P.ballRoll);
- gb.classList.toggle('ready', (!P.grounded && nav.mode==='none' && !P.gliding) || (canBootSlide && !nav.grinding) || (onPipeMode && !pipeBoosting) || (P.grounded && nav.mode==='none' && P.rollCd<=0));
- const gLbl = onPipeMode ? 'BOOST' : (canBootSlide ? (nav.grinding ? 'GRIND' : 'SLIDE') : (P.ballRoll ? 'BALL' : (P.grounded && nav.mode==='none' ? 'ROLL' : 'GLIDE')));
- if(_hudC.gb!==gLbl){_hudC.gb=gLbl; gb.textContent=gLbl;}
+ gb.classList.toggle('ready', (!P.grounded && nav.mode==='none' && !P.gliding) || (canBootSlide && !nav.grinding) || canLiftHang || (onPipeMode && !pipeBoosting) || (P.grounded && nav.mode==='none' && P.rollCd<=0));
+ if(rbBtn) rbBtn.classList.toggle('on', G.rbHeld && ((nav.mode==='rail' && !nav.grinding) || P.gliding));
+ const gLbl = canLiftHang ? 'CLIMB' : (onPipeMode ? 'BOOST' : (canBootSlide ? (nav.grinding ? 'GRIND' : 'SLIDE') : (P.ballRoll ? 'BALL' : (P.grounded && nav.mode==='none' ? 'ROLL' : 'GLIDE'))));
+ if(_hudC.gb!==gLbl){_hudC.gb=gLbl; gb.setAttribute('aria-label', gLbl);}
 
  // --- Camera (velocity look-ahead, post-launch alignment, smooth anti-clip & swing framing) ---
  const isSlidingNow = (nav.mode==='rail' && nav.grinding) || (nav.mode==='hang' && nav.obj && Math.abs(nav.obj.dir.y) > 0.04);
@@ -2048,8 +2222,9 @@ function resolveWalls(){
  const effPitch = Math.min(G.camPitch, G.camPitchCap);
  const cp=Math.cos(effPitch),ox=Math.sin(G.camYaw)*cp*dist,oy=Math.sin(effPitch)*dist,oz=Math.cos(G.camYaw)*cp*dist;
  const minCamHit = activeTunnel ? 0.34 : 0.25;
+ const nearCam = querySolidsBox(Math.min(G.camFx, G.camFx+ox)-0.5, Math.max(G.camFx, G.camFx+ox)+0.5, Math.min(G.camFz, G.camFz+oz)-0.5, Math.max(G.camFz, G.camFz+oz)+0.5, _qCam);
  let hit=1;for(let k=1;k<=18&&hit===1;k++){const s=k/18,qx=G.camFx+ox*s,qy=G.camFy+oy*s,qz=G.camFz+oz*s;
-  for(const so of solids)if(!so.disabled&&Math.abs(qx-so.x)<so.hw+.38&&Math.abs(qz-so.z)<so.hd+.38&&qy<so.top+.38&&qy>so.bottom){hit=Math.max((k-1)/18,minCamHit);break}}
+  for(const so of nearCam)if(!so.disabled&&Math.abs(qx-so.x)<so.hw+.38&&Math.abs(qz-so.z)<so.hd+.38&&qy<so.top+.38&&qy>so.bottom){hit=Math.max((k-1)/18,minCamHit);break}}
  G.camT+=(hit-G.camT)*(1-Math.exp(-(hit<G.camT?18:4.6)*dt));
  if(P.bino){
    const bx=p.x, by=p.y + 1.66, bz=p.z;
@@ -2157,7 +2332,7 @@ function resolveWalls(){
  }
  // Texel-grid shadow snapping (skipped on Low Graphics when shadowMap is off!)
  if(!isLowGfx()){
-   const shStep = 36 / 1024;
+   const shStep = 36 / 768;
    const sxSnap = Math.round(p.x / shStep) * shStep, sySnap = Math.round(p.y / shStep) * shStep, szSnap = Math.round(p.z / shStep) * shStep;
    sun.position.set(sxSnap-14, sySnap+22, szSnap+10); sun.target.position.set(sxSnap, sySnap, szSnap);
  }
@@ -2193,16 +2368,16 @@ function resolveWalls(){
  const k=Math.min(sp/MAXRUN,1);
 
  // True Velocity-Locked Stride Phase (distance-proportional: 2π per 2-step stride -> ZERO ice-skating at any speed!)
- const isSnkActive = P.grounded && !onNav && !P.ballRoll && P.rollT<=0 && (P.sneakHeld || P.sneakToggle || (sp > 0.14 && sp < 2.95 && mag < 0.42));
+ const isSnkActive = P.grounded && !onNav && !P.ballRoll && P.rollT<=0 && (P.sneakHeld || P.sneakToggle || (sp > 0.14 && sp < 4.95 && mag < 0.42));
  P.sneaking = isSnkActive;
  P.sneakW += ((isSnkActive ? 1 : 0) - P.sneakW) * (1 - Math.exp(-15.5 * dt)); // crisp ~0.14s smooth crossfade!
  if(sp > 0.10){
    let strideLen;
    if(onRail){
-     strideLen = 1.48 + Math.min(1, sp / 8.0) * 0.62; // tightrope rapid inline footsteps!
+     strideLen = 2.15 + Math.min(1, sp / 11.0) * 1.15; // longer tightrope stride length!
    } else {
      const runStride = 2.02 + Math.min(1, sp / MAXRUN) * 1.54; // ~2.02m walk -> ~3.56m crisp sprint stride
-     const snkStride = 1.66; // deliberate Sly 2 tiptoe stealth cadence (~1.6 step cycles/sec!)
+     const snkStride = 2.15; // brisk Sly 2 tiptoe stealth cadence matched to +75% sneak speed
      strideLen = runStride * (1 - P.sneakW) + snkStride * P.sneakW;
    }
    P.phase += dt * (sp / strideLen) * Math.PI * 2;
@@ -2451,22 +2626,46 @@ function resolveWalls(){
    poseRate = 22;
    const sliding = nav.climbVel < -0.8;
    const climbing = nav.climbVel > 0.3;
-   tbY=0.90; tbX=sliding ? 0.22 : 0.14;
    if(sliding){
-     tLHX=-0.88-tbX; tLHZ=0.26; tLKX=1.42; tLFX=0.22; tLFY=-0.28;
-     tRHX=-0.88-tbX; tRHZ=-0.26; tRKX=1.42; tRFX=0.22; tRFY=0.28;
-     tLSX=-1.68-tbX; tLSZ=-0.28; tLEX=-0.92;
-     tRSX=-1.68-tbX; tRSZ=0.28;  tREX=-0.92;
-     thX=-0.12; thY=0; tEarP=-0.28;
+     tbY = 0.88; tbX = 0.04; tuPitch = -0.15;
+     tLHX = -0.54 - tbX; tLHZ = 0.12; tLKX = 0.96; tLFX = 0.36; tLFY = -0.22;
+     tRHX = -0.54 - tbX; tRHZ = -0.12; tRKX = 0.96; tRFX = 0.36; tRFY = 0.22;
+     tLSX = -1.28 - tbX; tLSZ = -0.34; tLEX = -1.06;
+     tRSX = -1.28 - tbX; tRSZ = 0.34;  tREX = -1.06;
+     thX = 0.12; thY = 0; tEarP = -0.28;
    } else {
-     const cpL=nav.climbPh, cpR=nav.climbPh+Math.PI;
-     const amp=climbing ? 1 : 0.15;
-     tbZ=Math.sin(cpL)*0.08*amp; tuRoll=-tbZ*0.5;
-     tLHX=-0.92 - Math.sin(cpL)*0.48*amp - tbX; tLHZ=0.24; tLKX=1.46 + Math.max(0,Math.cos(cpL))*0.48*amp; tLFX=0.26; tLFY=-0.24;
-     tRHX=-0.92 - Math.sin(cpR)*0.48*amp - tbX; tRHZ=-0.24; tRKX=1.46 + Math.max(0,Math.cos(cpR))*0.48*amp; tRFX=0.26; tRFY=0.24;
-     tLSX=-1.75 - Math.sin(cpR)*0.68*amp - tbX; tLSZ=-0.25; tLEX=-0.88 + Math.cos(cpR)*0.36*amp;
-     tRSX=-1.75 - Math.sin(cpL)*0.68*amp - tbX; tRSZ=0.25;  tREX=-0.88 + Math.cos(cpL)*0.36*amp;
-     thX=climbing ? -0.26 : -0.10; thY=climbing ? 0 : Math.sin(t*0.8)*0.22; tEarP=0.06;
+     const cpL = nav.climbPh, cpR = nav.climbPh + Math.PI;
+     const amp = climbing ? 1 : 0;
+     // Smooth hand-over-hand climb phase (0..1 reach height per arm; contralateral knee drives up to brace!)
+     const sWave = climbing ? Math.sin(cpL) : 0.78;
+     const reachL = 0.5 + 0.5 * sWave;
+     const reachR = 0.5 - 0.5 * sWave;
+     const liftL  = climbing ? (0.5 - 0.5 * Math.sin(cpL - 0.35)) : 0.18;
+     const liftR  = climbing ? (0.5 + 0.5 * Math.sin(cpL - 0.35)) : 0.84;
+
+     tbY = 0.88 + Math.sin(cpL*2)*0.022*amp;
+     tbX = 0.04;
+     tbZ = sWave * 0.045 * amp;
+     tuPitch = -0.17;
+     tuYaw   = -sWave * 0.14 * amp;
+     tuRoll  = -tbZ * 0.45;
+
+     // Alternating knee drive: raised leg hugs beside pole with flexed knee, trailing leg extends straight down along shaft!
+     tLHX = (-0.14 - 1.04*liftL) - tbX; tLHZ = 0.10 + 0.06*liftL;
+     tLKX = 0.24 + 1.62*liftL;
+     tLFX = 0.58 - 0.24*liftL; tLFY = -0.18 - 0.10*liftL;
+
+     tRHX = (-0.14 - 1.04*liftR) - tbX; tRHZ = -(0.10 + 0.06*liftR);
+     tRKX = 0.24 + 1.62*liftR;
+     tRFX = 0.58 - 0.24*liftR; tRFY = 0.18 + 0.10*liftR;
+
+     // Hand-over-hand centerline pole grip: hands travel vertically up & down along the pole (z ≈ 0.32m)
+     tLSX = (-0.84 - 1.14*reachL) - tbX; tLSZ = -0.34; tLEX = -1.28 + 0.50*reachL;
+     tRSX = (-0.84 - 1.14*reachR) - tbX; tRSZ =  0.34; tREX = -1.28 + 0.50*reachR;
+
+     thX = climbing ? -0.34 : -0.14;
+     thY = climbing ? (-sWave * 0.06) : Math.sin(t*0.8)*0.20;
+     tEarP = climbing ? -0.06 : 0.06;
    }
 
  } else if(onHang || onHook || onBar){
@@ -2510,11 +2709,11 @@ function resolveWalls(){
      const balSlow = Math.sin(t*2.35 + ph*0.35)*(0.24 + 0.14*wIdle);
      const balQuick = Math.sin(t*5.4 + 0.9)*(0.06 + 0.05*wIdle);
      const bal = balSlow + balQuick;
-     const ampW = (0.36 + 0.72*k)*gait;
-     tbX = (0.44 + wPulse*0.9)*wIdle + (0.40 + 0.14*k)*gait;
-     tbY = (0.785 + wPulse)*wIdle + (0.865 + Math.abs(Math.sin(ph))*0.052*k)*gait;
+     const ampW = (0.62 + 0.88*k)*gait;
+     tbX = (0.44 + wPulse*0.9)*wIdle + (0.42 + 0.16*k)*gait;
+     tbY = (0.785 + wPulse)*wIdle + (0.885 + Math.abs(Math.sin(ph))*0.055*k)*gait;
      tbZ = (bal*0.26)*wIdle + (Math.sin(ph)*0.085*gait + bal*0.20);
-     tbYRot = Math.sin(t*1.6)*0.09*wIdle + Math.sin(ph)*0.22*gait;
+     tbYRot = Math.sin(t*1.6)*0.09*wIdle + Math.sin(ph)*0.24*gait;
      tuPitch = (0.10 + Math.sin(t*2.8 - 0.4)*0.03)*wIdle + (0.12 + 0.06*k)*gait;
      tcPitch = (0.08 + Math.sin(t*2.8 - 0.8)*0.025)*wIdle + (0.08 + 0.04*k)*gait;
      tuYaw   = -tbYRot*0.42;
@@ -2524,19 +2723,19 @@ function resolveWalls(){
      const qL = ph, qR = ph + Math.PI;
      const backL = Math.max(0, -Math.sin(qL))*gait, backR = Math.max(0, -Math.sin(qR))*gait;
      const liftL = Math.max(0, Math.sin(qL))*gait, liftR = Math.max(0, Math.sin(qR))*gait;
-     const rLH = -Math.sin(qL)*ampW - 0.54*k - 0.34*(1-k) - tbX + 0.28*backL;
-     const rLK = Math.max(0, Math.cos(qL-0.22))*(0.46 + 1.28*k)*gait + 1.12 - 0.48*backL;
-     const rRH = -Math.sin(qR)*ampW - 0.54*k - 0.34*(1-k) - tbX + 0.28*backR;
-     const rRK = Math.max(0, Math.cos(qR-0.22))*(0.46 + 1.28*k)*gait + 1.12 - 0.48*backR;
+     const rLH = -Math.sin(qL)*ampW - 0.40*k - 0.24*(1-k) - tbX + 0.34*backL - 0.28*liftL;
+     const rLK = Math.max(0, Math.cos(qL-0.25))*(0.52 + 1.05*k)*gait + (0.78 - 0.18*k) - 0.56*backL;
+     const rRH = -Math.sin(qR)*ampW - 0.40*k - 0.24*(1-k) - tbX + 0.34*backR - 0.28*liftR;
+     const rRK = Math.max(0, Math.cos(qR-0.25))*(0.52 + 1.05*k)*gait + (0.78 - 0.18*k) - 0.56*backR;
      // Narrow inline foot placement: hips adduct inward so boots step directly along the thin cable!
      const wLH = (-0.86 + wPulse*2.0) - tbX, wLK = 1.42 - wPulse*4.0;
      const wRH = (-0.54 + wPulse*2.0) - tbX, wRK = 1.40 - wPulse*4.0;
      tLHX = wLH*wIdle + rLH*gait; tLHZ = -0.15*wIdle - 0.13*gait;
      tLKX = wLK*wIdle + rLK*gait;
-     tLFX = -(tbX + tLHX + tLKX)*(wIdle + 0.82*gait) + 0.30*backL + 0.16*liftL; tLFY = 0;
+     tLFX = -(tbX + tLHX + tLKX)*(wIdle + 0.80*gait) + 0.34*backL + 0.20*liftL; tLFY = 0;
      tRHX = wRH*wIdle + rRH*gait; tRHZ =  0.15*wIdle + 0.13*gait;
      tRKX = wRK*wIdle + rRK*gait;
-     tRFX = -(tbX + tRHX + tRKX)*(wIdle + 0.82*gait) + 0.30*backR + 0.16*liftR; tRFY = 0;
+     tRFX = -(tbX + tRHX + tRKX)*(wIdle + 0.80*gait) + 0.34*backR + 0.20*liftR; tRFY = 0;
      // Wide outward-extended arms dynamically tilting side-to-side (seesaw balance matched to video 00:09.0-00:10.0!)
      const wSwL = Math.sin(qL)*(0.28 + 0.32*k)*gait;
      const wSwR = Math.sin(qR)*(0.24 + 0.28*k)*gait;
@@ -3127,11 +3326,7 @@ function resolveWalls(){
  } else {
    dropShadow.visible = false; dropRing.visible = false;
  }
- // Paraglider Wingtip Air-Stream Trails (golden-cyan glow with Turbo Glider!)
- const wtCol = P.upg.glider ? 0xffe478 : 0x9ee8ff;
- wingTrailL.mesh.material.color.setHex(wtCol); wingTrailR.mesh.material.color.setHex(wtCol);
- updateWingTrail(wingTrailL, wingTipL, dt, P.gliding && P.glideVis > 0.55);
- updateWingTrail(wingTrailR, wingTipR, dt, P.gliding && P.glideVis > 0.55);
+ // Wingtip needle trails disabled for crisp paraglider silhouette
 
  // Player hurt-flash cooldown decay
  if(P.hurtCd > 0){
